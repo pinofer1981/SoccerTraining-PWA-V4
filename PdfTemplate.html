@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Reporte Oficial — SoccerTraining</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* ========================================================================
+       PLANTILLA BASE PDF — SOCCERTRAINING (FORMATO CARTA 8.5in x 11in)
+       Variables dinámicas inyectables desde la hoja "Configuracion"
+       ======================================================================== */
+    :root {
+      --sa-primary: #0B2249;     /* Cabecera principal */
+      --sa-secondary: #153E7E;   /* Encabezados de tabla */
+      --sa-accent: #0284C7;      /* Línea inferior de cabecera y bordes de sección */
+      --sa-surface: #FFFFFF;
+      --sa-soft: #EFF6FF;
+      --sa-border: #DBE4F0;
+      --sa-text: #0F172A;
+      --sa-muted: #475569;
+      --sa-success: #166534;
+      --sa-success-bg: #DCFCE7;
+      --sa-warning: #9A3412;
+      --sa-warning-bg: #FFEDD5;
+      --sa-danger: #B91C1C;
+      --sa-danger-bg: #FEE2E2;
+    }
+
+    @page {
+      size: 8.5in 11in;
+      margin: 0.45in 0.5in 0.55in 0.5in;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 9pt;
+      line-height: 1.45;
+      color: var(--sa-text);
+      background: var(--sa-surface);
+    }
+
+    .pdf-page {
+      width: 100%;
+      max-width: 7.5in;
+      margin: 0 auto;
+    }
+
+    /* --- Cabecera Institucional Dinámica --- */
+    .pdf-header {
+      background: var(--sa-primary);
+      color: #FFFFFF;
+      padding: 14px 18px;
+      border-radius: 10px 10px 0 0;
+      border-bottom: 4px solid var(--sa-accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .pdf-club-id {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pdf-club-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      object-fit: cover;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14pt;
+      color: #FFFFFF;
+      overflow: hidden;
+    }
+
+    .pdf-club-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .pdf-club-name {
+      margin: 0;
+      font-size: 13pt;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+    }
+
+    .pdf-club-slogan {
+      margin: 2px 0 0;
+      font-size: 7.8pt;
+      opacity: 0.85;
+    }
+
+    .pdf-doc-meta {
+      text-align: right;
+      font-size: 7.8pt;
+      line-height: 1.5;
+    }
+
+    .pdf-doc-title {
+      font-size: 10pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* --- Barra de Contacto del Club --- */
+    .pdf-contact-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 14px;
+      background: var(--sa-soft);
+      border: 1px solid var(--sa-border);
+      border-top: 0;
+      border-radius: 0 0 10px 10px;
+      font-size: 7.5pt;
+      color: var(--sa-muted);
+      margin-bottom: 14px;
+    }
+
+    /* --- Secciones con Borde de Acento --- */
+    .pdf-section {
+      margin-bottom: 14px;
+      page-break-inside: avoid;
+    }
+
+    .pdf-section-title {
+      font-size: 9.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--sa-primary);
+      border-left: 3.5px solid var(--sa-accent);
+      padding-left: 8px;
+      margin: 0 0 8px;
+    }
+
+    /* --- Tarjetas KPI en PDF --- */
+    .pdf-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .pdf-kpi-card {
+      border: 1px solid var(--sa-border);
+      border-top: 3px solid var(--sa-accent);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--sa-surface);
+    }
+
+    .pdf-kpi-label {
+      font-size: 7pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--sa-muted);
+    }
+
+    .pdf-kpi-value {
+      font-size: 13pt;
+      font-weight: 900;
+      color: var(--sa-primary);
+      margin-top: 3px;
+    }
+
+    /* --- Tablas Limpias con Encabezado --sa-secondary --- */
+    .pdf-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.3pt;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .pdf-table thead th {
+      background: var(--sa-secondary);
+      color: #FFFFFF;
+      font-weight: 700;
+      text-align: left;
+      padding: 7px 9px;
+      border: 1px solid var(--sa-secondary);
+    }
+
+    .pdf-table tbody td {
+      padding: 6px 9px;
+      border: 1px solid var(--sa-border);
+      color: var(--sa-text);
+    }
+
+    .pdf-table tbody tr:nth-child(even) {
+      background: var(--sa-soft);
+    }
+
+    /* --- Semáforos en PDF --- */
+    .pdf-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 7.2pt;
+      font-weight: 700;
+    }
+    .pdf-pill.ok   { background: var(--sa-success-bg); color: var(--sa-success); }
+    .pdf-pill.warn { background: var(--sa-warning-bg); color: var(--sa-warning); }
+    .pdf-pill.err  { background: var(--sa-danger-bg);  color: var(--sa-danger); }
+
+    /* --- Pie de Página y Firmas --- */
+    .pdf-footer {
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1.5px solid var(--sa-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 7.5pt;
+      color: var(--sa-muted);
+    }
+
+    .pdf-sign-line {
+      width: 190px;
+      border-top: 1px solid var(--sa-muted);
+      padding-top: 4px;
+      text-align: center;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="pdf-page">
+    <!-- Cabecera Institucional (Variables dinámicas listas para Apps Script) -->
+    <header class="pdf-header">
+      <div class="pdf-club-id">
+        <div class="pdf-club-logo" id="pdfClubLogo">
+          <!-- Reemplazar dinámicamente con <img src="<?= club.logoUrl ?>" alt="Logo"> -->
+          ST
+        </div>
+        <div>
+          <h1 class="pdf-club-name" id="pdfClubName">{{CLUB_NOMBRE}}</h1>
+          <p class="pdf-club-slogan" id="pdfClubSlogan">{{CLUB_LEMA}}</p>
+        </div>
+      </div>
+      <div class="pdf-doc-meta">
+        <div class="pdf-doc-title" id="pdfDocTitle">{{REPORTE_TITULO}}</div>
+        <div>Fecha: <strong id="pdfFecha">{{FECHA_EMISION}}</strong></div>
+        <div>Código: <strong id="pdfCodigo">{{CODIGO_REPORTE}}</strong></div>
+      </div>
+    </header>
+
+    <!-- Datos de Contacto del Club -->
+    <div class="pdf-contact-bar">
+      <span><strong>Correo:</strong> <span id="pdfClubEmail">{{CLUB_EMAIL}}</span></span>
+      <span><strong>WhatsApp:</strong> <span id="pdfClubWhatsapp">{{CLUB_WHATSAPP}}</span></span>
+      <span><strong>Sede:</strong> <span id="pdfClubAddress">{{CLUB_DIRECCION}}</span></span>
+      <span><strong>Web:</strong> <span id="pdfClubWeb">{{CLUB_WEB}}</span></span>
+    </div>
+
+    <!-- Sección 1: Resumen Ejecutivo / KPIs -->
+    <section class="pdf-section">
+      <h2 class="pdf-section-title">Resumen General del Deportista / Grupo</h2>
+      <div class="pdf-kpi-grid">
+        <div class="pdf-kpi-card">
+          <div class="pdf-kpi-label">Indicador 1</div>
+          <div class="pdf-kpi-value">{{KPI_1}}</div>
+        </div>
+        <div class="pdf-kpi-card">
+          <div class="pdf-kpi-label">Indicador 2</div>
+          <div class="pdf-kpi-value">{{KPI_2}}</div>
+        </div>
+        <div class="pdf-kpi-card">
+          <div class="pdf-kpi-label">Indicador 3</div>
+          <div class="pdf-kpi-value">{{KPI_3}}</div>
+        </div>
+        <div class="pdf-kpi-card">
+          <div class="pdf-kpi-label">Estado</div>
+          <div class="pdf-kpi-value"><span class="pdf-pill ok">{{KPI_ESTADO}}</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección 2: Tabla de Datos Dinámica -->
+    <section class="pdf-section">
+      <h2 class="pdf-section-title">Detalle de Evaluaciones y Seguimiento</h2>
+      <table class="pdf-table">
+        <thead>
+          <tr>
+            <th>Parámetro</th>
+            <th>Resultado</th>
+            <th>Referencia</th>
+            <th>Clasificación</th>
+          </tr>
+        </thead>
+        <tbody id="pdfTableBody">
+          <tr>
+            <td>{{PARAMETRO_EJEMPLO}}</td>
+            <td>{{VALOR_EJEMPLO}}</td>
+            <td>{{REFERENCIA_EJEMPLO}}</td>
+            <td><span class="pdf-pill ok">Óptimo</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Pie de Página -->
+    <footer class="pdf-footer">
+      <div>
+        Generado automáticamente por <strong>SoccerTraining PWA</strong> · Línea Gráfica SPORTACADEMY V4.1
+      </div>
+      <div class="pdf-sign-line">
+        Dirección Técnica / Preparación Física
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

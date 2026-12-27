@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" id="metaThemeColor" content="#0B2249">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SoccerTraining">
+  <title>SoccerTraining — PWA Gestión Deportiva</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Motor Anti-FOUC Inline: Carga colores y modo oscuro desde localStorage antes del primer pintado -->
+  <script>
+    (function () {
+      try {
+        var root = document.documentElement;
+        var saved = JSON.parse(localStorage.getItem('st_theme_colors') || 'null');
+        if (saved) {
+          if (saved.primary) {
+            root.style.setProperty('--sa-primary', saved.primary);
+            var meta = document.getElementById('metaThemeColor');
+            if (meta) meta.setAttribute('content', saved.primary);
+          }
+          if (saved.secondary) root.style.setProperty('--sa-secondary', saved.secondary);
+          if (saved.accent) root.style.setProperty('--sa-accent', saved.accent);
+        }
+        if (localStorage.getItem('st_dark_mode') === 'true') {
+          root.classList.add('dark-mode');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+
+    <!-- ====================================================================
+         SIDEBAR FIJA ESCRITORIO (>= 768px) — 258px expandida / 70px colapsada
+         ==================================================================== -->
+    <aside id="saSidebar" class="sa-sidebar" aria-label="Navegación principal">
+      <div class="sa-sidebar-header">
+        <div class="sa-club-logo-wrap" id="sidebarClubLogo" aria-hidden="true">
+          <i class="fa-solid fa-futbol"></i>
+        </div>
+        <div class="sa-brand-text">
+          <span class="sa-brand-name" id="sidebarClubName">SoccerTraining</span>
+          <span class="sa-brand-sub" id="sidebarClubSlogan">SPORTACADEMY V4.1</span>
+        </div>
+      </div>
+
+      <nav class="sa-sidebar-nav">
+        <div class="sa-nav-section-label">Principal</div>
+
+        <button type="button" class="sa-nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Inicio</span>
+        </button>
+
+        <button type="button" class="sa-nav-btn" data-view="deportistas" onclick="switchView('deportistas')">
+          <i class="fa-solid fa-users"></i>
+          <span>Deportistas</span>
+        </button>
+
+        <button type="button" class="sa-nav-btn" data-view="entrenamientos" onclick="switchView('entrenamientos')">
+          <i class="fa-solid fa-stopwatch"></i>
+          <span>Entrenamientos</span>
+        </button>
+
+        <button type="button" class="sa-nav-btn" data-view="evaluaciones" onclick="switchView('evaluaciones')">
+          <i class="fa-solid fa-heart-pulse"></i>
+          <span>Evaluaciones</span>
+        </button>
+
+        <button type="button" class="sa-nav-btn" data-view="somatocarta" onclick="switchView('somatocarta')">
+          <i class="fa-solid fa-draw-polygon"></i>
+          <span>Somatocarta</span>
+        </button>
+
+        <div class="sa-nav-section-label">Propietario</div>
+
+        <button type="button" class="sa-nav-btn" data-view="configuracion" onclick="switchView('configuracion')">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Configuración</span>
+        </button>
+      </nav>
+
+      <div class="sa-sidebar-footer">
+        <button type="button" class="sa-nav-btn" id="btnSidebarCollapse" onclick="toggleSidebar()" title="Contraer o expandir menú">
+          <i class="fa-solid fa-angles-left" id="sidebarCollapseIcon"></i>
+          <span>Colapsar menú</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ====================================================================
+         ÁREA PRINCIPAL: TOPBAR STICKY + VISTAS MODULARES
+         ==================================================================== -->
+    <div class="sa-main">
+      <header class="sa-topbar">
+        <div class="sa-topbar-left">
+          <button
+            type="button"
+            class="sa-icon-btn sa-sidebar-toggle"
+            id="btnTopbarSidebarToggle"
+            onclick="toggleSidebar()"
+            aria-label="Alternar barra lateral"
+            title="Alternar barra lateral"
+          >
+            <i class="fa-solid fa-bars"></i>
+          </button>
+
+          <div class="sa-topbar-mobile-logo" id="topbarClubLogo" aria-hidden="true">
+            <i class="fa-solid fa-futbol"></i>
+          </div>
+
+          <div class="sa-greeting">
+            <span class="sa-greeting-title" id="topbarGreeting">Bienvenido a SoccerTraining</span>
+            <span class="sa-greeting-sub" id="topbarClubSubtitle">Panel Institucional · SPORTACADEMY V4.1</span>
+          </div>
+        </div>
+
+        <div class="sa-topbar-actions">
+          <!-- Indicador de Red (.net-badge) -->
+          <span id="netBadge" class="net-badge online" role="status" aria-live="polite">
+            <span class="net-dot" aria-hidden="true"></span>
+            <span id="netBadgeText">ON LINE</span>
+          </span>
+
+          <!-- Botón de Privacidad ("Ojo" para ofuscar datos de menores) -->
+          <button
+            type="button"
+            id="btnPrivacyToggle"
+            class="sa-icon-btn"
+            onclick="togglePrivacyMode()"
+            aria-pressed="false"
+            aria-label="Modo privacidad para datos de menores"
+            title="Ocultar / mostrar datos sensibles"
+          >
+            <i class="fa-regular fa-eye" id="privacyIcon"></i>
+          </button>
+
+          <!-- Alternador Modo Claro / Oscuro -->
+          <button
+            type="button"
+            id="btnThemeToggle"
+            class="sa-icon-btn"
+            onclick="toggleDarkMode()"
+            aria-pressed="false"
+            aria-label="Cambiar entre Modo Claro y Modo Oscuro"
+            title="Modo Claro / Oscuro"
+          >
+            <i class="fa-solid fa-moon" id="themeToggleIcon"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="sa-content">
+
+        <!-- ================================================================
+             VISTA 1: INICIO / DASHBOARD (Base lista para Fase 1+)
+             ================================================================ -->
+        <section id="view-dashboard" class="view-pane active" aria-labelledby="dashHeading">
+          <div class="sa-view-header">
+            <div>
+              <h1 id="dashHeading">Panel General</h1>
+              <p class="sa-view-subtitle">Estructura visual base de SoccerTraining lista para conectar los módulos por fases.</p>
+            </div>
+            <div class="sa-badge-row">
+              <span class="sa-badge sa-badge-success"><i class="fa-solid fa-fire"></i> Racha de asistencia</span>
+              <span class="sa-badge sa-badge-accent"><i class="fa-solid fa-bolt"></i> Carga óptima</span>
+              <span class="sa-badge sa-badge-warning"><i class="fa-solid fa-medal"></i> Mejor marca 30m</span>
+            </div>
+          </div>
+
+          <!-- KPI Cards con Acento Lateral por Módulo -->
+          <div class="sa-grid sa-grid-kpi" id="dashboardKpiGrid">
+            <article class="card card-accent-secondary card-interactive">
+              <div class="card-header">
+                <span class="kpi-label">Deportistas Activos</span>
+                <div class="card-icon"><i class="fa-solid fa-users"></i></div>
+              </div>
+              <div class="kpi-value sensitive-data" id="kpiDeportistas">--</div>
+              <div class="kpi-meta"><span class="sa-badge sa-badge-neutral">Hoja: Deportistas</span></div>
+            </article>
+
+            <article class="card card-accent-success card-interactive">
+              <div class="card-header">
+                <span class="kpi-label">Sesiones del Mes</span>
+                <div class="card-icon"><i class="fa-solid fa-stopwatch"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiSesiones">--</div>
+              <div class="kpi-meta"><span class="sa-badge sa-badge-neutral">Hoja: Entrenamientos</span></div>
+            </article>
+
+            <article class="card card-accent-accent card-interactive">
+              <div class="card-header">
+                <span class="kpi-label">Carga Semanal RPE</span>
+                <div class="card-icon"><i class="fa-solid fa-gauge-high"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiRpe">--</div>
+              <div class="kpi-meta"><span class="sa-badge sa-badge-neutral">Hoja: RPEAC</span></div>
+            </article>
+
+            <article class="card card-accent-warning card-interactive">
+              <div class="card-header">
+                <span class="kpi-label">Evaluaciones al Día</span>
+                <div class="card-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiEvaluaciones">--</div>
+              <div class="kpi-meta"><span class="sa-badge sa-badge-neutral">Hojas: Tests / Somatocarta</span></div>
+            </article>
+          </div>
+
+          <!-- Bloque Demostrativo de Componentes Gamificados + Skeletons -->
+          <div class="sa-grid sa-grid-2 mt-24">
+            <article class="card card-accent-accent">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-icon"><i class="fa-solid fa-trophy"></i></div>
+                  <div>
+                    <h3>Progreso y Cumplimiento</h3>
+                    <p class="sa-help-text">Componentes listos para métricas en vivo</p>
+                  </div>
+                </div>
+                <div class="sa-ring" style="--ring-pct: 78;" aria-label="78% de cumplimiento">
+                  <div class="sa-ring-inner">78%</div>
+                </div>
+              </div>
+
+              <div class="sa-progress-wrap">
+                <div class="sa-progress-head">
+                  <span>Meta de Asistencia Semanal</span>
+                  <span>82%</span>
+                </div>
+                <div class="sa-progress-track">
+                  <div class="sa-progress-fill is-success" style="--progress: 82%;"></div>
+                </div>
+              </div>
+
+              <div class="sa-progress-wrap mt-12">
+                <div class="sa-progress-head">
+                  <span>Evaluaciones Físicas Completadas</span>
+                  <span>64%</span>
+                </div>
+                <div class="sa-progress-track">
+                  <div class="sa-progress-fill" style="--progress: 64%;"></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card card-accent-primary">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-icon"><i class="fa-solid fa-bolt"></i></div>
+                  <div>
+                    <h3>Estado de Carga (Skeleton UI)</h3>
+                    <p class="sa-help-text">Esqueleto shimmer 60 FPS para consultas a Sheets</p>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-soft btn-sm" onclick="showToast('Sistema visual listo para iniciar la Fase 1.', 'success')">
+                  <i class="fa-solid fa-bell"></i> Probar Toast
+                </button>
+              </div>
+              <div class="skeleton skel-title"></div>
+              <div class="skeleton skel-line" style="width: 92%;"></div>
+              <div class="skeleton skel-line" style="width: 76%;"></div>
+              <div class="skeleton skel-line" style="width: 60%; margin-bottom: 0;"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             CONTENEDORES DE VISTA RESERVADOS PARA FASES CONTROLADAS
+             ================================================================ -->
+        <section id="view-deportistas" class="view-pane" aria-labelledby="depHeading">
+          <div class="sa-view-header">
+            <div>
+              <h1 id="depHeading">Deportistas</h1>
+              <p class="sa-view-subtitle">Módulo conectado a la hoja <code>Deportistas</code> y <code>Control Peso</code>.</p>
+            </div>
+          </div>
+          <div id="deportistasContainer" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-users"></i></div>
+            <div class="sa-empty-title">Módulo de Deportistas listo para construir</div>
+            <p class="sa-empty-desc">Este contenedor recibirá el listado, filtros rápidos, fichas individuales y control de privacidad en su fase correspondiente.</p>
+          </div>
+        </section>
+
+        <section id="view-entrenamientos" class="view-pane" aria-labelledby="entHeading">
+          <div class="sa-view-header">
+            <div>
+              <h1 id="entHeading">Entrenamientos y Carga RPE</h1>
+              <p class="sa-view-subtitle">Módulo conectado a <code>Entrenamientos</code>, <code>RPEAC</code>, <code>F Programacion</code> y <code>FX individual</code>.</p>
+            </div>
+          </div>
+          <div id="entrenamientosContainer" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-stopwatch"></i></div>
+            <div class="sa-empty-title">Módulo de Entrenamientos listo para construir</div>
+            <p class="sa-empty-desc">Aquí integraremos planificación de sesiones, asistencia, carga RPE y progreso semanal.</p>
+          </div>
+        </section>
+
+        <section id="view-evaluaciones" class="view-pane" aria-labelledby="evalHeading">
+          <div class="sa-view-header">
+            <div>
+              <h1 id="evalHeading">Evaluaciones Físicas y Tests</h1>
+              <p class="sa-view-subtitle">Conectado a <code>Vel 30M</code>, <code>ResVelocidad</code>, <code>Agilidad</code>, <code>Saltos</code>, <code>Yoyo TestR1</code>, <code>Flexibilidad</code> y <code>Tests</code>.</p>
+            </div>
+          </div>
+          <div id="evaluacionesContainer" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+            <div class="sa-empty-title">Módulo de Evaluaciones listo para construir</div>
+            <p class="sa-empty-desc">Gráficos lazy-rendered con Chart.js 4.4.1, marcas personales y reportes PDF por deportista.</p>
+          </div>
+        </section>
+
+        <section id="view-somatocarta" class="view-pane" aria-labelledby="somHeading">
+          <div class="sa-view-header">
+            <div>
+              <h1 id="somHeading">Antropometría y Somatocarta</h1>
+              <p class="sa-view-subtitle">Conectado a <code>Antropometria</code>, <code>ResAntropometria</code> y al libro <code>🟢SOMATOCARTAS</code>.</p>
+            </div>
+          </div>
+          <div id="somatocartaContainer" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-draw-polygon"></i></div>
+            <div class="sa-empty-title">Módulo de Somatocarta listo para construir</div>
+            <p class="sa-empty-desc">Visualización interactiva de biotipo, Dashboard TMB y exportación PDF oficial del club.</p>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VISTA 6: CONFIGURACIÓN DEL PROPIETARIO / ADMINISTRADOR
+             (Motor de Temas + Datos del Club + Carpeta de Google Drive)
+             ================================================================ -->
+        <section id="view-configuracion" class="view-pane" aria-labelledby="cfgHeading">
+          <div class="sa-view-header">
+            <div>
+              <h1 id="cfgHeading">Configuración del Club</h1>
+              <p class="sa-view-subtitle">Personalización exclusiva para el rol <strong>Propietario / Administrador</strong>.</p>
+            </div>
+            <span class="sa-badge sa-badge-accent"><i class="fa-solid fa-crown"></i> Rol Propietario</span>
+          </div>
+
+          <form id="ownerConfigForm" onsubmit="handleSaveOwnerConfig(event)" class="sa-grid" novalidate>
+
+            <!-- TARJETA 1: MOTOR DE TEMAS DINÁMICO -->
+            <article class="card card-accent-primary">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-icon"><i class="fa-solid fa-palette"></i></div>
+                  <div>
+                    <h2>Personalización de Colores (Tema Dinámico)</h2>
+                    <p class="sa-help-text">Previsualización instantánea en toda la app, barra móvil y plantillas PDF.</p>
+                  </div>
+                </div>
+                <button type="button" id="btnResetDefaultColors" class="btn btn-outline btn-sm" onclick="resetDefaultThemeColors()">
+                  <i class="fa-solid fa-rotate-left"></i> Restaurar colores por defecto (SPORTACADEMY V4.1)
+                </button>
+              </div>
+
+              <div class="sa-color-grid">
+                <label class="sa-color-card" for="cfgColorPrimary">
+                  <input type="color" id="cfgColorPrimary" name="colorPrimary" class="sa-color-input" value="#0B2249" oninput="previewThemeColor('--sa-primary', this.value, 'hexPrimaryLabel', true)">
+                  <span class="sa-color-meta">
+                    <span class="sa-color-name">Color Primario</span>
+                    <span class="sa-color-hex" id="hexPrimaryLabel">#0B2249</span>
+                    <span class="sa-help-text">Sidebar, Headers, Auth</span>
+                  </span>
+                </label>
+
+                <label class="sa-color-card" for="cfgColorSecondary">
+                  <input type="color" id="cfgColorSecondary" name="colorSecondary" class="sa-color-input" value="#153E7E" oninput="previewThemeColor('--sa-secondary', this.value, 'hexSecondaryLabel', false)">
+                  <span class="sa-color-meta">
+                    <span class="sa-color-name">Color Secundario</span>
+                    <span class="sa-color-hex" id="hexSecondaryLabel">#153E7E</span>
+                    <span class="sa-help-text">Gradientes y tablas</span>
+                  </span>
+                </label>
+
+                <label class="sa-color-card" for="cfgColorAccent">
+                  <input type="color" id="cfgColorAccent" name="colorAccent" class="sa-color-input" value="#0284C7" oninput="previewThemeColor('--sa-accent', this.value, 'hexAccentLabel', false)">
+                  <span class="sa-color-meta">
+                    <span class="sa-color-name">Color de Acento</span>
+                    <span class="sa-color-hex" id="hexAccentLabel">#0284C7</span>
+                    <span class="sa-help-text">Bordes activos, foco, CTAs</span>
+                  </span>
+                </label>
+              </div>
+            </article>
+
+            <!-- TARJETA 2: IDENTIDAD Y DATOS DEL CLUB -->
+            <article class="card card-accent-accent">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                  <div>
+                    <h2>Identidad y Datos del Club</h2>
+                    <p class="sa-help-text">Se reflejan automáticamente en Login, Sidebar, Topbar y reportes PDF.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sa-logo-preview-row">
+                <div class="sa-logo-preview-box" id="cfgLogoPreview">
+                  <i class="fa-solid fa-futbol"></i>
+                </div>
+                <div class="sa-field" style="flex: 1;">
+                  <label class="sa-label" for="cfgClubLogoUrl">
+                    <i class="fa-solid fa-image"></i> URL del Logo del Club
+                  </label>
+                  <input
+                    type="url"
+                    id="cfgClubLogoUrl"
+                    name="clubLogoUrl"
+                    class="sa-input"
+                    placeholder="https://drive.google.com/uc?export=view&id=... o URL directa PNG/SVG"
+                    oninput="updateClubLogoPreview(this.value)"
+                  >
+                  <span class="sa-help-text">Recomendado: imagen cuadrada (PNG/WebP/SVG) de al menos 256×256 px.</span>
+                </div>
+              </div>
+
+              <div class="sa-form-grid mt-18">
+                <div class="sa-field">
+                  <label class="sa-label" for="cfgClubNombre">
+                    <i class="fa-solid fa-building"></i> Nombre del Club / Organización
+                  </label>
+                  <input type="text" id="cfgClubNombre" name="clubNombre" class="sa-input" placeholder="Ej. Academia Deportiva SoccerTraining" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="cfgClubLema">
+                    <i class="fa-solid fa-quote-left"></i> Lema Institucional (Opcional)
+                  </label>
+                  <input type="text" id="cfgClubLema" name="clubLema" class="sa-input" placeholder="Ej. Formación integral y alto rendimiento">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="cfgClubEmail">
+                    <i class="fa-solid fa-envelope"></i> Correo Electrónico Institucional
+                  </label>
+                  <input type="email" id="cfgClubEmail" name="clubEmail" class="sa-input" placeholder="contacto@tuclub.com">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="cfgClubWhatsapp">
+                    <i class="fa-brands fa-whatsapp"></i> WhatsApp Institucional (con indicativo)
+                  </label>
+                  <input type="tel" id="cfgClubWhatsapp" name="clubWhatsapp" class="sa-input" placeholder="+57 3001234567" pattern="^\+?[0-9\s\-]{10,16}$">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="cfgClubDireccion">
+                    <i class="fa-solid fa-location-dot"></i> Dirección Física / Sede Principal
+                  </label>
+                  <input type="text" id="cfgClubDireccion" name="clubDireccion" class="sa-input" placeholder="Ej. Calle 45 # 20-15, Complejo Deportivo">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="cfgClubWeb">
+                    <i class="fa-solid fa-globe"></i> Sitio Web o Red Social (Opcional)
+                  </label>
+                  <input type="url" id="cfgClubWeb" name="clubWeb" class="sa-input" placeholder="https://instagram.com/tuclub">
+                </div>
+              </div>
+            </article>
+
+            <!-- TARJETA 3: ALMACENAMIENTO EN GOOGLE DRIVE -->
+            <article class="card card-accent-success">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-icon"><i class="fa-brands fa-google-drive"></i></div>
+                  <div>
+                    <h2>Almacenamiento en Google Drive</h2>
+                    <p class="sa-help-text">Carpeta raíz para documentos, reportes PDF de jugadores/somatocartas, imágenes y respaldos.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sa-field">
+                <label class="sa-label" for="cfgDriveFolder">
+                  <i class="fa-solid fa-folder-open"></i> URL o ID de la Carpeta de Google Drive
+                </label>
+                <input
+                  type="text"
+                  id="cfgDriveFolder"
+                  name="driveFolder"
+                  class="sa-input"
+                  placeholder="https://drive.google.com/drive/folders/1AbC... o pega solo el ID"
+                >
+              </div>
+
+              <div class="sa-callout mt-12">
+                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                <div>
+                  <strong>Resguardo Seguro:</strong> Las credenciales sensibles y el ID de carpeta de Google Drive se almacenarán únicamente en el servidor mediante <code>PropertiesService</code> y/o en la hoja <code>Configuracion</code> del libro <strong>"🟢SoccerTraining"</strong> cuando conectemos la lógica en su fase correspondiente.
+                </div>
+              </div>
+            </article>
+
+            <!-- BARRA DE ACCIÓN DE GUARDADO -->
+            <div class="flex-end">
+              <button type="button" class="btn btn-outline" onclick="loadOwnerConfigFromLocal()">
+                <i class="fa-solid fa-xmark"></i> Descartar cambios
+              </button>
+              <button type="submit" id="btnSaveOwnerConfig" class="btn btn-primary">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar Configuración
+              </button>
+            </div>
+          </form>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- ====================================================================
+         BOTTOM APP BAR MÓVIL (< 768px) — PLANA, FIJA Y SIMÉTRICA (SIN FAB)
+         ==================================================================== -->
+    <nav id="saBottomBar" class="sa-bottom-bar" aria-label="Navegación móvil">
+      <button type="button" class="sa-bottom-item active" data-view="dashboard" onclick="switchView('dashboard')">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span>Inicio</span>
+      </button>
+
+      <button type="button" class="sa-bottom-item" data-view="deportistas" onclick="switchView('deportistas')">
+        <i class="fa-solid fa-users"></i>
+        <span>Jugadores</span>
+      </button>
+
+      <button type="button" class="sa-bottom-item" data-view="entrenamientos" onclick="switchView('entrenamientos')">
+        <i class="fa-solid fa-stopwatch"></i>
+        <span>Sesiones</span>
+      </button>
+
+      <button type="button" class="sa-bottom-item" data-view="evaluaciones" onclick="switchView('evaluaciones')">
+        <i class="fa-solid fa-heart-pulse"></i>
+        <span>Tests</span>
+      </button>
+
+      <button type="button" class="sa-bottom-item" data-view="configuracion" onclick="switchView('configuracion')">
+        <i class="fa-solid fa-sliders"></i>
+        <span>Config</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Reutilizable Nativo (<dialog>) -->
+  <dialog id="saGlobalModal" class="sa-modal" closedby="any" aria-labelledby="saModalTitle">
+    <div class="sa-modal-head">
+      <h1 id="saModalTitle" style="font-size: 1.05rem;">Información</h1>
+      <button type="button" class="sa-icon-btn" onclick="closeGlobalModal()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div id="saModalBody" class="sa-modal-body"></div>
+    <div id="saModalFoot" class="sa-modal-foot">
+      <button type="button" class="btn btn-primary btn-sm" onclick="closeGlobalModal()">Entendido</button>
+    </div>
+  </dialog>
+
+  <!-- Stack de Notificaciones Toast -->
+  <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ====================================================================
+       SCRIPT BASE DE INTERFAZ Y MOTOR DE TEMAS (SIN LÓGICA DE NEGOCIO)
+       ==================================================================== -->
+  <script>
+    const SA_DEFAULT_THEME = {
+      primary: '#0B2249',
+      secondary: '#153E7E',
+      accent: '#0284C7'
+    };
+
+    /* 1. Navegación entre vistas con Lazy Rendering Event */
+    function switchView(viewId) {
+      document.querySelectorAll('.view-pane').forEach(function (pane) {
+        pane.classList.toggle('active', pane.id === 'view-' + viewId);
+      });
+      document.querySelectorAll('[data-view]').forEach(function (btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-view') === viewId);
+      });
+      // Evento para lazy-rendering de Chart.js o listas cuando la pestaña sea visible
+      document.dispatchEvent(new CustomEvent('st:view-shown', { detail: { viewId: viewId } }));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* 2. Sidebar Colapsable Escritorio (258px / 70px) */
+    function toggleSidebar() {
+      var shell = document.getElementById('appShell');
+      var collapsed = shell.classList.toggle('sidebar-collapsed');
+      var icon = document.getElementById('sidebarCollapseIcon');
+      if (icon) icon.className = collapsed ? 'fa-solid fa-angles-right' : 'fa-solid fa-angles-left';
+      localStorage.setItem('st_sidebar_collapsed', String(collapsed));
+    }
+
+    /* 3. Modo Claro / Modo Oscuro Persistente */
+    function toggleDarkMode() {
+      var isDark = document.documentElement.classList.toggle('dark-mode');
+      document.body.classList.toggle('dark-mode', isDark);
+      localStorage.setItem('st_dark_mode', String(isDark));
+      syncDarkModeUI(isDark);
+    }
+
+    function syncDarkModeUI(isDark) {
+      var btn = document.getElementById('btnThemeToggle');
+      var icon = document.getElementById('themeToggleIcon');
+      if (btn) btn.setAttribute('aria-pressed', String(isDark));
+      if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+    }
+
+    /* 4. Toggle de Privacidad ("Ojo") para Ofuscar Datos de Menores */
+    function togglePrivacyMode() {
+      var active = document.body.classList.toggle('privacy-mode');
+      var btn = document.getElementById('btnPrivacyToggle');
+      var icon = document.getElementById('privacyIcon');
+      if (btn) {
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+      if (icon) icon.className = active ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+      showToast(active ? 'Modo privacidad activado (datos sensibles ocultos).' : 'Modo privacidad desactivado.', 'info');
+    }
+
+    /* 5. Indicador de Estado de Red (.net-badge) */
+    function updateNetworkBadge() {
+      var badge = document.getElementById('netBadge');
+      var label = document.getElementById('netBadgeText');
+      if (!badge || !label) return;
+      var online = navigator.onLine;
+      badge.classList.toggle('online', online);
+      badge.classList.toggle('offline', !online);
+      label.textContent = online ? 'ON LINE' : 'OFF-LINE';
+    }
+
+    /* 6. Motor de Temas Dinámico (Propietario) */
+    function previewThemeColor(cssVar, hexValue, hexLabelId, syncMetaTheme) {
+      document.documentElement.style.setProperty(cssVar, hexValue);
+      var lbl = document.getElementById(hexLabelId);
+      if (lbl) lbl.textContent = hexValue.toUpperCase();
+      if (syncMetaTheme) {
+        var meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', hexValue);
+      }
+    }
+
+    function resetDefaultThemeColors() {
+      applyThemeColors(SA_DEFAULT_THEME);
+      localStorage.setItem('st_theme_colors', JSON.stringify(SA_DEFAULT_THEME));
+      showToast('Colores restaurados a SPORTACADEMY V4.1.', 'success');
+    }
+
+    function applyThemeColors(theme) {
+      var primary = theme.primary || SA_DEFAULT_THEME.primary;
+      var secondary = theme.secondary || SA_DEFAULT_THEME.secondary;
+      var accent = theme.accent || SA_DEFAULT_THEME.accent;
+
+      previewThemeColor('--sa-primary', primary, 'hexPrimaryLabel', true);
+      previewThemeColor('--sa-secondary', secondary, 'hexSecondaryLabel', false);
+      previewThemeColor('--sa-accent', accent, 'hexAccentLabel', false);
+
+      var inP = document.getElementById('cfgColorPrimary');
+      var inS = document.getElementById('cfgColorSecondary');
+      var inA = document.getElementById('cfgColorAccent');
+      if (inP) inP.value = primary;
+      if (inS) inS.value = secondary;
+      if (inA) inA.value = accent;
+    }
+
+    /* 7. Identidad del Club y Vista Previa de Logo */
+    function updateClubLogoPreview(url) {
+      var clean = (url || '').trim();
+      var targets = ['cfgLogoPreview', 'sidebarClubLogo', 'topbarClubLogo'];
+      targets.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (clean) {
+          el.innerHTML = '<img src="' + clean.replace(/"/g, '&quot;') + '" alt="Logo del Club" onerror="this.parentElement.innerHTML=\'<i class=\\\'fa-solid fa-futbol\\\'></i>\'">';
+        } else {
+          el.innerHTML = '<i class="fa-solid fa-futbol"></i>';
+        }
+      });
+    }
+
+    function applyClubBranding(club) {
+      var nombre = (club && club.nombre) ? club.nombre : 'SoccerTraining';
+      var lema = (club && club.lema) ? club.lema : 'SPORTACADEMY V4.1';
+      var sideName = document.getElementById('sidebarClubName');
+      var sideSub = document.getElementById('sidebarClubSlogan');
+      var topSub = document.getElementById('topbarClubSubtitle');
+      if (sideName) sideName.textContent = nombre;
+      if (sideSub) sideSub.textContent = lema;
+      if (topSub) topSub.textContent = nombre + ' · ' + lema;
+      updateClubLogoPreview(club && club.logoUrl ? club.logoUrl : '');
+    }
+
+    function loadOwnerConfigFromLocal() {
+      try {
+        var theme = JSON.parse(localStorage.getItem('st_theme_colors') || 'null') || SA_DEFAULT_THEME;
+        applyThemeColors(theme);
+
+        var club = JSON.parse(localStorage.getItem('st_club_profile') || 'null') || {};
+        document.getElementById('cfgClubNombre').value = club.nombre || '';
+        document.getElementById('cfgClubLema').value = club.lema || '';
+        document.getElementById('cfgClubLogoUrl').value = club.logoUrl || '';
+        document.getElementById('cfgClubEmail').value = club.email || '';
+        document.getElementById('cfgClubWhatsapp').value = club.whatsapp || '';
+        document.getElementById('cfgClubDireccion').value = club.direccion || '';
+        document.getElementById('cfgClubWeb').value = club.web || '';
+        document.getElementById('cfgDriveFolder').value = club.driveFolder || '';
+        applyClubBranding(club);
+      } catch (e) {}
+    }
+
+    /* Función puente lista para conectar con google.script.run en la Fase de Configuración */
+    function handleSaveOwnerConfig(event) {
+      event.preventDefault();
+      var themePayload = {
+        primary: document.getElementById('cfgColorPrimary').value,
+        secondary: document.getElementById('cfgColorSecondary').value,
+        accent: document.getElementById('cfgColorAccent').value
+      };
+      var clubPayload = {
+        nombre: document.getElementById('cfgClubNombre').value.trim(),
+        lema: document.getElementById('cfgClubLema').value.trim(),
+        logoUrl: document.getElementById('cfgClubLogoUrl').value.trim(),
+        email: document.getElementById('cfgClubEmail').value.trim(),
+        whatsapp: document.getElementById('cfgClubWhatsapp').value.trim(),
+        direccion: document.getElementById('cfgClubDireccion').value.trim(),
+        web: document.getElementById('cfgClubWeb').value.trim(),
+        driveFolder: document.getElementById('cfgDriveFolder').value.trim()
+      };
+
+      localStorage.setItem('st_theme_colors', JSON.stringify(themePayload));
+      localStorage.setItem('st_club_profile', JSON.stringify(clubPayload));
+      applyThemeColors(themePayload);
+      applyClubBranding(clubPayload);
+
+      // Hook limpio para conectar con google.script.run en la Fase de Configuración
+      if (typeof window.onSoccerTrainingSaveConfig === 'function') {
+        window.onSoccerTrainingSaveConfig({ theme: themePayload, club: clubPayload });
+      } else {
+        showToast('Configuración aplicada localmente. Lista para sincronizar con la hoja Configuracion.', 'success');
+      }
+    }
+
+    /* 8. Notificaciones Toast */
+    function showToast(message, type) {
+      var stack = document.getElementById('saToastStack');
+      if (!stack) return;
+      var toast = document.createElement('div');
+      toast.className = 'sa-toast ' + (type || 'info');
+      var iconClass = type === 'success' ? 'fa-circle-check'
+                    : type === 'warning' ? 'fa-triangle-exclamation'
+                    : type === 'danger'  ? 'fa-circle-xmark'
+                    : 'fa-circle-info';
+      toast.innerHTML = '<i class="fa-solid ' + iconClass + '"></i><span></span>';
+      toast.querySelector('span').textContent = message;
+      stack.appendChild(toast);
+      setTimeout(function () {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(14px)';
+        toast.style.transition = 'opacity 180ms ease, transform 180ms ease';
+        setTimeout(function () { toast.remove(); }, 200);
+      }, 3400);
+    }
+
+    /* 9. Modal Global Nativo (<dialog>) con Fallback Light-Dismiss para Safari */
+    function openGlobalModal(title, htmlContent) {
+      var modal = document.getElementById('saGlobalModal');
+      if (!modal) return;
+      document.getElementById('saModalTitle').textContent = title;
+      document.getElementById('saModalBody').innerHTML = htmlContent;
+      modal.showModal();
+    }
+
+    function closeGlobalModal() {
+      var modal = document.getElementById('saGlobalModal');
+      if (modal && modal.open) modal.close();
+    }
+
+    /* 10. Saludo Dinámico según Hora del Día */
+    function setDynamicGreeting() {
+      var h = new Date().getHours();
+      var txt = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+      var el = document.getElementById('topbarGreeting');
+      if (el) el.textContent = txt + ', Bienvenido a SoccerTraining';
+    }
+
+    /* Inicialización Segura del Shell */
+    document.addEventListener('DOMContentLoaded', function () {
+      var isDark = document.documentElement.classList.contains('dark-mode');
+      document.body.classList.toggle('dark-mode', isDark);
+      syncDarkModeUI(isDark);
+
+      if (localStorage.getItem('st_sidebar_collapsed') === 'true') {
+        document.getElementById('appShell').classList.add('sidebar-collapsed');
+        var icon = document.getElementById('sidebarCollapseIcon');
+        if (icon) icon.className = 'fa-solid fa-angles-right';
+      }
+
+      setDynamicGreeting();
+      updateNetworkBadge();
+      loadOwnerConfigFromLocal();
+
+      window.addEventListener('online', updateNetworkBadge);
+      window.addEventListener('offline', updateNetworkBadge);
+
+      // Fallback light-dismiss en <dialog closedby="any"> para Safari
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        var outside = function (e, dlg) {
+          var r = dlg.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        document.querySelectorAll('dialog[closedby="any"]').forEach(function (dlg) {
+          var pressedOutside = false;
+          dlg.addEventListener('pointerdown', function (e) { pressedOutside = outside(e, dlg); });
+          dlg.addEventListener('pointerup', function (e) { if (pressedOutside && outside(e, dlg)) dlg.close(); });
+        });
+      }
+    });
+  </script>
+</body>
+</html>

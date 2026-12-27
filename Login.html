@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" id="metaThemeColor" content="#0B2249">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SoccerTraining">
+  <title>Iniciar Sesión — SoccerTraining</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Motor Anti-FOUC: Aplica tema y colores del club antes del primer render -->
+  <script>
+    (function () {
+      try {
+        var root = document.documentElement;
+        var savedTheme = JSON.parse(localStorage.getItem('st_theme_colors') || 'null');
+        if (savedTheme) {
+          if (savedTheme.primary) {
+            root.style.setProperty('--sa-primary', savedTheme.primary);
+            var m = document.getElementById('metaThemeColor');
+            if (m) m.setAttribute('content', savedTheme.primary);
+          }
+          if (savedTheme.secondary) root.style.setProperty('--sa-secondary', savedTheme.secondary);
+          if (savedTheme.accent) root.style.setProperty('--sa-accent', savedTheme.accent);
+        }
+        if (localStorage.getItem('st_dark_mode') === 'true') {
+          root.classList.add('dark-mode');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <?!= include('Styles'); ?>
+
+  <style>
+    /* Estilos específicos de la pantalla de Login (100% variables CSS) */
+    .login-screen {
+      min-height: 100dvh;
+      width: 100%;
+      display: grid;
+      place-items: center;
+      padding: clamp(16px, 4vw, 32px);
+      background: linear-gradient(135deg, var(--sa-primary) 0%, var(--sa-secondary) 55%, var(--sa-accent) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-card {
+      width: min(92vw, 410px);
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
+      border-radius: calc(var(--sa-radius) + 4px);
+      box-shadow: var(--sa-shadow-lg);
+      padding: clamp(24px, 4vw, 34px);
+      position: relative;
+      z-index: 2;
+      animation: saFadeSlide 220ms var(--sa-ease);
+    }
+
+    .login-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .login-logo {
+      width: 76px;
+      height: 76px;
+      border-radius: 22px;
+      background: var(--sa-primary);
+      color: var(--sa-on-primary);
+      border: 3px solid var(--sa-accent);
+      box-shadow: var(--sa-shadow-md);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font-size: 2rem;
+      margin-bottom: 14px;
+    }
+
+    .login-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .login-club-name {
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: var(--sa-text);
+      letter-spacing: -0.02em;
+    }
+
+    .login-club-slogan {
+      font-size: 0.82rem;
+      color: var(--sa-muted);
+      margin-top: 4px;
+    }
+
+    .login-version-pill {
+      margin-top: 10px;
+    }
+
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .login-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .login-input-wrap .sa-input {
+      padding-left: 40px;
+      padding-right: 42px;
+    }
+
+    .login-input-icon {
+      position: absolute;
+      left: 13px;
+      color: var(--sa-muted);
+      font-size: 0.92rem;
+      pointer-events: none;
+    }
+
+    .login-pass-toggle {
+      position: absolute;
+      right: 8px;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--sa-muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: color var(--sa-t-fast), background-color var(--sa-t-fast);
+    }
+
+    .login-pass-toggle:hover {
+      color: var(--sa-accent);
+      background: var(--sa-soft);
+    }
+
+    .login-submit-btn {
+      width: 100%;
+      padding: 12px 18px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .login-error-box {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 13px;
+      border-radius: var(--sa-radius-sm);
+      background: var(--sa-danger-bg);
+      color: var(--sa-danger);
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+
+    .login-error-box.show {
+      display: flex;
+    }
+
+    .login-footer {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--sa-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--sa-muted);
+    }
+
+    /* Modal Centrado con Spinner de Validación */
+    dialog.login-loading-modal {
+      width: min(88vw, 310px);
+      text-align: center;
+    }
+
+    .login-spinner {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 4px solid var(--sa-border);
+      border-top-color: var(--sa-accent);
+      animation: saSpin 750ms linear infinite;
+    }
+
+    @keyframes saSpin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <main class="login-screen">
+    <section class="login-card" aria-labelledby="loginClubName">
+      <div class="login-brand">
+        <div class="login-logo" id="loginClubLogo" aria-hidden="true">
+          <i class="fa-solid fa-futbol"></i>
+        </div>
+        <h1 class="login-club-name" id="loginClubName">SoccerTraining</h1>
+        <p class="login-club-slogan" id="loginClubSlogan">Gestión Deportiva de Alto Rendimiento</p>
+        <div class="login-version-pill">
+          <span class="sa-badge sa-badge-accent">
+            <i class="fa-solid fa-shield-halved"></i> SPORTACADEMY V4.1
+          </span>
+        </div>
+      </div>
+
+      <div id="loginErrorBox" class="login-error-box" role="alert" aria-live="polite">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span id="loginErrorText">Verifica tus credenciales e intenta nuevamente.</span>
+      </div>
+
+      <form id="loginForm" class="login-form" onsubmit="handleLoginSubmit(event)" autocomplete="on">
+        <div class="sa-field">
+          <label class="sa-label" for="loginUsuario">
+            <i class="fa-solid fa-user"></i> Usuario o Correo Institucional
+          </label>
+          <div class="login-input-wrap">
+            <i class="fa-solid fa-envelope login-input-icon" aria-hidden="true"></i>
+            <input
+              type="text"
+              id="loginUsuario"
+              name="usuario"
+              class="sa-input"
+              placeholder="entrenador@club.com"
+              autocomplete="username"
+              required
+            >
+          </div>
+        </div>
+
+        <div class="sa-field">
+          <label class="sa-label" for="loginPassword">
+            <i class="fa-solid fa-lock"></i> Contraseña
+          </label>
+          <div class="login-input-wrap">
+            <i class="fa-solid fa-key login-input-icon" aria-hidden="true"></i>
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              class="sa-input"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+            >
+            <button
+              type="button"
+              id="btnToggleLoginPass"
+              class="login-pass-toggle"
+              aria-label="Mostrar u ocultar contraseña"
+              onclick="toggleLoginPassword()"
+            >
+              <i class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary login-submit-btn">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>Ingresar a SoccerTraining</span>
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <span><i class="fa-solid fa-bolt"></i> PWA Optimizada</span>
+        <button
+          type="button"
+          class="sa-icon-btn"
+          id="btnLoginThemeToggle"
+          title="Alternar Modo Claro / Oscuro"
+          aria-label="Alternar Modo Claro / Oscuro"
+          onclick="toggleLoginDarkMode()"
+        >
+          <i class="fa-solid fa-moon" id="loginThemeIcon"></i>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Centrado de Validación con Spinner -->
+  <dialog id="loginLoadingModal" class="sa-modal login-loading-modal" closedby="none" aria-labelledby="loginLoadingTitle">
+    <div class="sa-modal-body" style="padding: 28px 22px;">
+      <div class="login-spinner" aria-hidden="true"></div>
+      <h2 id="loginLoadingTitle" style="font-size: 1.05rem;">Validando acceso…</h2>
+      <p class="sa-help-text mt-12">Conectando de forma segura con tu club.</p>
+    </div>
+  </dialog>
+
+  <script>
+    (function hydrateLoginBranding() {
+      try {
+        if (document.documentElement.classList.contains('dark-mode')) {
+          document.body.classList.add('dark-mode');
+          var icon = document.getElementById('loginThemeIcon');
+          if (icon) icon.className = 'fa-solid fa-sun';
+        }
+        var club = JSON.parse(localStorage.getItem('st_club_profile') || 'null');
+        if (!club) return;
+        if (club.nombre) document.getElementById('loginClubName').textContent = club.nombre;
+        if (club.lema) document.getElementById('loginClubSlogan').textContent = club.lema;
+        if (club.logoUrl) {
+          var wrap = document.getElementById('loginClubLogo');
+          wrap.innerHTML = '<img src="' + club.logoUrl.replace(/"/g, '&quot;') + '" alt="Logo del Club">';
+        }
+      } catch (e) {}
+    })();
+
+    function toggleLoginPassword() {
+      var input = document.getElementById('loginPassword');
+      var btnIcon = document.querySelector('#btnToggleLoginPass i');
+      var isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+      if (btnIcon) btnIcon.className = isPass ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+    }
+
+    function toggleLoginDarkMode() {
+      var isDark = document.documentElement.classList.toggle('dark-mode');
+      document.body.classList.toggle('dark-mode', isDark);
+      localStorage.setItem('st_dark_mode', String(isDark));
+      var icon = document.getElementById('loginThemeIcon');
+      if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+    }
+
+    /* Función puente lista para conectar con google.script.run en la Fase de Autenticación */
+    function handleLoginSubmit(event) {
+      event.preventDefault();
+      var modal = document.getElementById('loginLoadingModal');
+      var errorBox = document.getElementById('loginErrorBox');
+      errorBox.classList.remove('show');
+      if (modal && typeof modal.showModal === 'function') {
+        modal.showModal();
+      }
+      // Punto de extensión para Fase de Autenticación (google.script.run)
+      if (typeof window.onSoccerTrainingAuthRequest === 'function') {
+        window.onSoccerTrainingAuthRequest({
+          usuario: document.getElementById('loginUsuario').value.trim(),
+          password: document.getElementById('loginPassword').value
+        });
+      }
+    }
+  </script>
+</body>
+</html>
