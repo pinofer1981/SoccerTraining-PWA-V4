@@ -436,9 +436,33 @@ function stBuildRowByHeaders_(headers, dataObj, existingRow) {
 }
 
 /**
+ * Convierte YYYY-MM-DD a objeto Date nativo para la columna DATE de la tabla Deportistas.
+ */
+function stParseDateForSheet_(isoStr) {
+  if (!isoStr) return '';
+  if (Object.prototype.toString.call(isoStr) === '[object Date]') return isoStr;
+  var s = String(isoStr).trim();
+  var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  var m2 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m2) return new Date(Number(m2[3]), Number(m2[2]) - 1, Number(m2[1]));
+  return s;
+}
+
+/**
+ * Convierte a número si el campo tiene contenido, o cadena vacía (para columnas DOUBLE de la tabla).
+ */
+function stToNumberOrEmpty_(val) {
+  var s = String(val === null || val === undefined ? '' : val).trim();
+  if (!s) return '';
+  var n = Number(s);
+  return isNaN(n) ? s : n;
+}
+
+/**
  * GUARDAR NUEVO DEPORTISTA
  * 1. PRIMERO inserta físicamente una fila en la parte inferior de la tabla Deportistas.
- * 2. LUEGO pega los datos recopilados del formulario respetando cada columna y fórmula Edad Decimal.
+ * 2. Copia formato/validaciones de la tabla y LUEGO pega los datos recopilados con tipos nativos.
  */
 function guardarDeportista(payload) {
   var lock = LockService.getScriptLock();
@@ -450,6 +474,7 @@ function guardarDeportista(payload) {
     var headers = values[0] || [];
     var nuipCol = headers.indexOf('NUIP');
     var codigoCol = headers.indexOf('Codigo');
+    var fechaCol = headers.indexOf('Fecha Nacimiento');
     var edadCol = headers.indexOf('Edad Decimal');
 
     var nuipNorm = stNormalizeNuip_(payload['NUIP']);
@@ -487,7 +512,15 @@ function guardarDeportista(payload) {
       'Codigo': nextCodigo,
       'Equipo': equipo,
       'Deportistas': nombre,
-      'NUIP': "'" + nuipNorm,
+      'NUIP': Number(nuipNorm),
+      'Fecha Nacimiento': stParseDateForSheet_(payload['Fecha Nacimiento']),
+      'Dorsal': stToNumberOrEmpty_(payload['Dorsal']),
+      'Valoración Técnica': stToNumberOrEmpty_(payload['Valoración Técnica']),
+      'Valoración Táctica': stToNumberOrEmpty_(payload['Valoración Táctica']),
+      'Valoración Fisica': stToNumberOrEmpty_(payload['Valoración Fisica']),
+      'Valoración Sicológia': stToNumberOrEmpty_(payload['Valoración Sicológia']),
+      'Valoración personalidad': stToNumberOrEmpty_(payload['Valoración personalidad']),
+      'Contacto Adicional Celular': stToNumberOrEmpty_(payload['Contacto Adicional Celular']),
       'Acudiente': acudiente,
       'Foto': fotoValor,
       'Link de foto': linkFoto,
@@ -502,10 +535,25 @@ function guardarDeportista(payload) {
     sh.insertRowAfter(lastDataRow);
     var targetRow = lastDataRow + 1;
 
+    // Hereda formato y validaciones de la tabla estructurada Deportistas
+    var srcRowRange = sh.getRange(lastDataRow, 1, 1, headers.length);
+    var dstRowRange = sh.getRange(targetRow, 1, 1, headers.length);
+    if (typeof srcRowRange.copyTo === 'function') {
+      srcRowRange.copyTo(dstRowRange, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+      srcRowRange.copyTo(dstRowRange, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
+    }
+
     // PASO 2: Pegar los datos recopilados en el formulario Gestión Deportistas en la fila insertada
     var rowArray = stBuildRowByHeaders_(headers, record, null);
-    sh.getRange(targetRow, 1, 1, headers.length).setValues([rowArray]);
+    dstRowRange.setValues([rowArray]);
 
+    // Preserva formato de 10 dígitos con ceros a la izquierda en NUIP (columna DOUBLE)
+    if (nuipCol !== -1 && typeof sh.getRange(targetRow, nuipCol + 1).setNumberFormat === 'function') {
+      sh.getRange(targetRow, nuipCol + 1).setNumberFormat('0000000000');
+    }
+    if (fechaCol !== -1 && typeof sh.getRange(targetRow, fechaCol + 1).setNumberFormat === 'function') {
+      sh.getRange(targetRow, fechaCol + 1).setNumberFormat('dd/mm/yyyy');
+    }
     // Aplica fórmula nativa de Edad Decimal en la columna correspondiente
     if (edadCol !== -1) {
       sh.getRange(targetRow, edadCol + 1).setFormula('=IF(E' + targetRow + '="","",YEARFRAC(E' + targetRow + ',TODAY(),1))');
@@ -590,11 +638,20 @@ function editarDeportistaPorNuip(payload) {
 
     var docsRes = stUploadDocsToDrive_(payload.documentos || {}, equipo, nombre);
 
+    var fechaCol = headers.indexOf('Fecha Nacimiento');
     var record = Object.assign({}, payload, {
       'Codigo': displayVals[foundRowIdx][headers.indexOf('Codigo')],
       'Equipo': equipo,
       'Deportistas': nombre,
-      'NUIP': "'" + newNuip,
+      'NUIP': Number(newNuip),
+      'Fecha Nacimiento': stParseDateForSheet_(payload['Fecha Nacimiento']),
+      'Dorsal': stToNumberOrEmpty_(payload['Dorsal']),
+      'Valoración Técnica': stToNumberOrEmpty_(payload['Valoración Técnica']),
+      'Valoración Táctica': stToNumberOrEmpty_(payload['Valoración Táctica']),
+      'Valoración Fisica': stToNumberOrEmpty_(payload['Valoración Fisica']),
+      'Valoración Sicológia': stToNumberOrEmpty_(payload['Valoración Sicológia']),
+      'Valoración personalidad': stToNumberOrEmpty_(payload['Valoración personalidad']),
+      'Contacto Adicional Celular': stToNumberOrEmpty_(payload['Contacto Adicional Celular']),
       'Acudiente': acudiente,
       'Foto': fotoValor,
       'Link de foto': linkFoto,
@@ -607,6 +664,12 @@ function editarDeportistaPorNuip(payload) {
     var updatedRow = stBuildRowByHeaders_(headers, record, existingRow);
     sh.getRange(targetRow, 1, 1, headers.length).setValues([updatedRow]);
 
+    if (nuipCol !== -1 && typeof sh.getRange(targetRow, nuipCol + 1).setNumberFormat === 'function') {
+      sh.getRange(targetRow, nuipCol + 1).setNumberFormat('0000000000');
+    }
+    if (fechaCol !== -1 && typeof sh.getRange(targetRow, fechaCol + 1).setNumberFormat === 'function') {
+      sh.getRange(targetRow, fechaCol + 1).setNumberFormat('dd/mm/yyyy');
+    }
     if (edadCol !== -1) {
       sh.getRange(targetRow, edadCol + 1).setFormula('=IF(E' + targetRow + '="","",YEARFRAC(E' + targetRow + ',TODAY(),1))');
     }

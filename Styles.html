@@ -919,6 +919,7 @@ body.dark-mode .sa-nav-btn.active {
   background: var(--sa-bg);
   color: var(--sa-text);
   font-size: 0.9rem;
+  font-weight: 500;
   outline: none;
   transition: border-color var(--sa-t-fast), box-shadow var(--sa-t-fast), background-color var(--sa-t-fast);
 }
@@ -931,10 +932,33 @@ body.dark-mode .sa-nav-btn.active {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sa-accent) 18%, transparent);
 }
 
+/* Guía de llenado (placeholders) muy atenuada para no confundirse con datos ya diligenciados */
 .sa-input::placeholder,
 .sa-textarea::placeholder {
   color: var(--sa-muted);
-  opacity: 0.72;
+  opacity: 0.34;
+  font-weight: 300;
+  font-style: italic;
+}
+
+html.dark-mode .sa-input::placeholder,
+body.dark-mode .sa-input::placeholder,
+html.dark-mode .sa-textarea::placeholder,
+body.dark-mode .sa-textarea::placeholder {
+  opacity: 0.30;
+}
+
+.sa-select.is-placeholder {
+  color: color-mix(in srgb, var(--sa-muted) 46%, transparent);
+  font-weight: 300;
+  font-style: italic;
+}
+
+.sa-select option {
+  color: var(--sa-text);
+  background: var(--sa-surface);
+  font-style: normal;
+  font-weight: 400;
 }
 
 .sa-help-text {
@@ -1625,6 +1649,81 @@ dialog.dep-status-modal {
 
 @keyframes depSpin {
   to { transform: rotate(360deg); }
+}
+
+/* Combobox de Autobúsqueda para Filtro Equipo (funciona igual en PC, tablet y celular) */
+.dep-combo-wrap {
+  position: relative;
+}
+
+.dep-combo-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 45;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--sa-surface);
+  border: 1.5px solid var(--sa-accent);
+  border-radius: var(--sa-radius-sm);
+  box-shadow: var(--sa-shadow-md);
+  display: none;
+  padding: 4px;
+}
+
+.dep-combo-menu.open {
+  display: block;
+}
+
+.dep-combo-item {
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sa-text);
+  font-size: 0.87rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dep-combo-item:hover,
+.dep-combo-item.active {
+  background: var(--sa-soft);
+  color: var(--sa-accent);
+}
+
+.dep-combo-count {
+  font-size: 0.72rem;
+  color: var(--sa-muted);
+  font-weight: 600;
+}
+
+.dep-conn-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 15px;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-border);
+  border-left: 4px solid var(--sa-warning);
+  background: var(--sa-warning-bg);
+  color: var(--sa-text);
+  font-size: 0.83rem;
+  margin-bottom: 16px;
+}
+
+.dep-conn-banner.connected {
+  border-left-color: var(--sa-success);
+  background: var(--sa-success-bg);
 }
 
 /* Protección de Inputs Sensibles en Modo Privacidad */

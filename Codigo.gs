@@ -1,11 +1,35 @@
 /**
  * ============================================================================
  * SOCCERTRAINING PWA — PUNTO DE ENTRADA GOOGLE APPS SCRIPT (Codigo.gs)
- * Compatible con SPORTACADEMY V4.1
+ * Soporta tanto la interfaz Web App directa como API JSON para GitHub Pages/PWA
  * ============================================================================
  */
 
 function doGet(e) {
+  var action = e && e.parameter ? String(e.parameter.action || '').trim() : '';
+
+  if (action) {
+    try {
+      var data;
+      if (action === 'bootstrap') {
+        data = getDeportistasBootstrap();
+      } else if (action === 'porEquipo') {
+        data = obtenerDeportistasPorEquipo(e.parameter.equipo || '');
+      } else if (action === 'checkNuip') {
+        data = verificarNuipDuplicado(e.parameter.nuip || '');
+      } else if (action === 'docsFolder') {
+        data = obtenerLinkCarpetaDocumentos(e.parameter.equipo || '', e.parameter.deportista || '');
+      } else {
+        data = { ok: false, message: 'Acción GET no soportada: ' + action };
+      }
+      return ContentService.createTextOutput(JSON.stringify(data))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: false, message: err.message || String(err) }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
   return HtmlService.createTemplateFromFile('Index')
     .evaluate()
     .setTitle('SoccerTraining — PWA Gestión Deportiva')
@@ -14,8 +38,35 @@ function doGet(e) {
 }
 
 /**
- * Permite incluir archivos parciales HTML (Styles, scripts, etc.) con <?!= include('Styles'); ?>
- * @param {string} filename Nombre exacto del archivo HTML en Apps Script
+ * Endpoint POST JSON para guardar o editar desde PWA externa (ej. GitHub Pages / Firebase)
+ * manteniendo el 100% de los datos en 🟢SoccerTraining.
+ */
+function doPost(e) {
+  try {
+    var body = e && e.postData && e.postData.contents ? JSON.parse(e.postData.contents) : {};
+    var action = String(body.action || '').trim();
+    var payload = body.payload || {};
+    var res;
+
+    if (action === 'guardar') {
+      res = guardarDeportista(payload);
+    } else if (action === 'editar') {
+      res = editarDeportistaPorNuip(payload);
+    } else {
+      res = { ok: false, message: 'Acción POST no soportada: ' + action };
+    }
+
+    return ContentService.createTextOutput(JSON.stringify(res))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, message: err.message || String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+/**
+ * Permite incluir archivos parciales HTML (Styles, DeportistasScript, etc.) con <?!= include('...'); ?>
+ * @param {string} filename
  * @return {string}
  */
 function include(filename) {

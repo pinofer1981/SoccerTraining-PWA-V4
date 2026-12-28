@@ -295,10 +295,25 @@
             </div>
           </div>
 
+          <!-- BANNER DE ESTADO DE CONEXIÓN CON 🟢SoccerTraining (Muestra conteo real de 407 deportistas) -->
+          <div id="depConnBanner" class="dep-conn-banner">
+            <div id="depConnStatusText">
+              <i class="fa-solid fa-circle-notch fa-spin"></i> Conectando con <strong>🟢SoccerTraining → Deportistas</strong>…
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <button type="button" id="btnConfigGasApi" class="btn btn-soft btn-sm" onclick="promptGasWebAppUrl()" style="display:none;">
+                <i class="fa-solid fa-plug"></i> Conectar URL Apps Script
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="reloadDeportistasNow()">
+                <i class="fa-solid fa-rotate"></i> Sincronizar
+              </button>
+            </div>
+          </div>
+
           <!-- BARRA SUPERIOR: FILTROS (Izquierda) + BOTONES DE ACCIÓN PEQUEÑOS (Derecha) -->
           <div class="dep-toolbar">
             <div class="dep-filters-group">
-              <div class="sa-field">
+              <div class="sa-field dep-combo-wrap">
                 <label class="sa-label" for="filtroEquipo">
                   <i class="fa-solid fa-filter"></i> Equipo (Autobúsqueda)
                 </label>
@@ -306,20 +321,21 @@
                   type="search"
                   id="filtroEquipo"
                   class="sa-input"
-                  list="dlFiltroEquipos"
-                  placeholder="Escribe o elige un equipo..."
-                  oninput="onFiltroEquipoChange()"
+                  placeholder="Toca o escribe un equipo…"
+                  onfocus="openEquipoComboMenu()"
+                  oninput="onFiltroEquipoInput()"
+                  onchange="onFiltroEquipoChange()"
                   autocomplete="off"
                 >
-                <datalist id="dlFiltroEquipos"></datalist>
+                <div id="filtroEquipoMenu" class="dep-combo-menu" role="listbox" aria-label="Equipos disponibles"></div>
               </div>
 
               <div class="sa-field">
                 <label class="sa-label" for="filtroDeportista">
                   <i class="fa-solid fa-user-check"></i> Deportistas (Dependiente de Equipo)
                 </label>
-                <select id="filtroDeportista" class="sa-select" onchange="onFiltroDeportistaChange()" disabled>
-                  <option value="">Selecciona primero un equipo...</option>
+                <select id="filtroDeportista" class="sa-select is-placeholder" onchange="onFiltroDeportistaChange()" disabled>
+                  <option value="">Selecciona primero un equipo…</option>
                 </select>
               </div>
             </div>
