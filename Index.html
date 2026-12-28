@@ -16,6 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 
   <!-- Motor Anti-FOUC Inline: Carga colores y modo oscuro desde localStorage antes del primer pintado -->
   <script>
@@ -280,20 +281,507 @@
         </section>
 
         <!-- ================================================================
-             CONTENEDORES DE VISTA RESERVADOS PARA FASES CONTROLADAS
+             FASE 1: MÓDULO DEPORTISTAS — GESTIÓN DEPORTISTAS
              ================================================================ -->
         <section id="view-deportistas" class="view-pane" aria-labelledby="depHeading">
           <div class="sa-view-header">
             <div>
-              <h1 id="depHeading">Deportistas</h1>
-              <p class="sa-view-subtitle">Módulo conectado a la hoja <code>Deportistas</code> y <code>Control Peso</code>.</p>
+              <h1 id="depHeading">Gestión Deportistas</h1>
+              <p class="sa-view-subtitle">Base conectada a <code>🟢SoccerTraining</code> → hoja <code>Deportistas</code> · Protección activa de datos de menores.</p>
+            </div>
+            <div class="sa-badge-row">
+              <span class="sa-badge sa-badge-accent" id="depModeBadge">Modo: Nuevo Registro</span>
+              <span class="sa-badge sa-badge-success"><i class="fa-solid fa-shield-halved"></i> Privacidad Menores</span>
             </div>
           </div>
-          <div id="deportistasContainer" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-users"></i></div>
-            <div class="sa-empty-title">Módulo de Deportistas listo para construir</div>
-            <p class="sa-empty-desc">Este contenedor recibirá el listado, filtros rápidos, fichas individuales y control de privacidad en su fase correspondiente.</p>
+
+          <!-- BARRA SUPERIOR: FILTROS (Izquierda) + BOTONES DE ACCIÓN PEQUEÑOS (Derecha) -->
+          <div class="dep-toolbar">
+            <div class="dep-filters-group">
+              <div class="sa-field">
+                <label class="sa-label" for="filtroEquipo">
+                  <i class="fa-solid fa-filter"></i> Equipo (Autobúsqueda)
+                </label>
+                <input
+                  type="search"
+                  id="filtroEquipo"
+                  class="sa-input"
+                  list="dlFiltroEquipos"
+                  placeholder="Escribe o elige un equipo..."
+                  oninput="onFiltroEquipoChange()"
+                  autocomplete="off"
+                >
+                <datalist id="dlFiltroEquipos"></datalist>
+              </div>
+
+              <div class="sa-field">
+                <label class="sa-label" for="filtroDeportista">
+                  <i class="fa-solid fa-user-check"></i> Deportistas (Dependiente de Equipo)
+                </label>
+                <select id="filtroDeportista" class="sa-select" onchange="onFiltroDeportistaChange()" disabled>
+                  <option value="">Selecciona primero un equipo...</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 2 Botones de Acción Pequeños (Superior Derecha) -->
+            <div class="dep-quick-actions" aria-label="Acciones rápidas">
+              <button type="button" id="btnAccionCarnet" class="dep-mini-action-btn" title="Carnet del Deportista">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+                  <circle cx="8.5" cy="11" r="2.2"></circle>
+                  <path d="M5.5 16c.8-1.5 2-2.2 3-2.2s2.2.7 3 2.2"></path>
+                  <line x1="14" y1="9.5" x2="19" y2="9.5"></line>
+                  <line x1="14" y1="13.5" x2="18" y2="13.5"></line>
+                </svg>
+                <span>Carnet</span>
+              </button>
+
+              <button type="button" id="btnAccionActualizacion" class="dep-mini-action-btn" title="Actualización de Datos">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                  <path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"></path>
+                  <path d="M16 16h5v5"></path>
+                </svg>
+                <span>Actualización</span>
+              </button>
+            </div>
           </div>
+
+          <!-- FORMULARIO GESTIÓN DEPORTISTAS (7 SECCIONES) -->
+          <form id="gestionDeportistasForm" onsubmit="event.preventDefault();" novalidate>
+
+            <!-- SECCIÓN 1: DATOS PERSONALES -->
+            <article class="card card-accent-primary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">1</span>
+                  <div>
+                    <h2>Sección 1. Datos Personales</h2>
+                    <p class="sa-help-text">Identificación, contacto y fotografía oficial del deportista.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depCodigo">Codigo</label>
+                  <input type="text" id="depCodigo" name="Codigo" class="sa-input" value="ACE0001" readonly>
+                </div>
+
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depEquipo">Equipo <span class="sa-required">*</span></label>
+                  <input type="text" id="depEquipo" name="Equipo" class="sa-input" list="dlEquipos" placeholder="Ej. 2012 Evolución" required>
+                  <datalist id="dlEquipos"></datalist>
+                </div>
+
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="depNombre">Deportistas <span class="sa-required">*</span></label>
+                  <input type="text" id="depNombre" name="Deportistas" class="sa-input" list="dlDeportistasNombres" placeholder="Nombre completo (Nombre Propio)" required>
+                  <datalist id="dlDeportistasNombres"></datalist>
+                </div>
+
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depNuip">NUIP (10 dígitos) <span class="sa-required">*</span></label>
+                  <input type="text" inputmode="numeric" id="depNuip" name="NUIP" class="sa-input sensitive-data" maxlength="10" placeholder="0000000000" required>
+                </div>
+
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depFechaNacimiento">Fecha Nacimiento <span class="sa-required">*</span></label>
+                  <input type="date" id="depFechaNacimiento" name="Fecha Nacimiento" class="sa-input sensitive-data" required>
+                </div>
+
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depEdadDecimal">Edad Decimal</label>
+                  <input type="text" id="depEdadDecimal" name="Edad Decimal" class="sa-input" placeholder="Automático" readonly>
+                </div>
+
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depEstado">Estado <span class="sa-required">*</span></label>
+                  <select id="depEstado" name="Estado" class="sa-select" required></select>
+                </div>
+
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="depProyeccion">Jugador Proyección</label>
+                  <select id="depProyeccion" name="Jugador Proyección" class="sa-select">
+                    <option value="">Sin calificación</option>
+                    <option value="⭐">⭐</option>
+                    <option value="⭐⭐">⭐⭐</option>
+                    <option value="⭐⭐⭐">⭐⭐⭐</option>
+                  </select>
+                </div>
+
+                <!-- Foto Circular (Cámara / Archivo / Prediseñada) -->
+                <div class="sa-field g-col-6">
+                  <label class="sa-label">Foto <span class="sa-required">*</span></label>
+                  <div class="dep-photo-box">
+                    <div class="dep-photo-circle">
+                      <img id="depFotoPreview" alt="Foto del deportista">
+                    </div>
+                    <div class="dep-photo-controls">
+                      <div class="dep-photo-btns">
+                        <label for="depFotoCamaraInput" id="btnFotoCamara" class="btn btn-soft btn-sm">
+                          <i class="fa-solid fa-camera"></i> Cámara
+                        </label>
+                        <input type="file" id="depFotoCamaraInput" accept="image/*" capture="user" class="sr-only" onchange="handleDepPhotoSelect(this)">
+
+                        <label for="depFotoArchivoInput" id="btnFotoArchivo" class="btn btn-outline btn-sm">
+                          <i class="fa-solid fa-upload"></i> Archivo
+                        </label>
+                        <input type="file" id="depFotoArchivoInput" accept="image/*" class="sr-only" onchange="handleDepPhotoSelect(this)">
+                      </div>
+                      <span class="sa-help-text">Se guarda en Drive (<strong>Fotos</strong>) como <em>Equipo - Deportista</em>. Si está vacía usa avatar prediseñado.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="depLinkFoto">Link de foto (Automático)</label>
+                  <input type="url" id="depLinkFoto" name="Link de foto" class="sa-input" placeholder="Se autogenera al guardar la foto en Drive" readonly>
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depWhatsapp">Whatsaap Deportista (12 dígitos) <span class="sa-required">*</span></label>
+                  <input type="tel" inputmode="numeric" id="depWhatsapp" name="Whatsaap Deportista" class="sa-input sensitive-data" value="57" maxlength="12" placeholder="573001234567" required>
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depCorreo">Correo Electronico Deportista <span class="sa-required">*</span></label>
+                  <input type="email" id="depCorreo" name="Correo Electronico Deportista" class="sa-input sensitive-data" placeholder="jugador@correo.com" required>
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depInstagram">Instagram (Opcional)</label>
+                  <input type="text" id="depInstagram" name="Instagram" class="sa-input sensitive-data" placeholder="@usuario">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: DATOS PERSONALES (PERFIL DEPORTIVO) -->
+            <article class="card card-accent-secondary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">2</span>
+                  <div>
+                    <h2>Sección 2. Datos Personales — Perfil Deportivo</h2>
+                    <p class="sa-help-text">Dorsal, lateralidad y posiciones en cancha.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depDorsal">Dorsal (2 dígitos) <span class="sa-required">*</span></label>
+                  <input type="text" inputmode="numeric" id="depDorsal" name="Dorsal" class="sa-input" maxlength="2" placeholder="10" required>
+                </div>
+
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depPerfilDominante">Perfil Dominante <span class="sa-required">*</span></label>
+                  <select id="depPerfilDominante" name="Perfil Dominante" class="sa-select" required></select>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="depPosicionPrincipal">Posición Principal <span class="sa-required">*</span></label>
+                  <select id="depPosicionPrincipal" name="Posición Principal" class="sa-select" required></select>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="depPosicionAlternativa">Posición Alternativa <span class="sa-required">*</span></label>
+                  <select id="depPosicionAlternativa" name="Posición Alternativa" class="sa-select" required></select>
+                </div>
+
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="depSexo">Sexo <span class="sa-required">*</span></label>
+                  <select id="depSexo" name="Sexo" class="sa-select" required>
+                    <option value="">Seleccionar...</option>
+                    <option value="Masculino">Masculino</option>
+                    <option value="Femenino">Femenino</option>
+                  </select>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 3: VALORACIÓN + GRÁFICO RADIAL -->
+            <article class="card card-accent-accent dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">3</span>
+                  <div>
+                    <h2>Sección 3. Valoración (Escala 1 a 10)</h2>
+                    <p class="sa-help-text">Desliza cada criterio para actualizar el gráfico radial en tiempo real.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="g-col-6" style="display:flex; flex-direction:column; gap:10px;">
+                  <div class="dep-slider-item">
+                    <div class="dep-slider-head">
+                      <label class="sa-label" for="depValTecnica">Valoración Técnica <span class="sa-required">*</span></label>
+                      <span class="dep-slider-val" id="valTecnicaNum">5</span>
+                    </div>
+                    <input type="range" id="depValTecnica" name="Valoración Técnica" class="dep-range" min="1" max="10" step="1" value="5" oninput="onDepSliderInput(this, 'valTecnicaNum')" required>
+                  </div>
+
+                  <div class="dep-slider-item">
+                    <div class="dep-slider-head">
+                      <label class="sa-label" for="depValTactica">Valoración Táctica <span class="sa-required">*</span></label>
+                      <span class="dep-slider-val" id="valTacticaNum">5</span>
+                    </div>
+                    <input type="range" id="depValTactica" name="Valoración Táctica" class="dep-range" min="1" max="10" step="1" value="5" oninput="onDepSliderInput(this, 'valTacticaNum')" required>
+                  </div>
+
+                  <div class="dep-slider-item">
+                    <div class="dep-slider-head">
+                      <label class="sa-label" for="depValFisica">Valoración Física <span class="sa-required">*</span></label>
+                      <span class="dep-slider-val" id="valFisicaNum">5</span>
+                    </div>
+                    <input type="range" id="depValFisica" name="Valoración Fisica" class="dep-range" min="1" max="10" step="1" value="5" oninput="onDepSliderInput(this, 'valFisicaNum')" required>
+                  </div>
+
+                  <div class="dep-slider-item">
+                    <div class="dep-slider-head">
+                      <label class="sa-label" for="depValSicologica">Valoración Sicológica <span class="sa-required">*</span></label>
+                      <span class="dep-slider-val" id="valSicologicaNum">5</span>
+                    </div>
+                    <input type="range" id="depValSicologica" name="Valoración Sicológia" class="dep-range" min="1" max="10" step="1" value="5" oninput="onDepSliderInput(this, 'valSicologicaNum')" required>
+                  </div>
+
+                  <div class="dep-slider-item">
+                    <div class="dep-slider-head">
+                      <label class="sa-label" for="depValPersonalidad">Valoración personalidad <span class="sa-required">*</span></label>
+                      <span class="dep-slider-val" id="valPersonalidadNum">5</span>
+                    </div>
+                    <input type="range" id="depValPersonalidad" name="Valoración personalidad" class="dep-range" min="1" max="10" step="1" value="5" oninput="onDepSliderInput(this, 'valPersonalidadNum')" required>
+                  </div>
+                </div>
+
+                <div class="g-col-6">
+                  <div class="dep-radar-wrap">
+                    <canvas id="depRadarCanvas" aria-label="Gráfico radial de valoración del deportista"></canvas>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 4: EDUCACIÓN -->
+            <article class="card card-accent-success dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">4</span>
+                  <div>
+                    <h2>Sección 4. Educación</h2>
+                    <p class="sa-help-text">Información académica del deportista.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="depInstitucion">Institución Educativa <span class="sa-required">*</span></label>
+                  <input type="text" id="depInstitucion" name="Institución Educativa" class="sa-input" placeholder="Nombre del colegio o universidad" required>
+                </div>
+
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depGrado">Grado <span class="sa-required">*</span></label>
+                  <select id="depGrado" name="Grado" class="sa-select" required></select>
+                </div>
+
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depCalendario">Calendario Escolar <span class="sa-required">*</span></label>
+                  <select id="depCalendario" name="Calendario Escolar" class="sa-select" required>
+                    <option value="">Seleccionar...</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="Virtual">Virtual</option>
+                  </select>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 5: DATOS MÉDICOS -->
+            <article class="card card-accent-danger dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">5</span>
+                  <div>
+                    <h2>Sección 5. Datos Médicos</h2>
+                    <p class="sa-help-text">Datos sensibles protegidos predeterminadamente para menores de edad.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depEps">EPS <span class="sa-required">*</span></label>
+                  <input type="text" id="depEps" name="EPS" class="sa-input sensitive-data" placeholder="Ej. Sura, Sanitas, Nueva EPS" required>
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depClinica">Clínica de Atención <span class="sa-required">*</span></label>
+                  <input type="text" id="depClinica" name="Clínica de Atención" class="sa-input sensitive-data" placeholder="Clínica u hospital principal" required>
+                </div>
+
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depGrupoSanguineo">Grupo Sanguíneo <span class="sa-required">*</span></label>
+                  <select id="depGrupoSanguineo" name="Grupo Sanguíneo" class="sa-select sensitive-data" required>
+                    <option value="">Grupo...</option>
+                    <option value="O">O</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="AB">AB</option>
+                  </select>
+                </div>
+
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depRh">RH <span class="sa-required">*</span></label>
+                  <select id="depRh" name="RH" class="sa-select sensitive-data" required>
+                    <option value="">RH...</option>
+                    <option value="+">+</option>
+                    <option value="-">-</option>
+                  </select>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 6: DATOS ACUDIENTE -->
+            <article class="card card-accent-warning dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">6</span>
+                  <div>
+                    <h2>Sección 6. Datos Acudiente</h2>
+                    <p class="sa-help-text">Responsable legal y contacto de emergencia.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depAcudiente">Acudiente <span class="sa-required">*</span></label>
+                  <input type="text" id="depAcudiente" name="Acudiente" class="sa-input sensitive-data" list="dlAcudientes" placeholder="Nombre completo (Nombre Propio)" required>
+                  <datalist id="dlAcudientes"></datalist>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="depWhatsappAcudiente">Whatsaap Acudiente (12 dígitos) <span class="sa-required">*</span></label>
+                  <input type="tel" inputmode="numeric" id="depWhatsappAcudiente" name="Whatsaap Acudiente" class="sa-input sensitive-data" value="57" maxlength="12" placeholder="573001234567" required>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="depCorreoAcudiente">Correo Electronico <span class="sa-required">*</span></label>
+                  <input type="email" id="depCorreoAcudiente" name="Correo Electronico Acudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com" required>
+                </div>
+
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="depContactoAdicional">Contacto Adicional Celular</label>
+                  <input type="tel" inputmode="numeric" id="depContactoAdicional" name="Contacto Adicional Celular" class="sa-input sensitive-data" maxlength="10" placeholder="10 dígitos (opcional)">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 7: DOCUMENTOS (PDF OPTIMIZADOS -> DRIVE "Documentos Evolución") -->
+            <article class="card card-accent-primary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">7</span>
+                  <div>
+                    <h2>Sección 7. Documentos (PDF Opcionales)</h2>
+                    <p class="sa-help-text">Compresión automática manteniendo nitidez. Se agrupan en Drive → <strong>Documentos Evolución / Equipo - Deportista</strong>.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="dep-doc-tile g-col-3">
+                  <label class="sa-label" for="docSerialInput"><i class="fa-solid fa-file-pdf"></i> Serial Autenticado</label>
+                  <input type="file" id="docSerialInput" accept="application/pdf,.pdf" class="sa-input sensitive-data" onchange="handleDepPdfAttach(this, 'Serial Autenticado', 'docSerialMeta')">
+                  <div class="dep-doc-meta" id="docSerialMeta">Sin archivo adjunto</div>
+                </div>
+
+                <div class="dep-doc-tile g-col-3">
+                  <label class="sa-label" for="docTiInput"><i class="fa-solid fa-id-card"></i> Tarjeta de Identidad</label>
+                  <input type="file" id="docTiInput" accept="application/pdf,.pdf" class="sa-input sensitive-data" onchange="handleDepPdfAttach(this, 'Tarjeta de Identidad', 'docTiMeta')">
+                  <div class="dep-doc-meta" id="docTiMeta">Sin archivo adjunto</div>
+                </div>
+
+                <div class="dep-doc-tile g-col-3">
+                  <label class="sa-label" for="docEpsInput"><i class="fa-solid fa-notes-medical"></i> Certificado EPS</label>
+                  <input type="file" id="docEpsInput" accept="application/pdf,.pdf" class="sa-input sensitive-data" onchange="handleDepPdfAttach(this, 'Certificado EPS', 'docEpsMeta')">
+                  <div class="dep-doc-meta" id="docEpsMeta">Sin archivo adjunto</div>
+                </div>
+
+                <div class="dep-doc-tile g-col-3">
+                  <label class="sa-label" for="docEstudioInput"><i class="fa-solid fa-graduation-cap"></i> Certificado de Estudio</label>
+                  <input type="file" id="docEstudioInput" accept="application/pdf,.pdf" class="sa-input sensitive-data" onchange="handleDepPdfAttach(this, 'Certificado de Estudio', 'docEstudioMeta')">
+                  <div class="dep-doc-meta" id="docEstudioMeta">Sin archivo adjunto</div>
+                </div>
+              </div>
+
+              <!-- Botón Documentos al lado derecho de la pantalla -->
+              <div class="dep-docs-floating-wrap">
+                <button type="button" id="btnAbrirDocsCarpeta" class="btn btn-accent" onclick="openDocsDriveFolder()" disabled>
+                  <i class="fa-brands fa-google-drive"></i> Documentos
+                </button>
+              </div>
+            </article>
+
+            <!-- BOTONES DEL FORMULARIO (Debajo del formulario, lado izquierdo) -->
+            <div class="dep-form-actions" role="toolbar" aria-label="Acciones del formulario Gestión Deportistas">
+              <button type="button" id="btnDepNuevo" class="btn btn-soft" onclick="depNuevo()">
+                <i class="fa-solid fa-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnDepGuardar" class="btn btn-primary" onclick="depGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnDepEditar" class="btn btn-outline" onclick="depEditar()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnDepGuardarEdicion" class="btn btn-accent" onclick="depGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnDepLimpiar" class="btn btn-outline" onclick="depLimpiar()">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE JUGADORES ACTIVOS (Debajo del formulario) -->
+          <article class="card card-accent-secondary mt-24">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-table-list"></i></div>
+                <div>
+                  <h2>Jugadores Activos</h2>
+                  <p class="sa-help-text">Haz clic en una fila para cargar al jugador en el formulario. Solo muestra resultados cuando hay filtros activos.</p>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral" id="depActivosCount">0 resultados</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de jugadores activos">
+                <thead>
+                  <tr>
+                    <th>Foto</th>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Posición principal</th>
+                    <th>Jugador Proyección</th>
+                  </tr>
+                </thead>
+                <tbody id="depActivosTbody">
+                  <tr>
+                    <td colspan="5" style="text-align:center; padding: 26px; color: var(--sa-muted);">
+                      <i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>
+                      Usa los filtros de <strong>Equipo</strong> o <strong>Deportistas</strong> para listar jugadores activos.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-entrenamientos" class="view-pane" aria-labelledby="entHeading">
@@ -568,6 +1056,16 @@
     </div>
   </dialog>
 
+  <!-- Modal Dinámico Centrado para Gestión Deportistas -->
+  <dialog id="depStatusModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="depStatusTitle">
+    <div class="dep-status-body">
+      <div id="depStatusIcon" class="dep-status-icon is-loading"></div>
+      <h1 id="depStatusTitle" style="font-size: 1.12rem;">Procesando Datos</h1>
+      <p id="depStatusSub" class="sa-help-text"></p>
+      <button type="button" id="depStatusCloseBtn" class="btn btn-primary btn-sm mt-12" onclick="closeDepStatusModal()">Aceptar</button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -618,9 +1116,10 @@
       if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
     }
 
-    /* 4. Toggle de Privacidad ("Ojo") para Ofuscar Datos de Menores */
-    function togglePrivacyMode() {
-      var active = document.body.classList.toggle('privacy-mode');
+    /* 4. Toggle de Privacidad ("Ojo") — Predeterminado ACTIVO para menores; solo Propietario puede desactivar */
+    window.ST_IS_OWNER = true;
+    function setPrivacyModeUI(active) {
+      document.body.classList.toggle('privacy-mode', active);
       var btn = document.getElementById('btnPrivacyToggle');
       var icon = document.getElementById('privacyIcon');
       if (btn) {
@@ -628,7 +1127,17 @@
         btn.setAttribute('aria-pressed', String(active));
       }
       if (icon) icon.className = active ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
-      showToast(active ? 'Modo privacidad activado (datos sensibles ocultos).' : 'Modo privacidad desactivado.', 'info');
+    }
+
+    function togglePrivacyMode() {
+      var currentlyProtected = document.body.classList.contains('privacy-mode');
+      if (currentlyProtected && window.ST_IS_OWNER === false) {
+        showToast('Acceso restringido: solo el Propietario puede desactivar la protección de datos de menores.', 'warning');
+        return;
+      }
+      var nextState = !currentlyProtected;
+      setPrivacyModeUI(nextState);
+      showToast(nextState ? 'Protección de datos sensibles de menores activada.' : 'Datos sensibles visibles (autorizado por Propietario).', nextState ? 'info' : 'warning');
     }
 
     /* 5. Indicador de Estado de Red (.net-badge) */
@@ -809,6 +1318,7 @@
       }
 
       setDynamicGreeting();
+      setPrivacyModeUI(true);
       updateNetworkBadge();
       loadOwnerConfigFromLocal();
 
@@ -829,5 +1339,7 @@
       }
     });
   </script>
+
+  <?!= include('DeportistasScript'); ?>
 </body>
 </html>

@@ -16,6 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 
   <!-- Motor Anti-FOUC Inline: Carga colores y modo oscuro desde localStorage antes del primer pintado -->
   <script>
@@ -1276,6 +1277,408 @@ body.privacy-mode .sensitive-data:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   FASE 1: MÓDULO DEPORTISTAS — RETÍCULA 12 (PC) / 8 (LAPTOP & TABLET) / 2 (MÓVIL)
+   ========================================================================== */
+.dep-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+/* En celulares (< 768px): 2 columnas */
+.dep-grid > .g-col-2,
+.dep-grid > .g-col-3,
+.dep-grid > .g-col-4,
+.dep-grid > .g-col-6,
+.dep-grid > .g-col-8,
+.dep-grid > .g-col-12 {
+  grid-column: span 2;
+}
+.dep-grid > .g-mb-1 {
+  grid-column: span 1;
+}
+
+/* Tablets (768px - 1023px) y Laptops (1024px - 1279px): 8 columnas */
+@media (min-width: 768px) {
+  .dep-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .dep-grid > .g-col-2  { grid-column: span 2; }
+  .dep-grid > .g-col-3  { grid-column: span 4; }
+  .dep-grid > .g-col-4  { grid-column: span 4; }
+  .dep-grid > .g-col-6  { grid-column: span 4; }
+  .dep-grid > .g-col-8  { grid-column: span 8; }
+  .dep-grid > .g-col-12 { grid-column: span 8; }
+}
+
+/* PC (>= 1280px): 12 columnas */
+@media (min-width: 1280px) {
+  .dep-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .dep-grid > .g-col-2  { grid-column: span 2; }
+  .dep-grid > .g-col-3  { grid-column: span 3; }
+  .dep-grid > .g-col-4  { grid-column: span 4; }
+  .dep-grid > .g-col-6  { grid-column: span 6; }
+  .dep-grid > .g-col-8  { grid-column: span 8; }
+  .dep-grid > .g-col-12 { grid-column: span 12; }
+}
+
+/* Barra Superior: Filtros (izquierda) + Botones de Acción pequeños (derecha) */
+.dep-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.dep-filters-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 12px;
+  flex: 1 1 440px;
+}
+
+.dep-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.dep-mini-action-btn {
+  width: 86px;
+  min-height: 76px;
+  padding: 8px 6px;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-border);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  box-shadow: var(--sa-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform var(--sa-t-fast), border-color var(--sa-t-fast), background-color var(--sa-t-fast);
+}
+
+.dep-mini-action-btn:hover {
+  border-color: var(--sa-accent);
+  background: var(--sa-soft);
+  transform: translateY(-2px);
+}
+
+.dep-mini-action-btn:active {
+  transform: scale(0.96);
+}
+
+.dep-mini-action-btn svg {
+  width: 30px;
+  height: 30px;
+  color: var(--sa-accent);
+}
+
+.dep-mini-action-btn span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--sa-text);
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* Encabezado de Sección del Formulario */
+.dep-section-card {
+  margin-bottom: 18px;
+}
+
+.dep-section-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--sa-primary);
+  color: var(--sa-on-primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.sa-required {
+  color: var(--sa-danger);
+  font-weight: 800;
+}
+
+.sa-input[readonly],
+.sa-input:disabled,
+.sa-select:disabled {
+  opacity: 0.78;
+  cursor: not-allowed;
+  background: var(--sa-soft);
+}
+
+/* Selector de Foto Circular */
+.dep-photo-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: var(--sa-radius-sm);
+  border: 1.5px dashed var(--sa-border);
+  background: var(--sa-bg);
+}
+
+.dep-photo-circle {
+  width: 84px;
+  height: 84px;
+  min-width: 84px;
+  border-radius: 50%;
+  border: 3px solid var(--sa-accent);
+  background: var(--sa-soft);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--sa-shadow);
+}
+
+.dep-photo-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dep-photo-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dep-photo-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Sliders de Valoración (1 a 10) + Gráfico Radial */
+.dep-slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-border);
+  background: var(--sa-bg);
+}
+
+.dep-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dep-slider-val {
+  min-width: 34px;
+  text-align: center;
+  padding: 2px 9px;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-primary);
+  color: var(--sa-on-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.dep-range {
+  width: 100%;
+  cursor: pointer;
+  accent-color: var(--sa-accent);
+  height: 6px;
+}
+
+.dep-radar-wrap {
+  width: 100%;
+  min-height: 270px;
+  max-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-border);
+  background: var(--sa-bg);
+}
+
+/* Tarjetas de Documentos PDF + Botón Documentos a la Derecha */
+.dep-doc-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-border);
+  background: var(--sa-bg);
+}
+
+.dep-doc-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--sa-muted);
+}
+
+.dep-docs-floating-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+/* Botones del Formulario (Debajo del formulario, lado izquierdo) */
+.dep-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: var(--sa-radius);
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-border);
+  box-shadow: var(--sa-shadow);
+}
+
+/* Tabla de Jugadores Activos */
+.dep-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-border);
+}
+
+.dep-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  min-width: 560px;
+}
+
+.dep-table thead th {
+  background: var(--sa-secondary);
+  color: var(--sa-on-primary);
+  font-weight: 700;
+  text-align: left;
+  padding: 11px 14px;
+  white-space: nowrap;
+}
+
+.dep-table tbody tr {
+  border-bottom: 1px solid var(--sa-border);
+  cursor: pointer;
+  transition: background-color var(--sa-t-fast);
+}
+
+.dep-table tbody tr:hover {
+  background: var(--sa-soft);
+}
+
+.dep-table tbody tr.selected-row {
+  background: var(--sa-soft);
+  box-shadow: inset 4px 0 0 var(--sa-accent);
+}
+
+.dep-table tbody td {
+  padding: 10px 14px;
+  vertical-align: middle;
+}
+
+.dep-table-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--sa-accent);
+  background: var(--sa-soft);
+}
+
+/* Modal Dinámico Centrado (Procesando / Guardado / Editado / Duplicado) */
+dialog.dep-status-modal {
+  width: min(90vw, 370px);
+  text-align: center;
+}
+
+.dep-status-body {
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.dep-status-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+}
+
+.dep-status-icon.is-loading {
+  background: var(--sa-soft);
+  color: var(--sa-accent);
+}
+
+.dep-status-icon.is-success {
+  background: var(--sa-success-bg);
+  color: var(--sa-success);
+}
+
+.dep-status-icon.is-warning {
+  background: var(--sa-warning-bg);
+  color: var(--sa-warning);
+}
+
+.dep-status-icon.is-danger {
+  background: var(--sa-danger-bg);
+  color: var(--sa-danger);
+}
+
+.dep-spinner-ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3.5px solid var(--sa-border);
+  border-top-color: var(--sa-accent);
+  animation: depSpin 700ms linear infinite;
+}
+
+@keyframes depSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Protección de Inputs Sensibles en Modo Privacidad */
+body.privacy-mode input.sensitive-data,
+body.privacy-mode select.sensitive-data {
+  filter: blur(5px);
+  user-select: none;
+}
+
+body.privacy-mode input.sensitive-data:focus {
+  filter: blur(4px);
+}
 </style>
 
 </head>
@@ -1518,20 +1921,507 @@ body.privacy-mode .sensitive-data:hover {
         </section>
 
         <!-- ================================================================
-             CONTENEDORES DE VISTA RESERVADOS PARA FASES CONTROLADAS
+             FASE 1: MÓDULO DEPORTISTAS — GESTIÓN DEPORTISTAS
              ================================================================ -->
         <section id="view-deportistas" class="view-pane" aria-labelledby="depHeading">
           <div class="sa-view-header">
             <div>
-              <h1 id="depHeading">Deportistas</h1>
-              <p class="sa-view-subtitle">Módulo conectado a la hoja <code>Deportistas</code> y <code>Control Peso</code>.</p>
+              <h1 id="depHeading">Gestión Deportistas</h1>
+              <p class="sa-view-subtitle">Base conectada a <code>🟢SoccerTraining</code> → hoja <code>Deportistas</code> · Protección activa de datos de menores.</p>
+            </div>
+            <div class="sa-badge-row">
+              <span class="sa-badge sa-badge-accent" id="depModeBadge">Modo: Nuevo Registro</span>
+              <span class="sa-badge sa-badge-success"><i class="fa-solid fa-shield-halved"></i> Privacidad Menores</span>
             </div>
           </div>
-          <div id="deportistasContainer" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-users"></i></div>
-            <div class="sa-empty-title">Módulo de Deportistas listo para construir</div>
-            <p class="sa-empty-desc">Este contenedor recibirá el listado, filtros rápidos, fichas individuales y control de privacidad en su fase correspondiente.</p>
+
+          <!-- BARRA SUPERIOR: FILTROS (Izquierda) + BOTONES DE ACCIÓN PEQUEÑOS (Derecha) -->
+          <div class="dep-toolbar">
+            <div class="dep-filters-group">
+              <div class="sa-field">
+                <label class="sa-label" for="filtroEquipo">
+                  <i class="fa-solid fa-filter"></i> Equipo (Autobúsqueda)
+                </label>
+                <input
+                  type="search"
+                  id="filtroEquipo"
+                  class="sa-input"
+                  list="dlFiltroEquipos"
+                  placeholder="Escribe o elige un equipo..."
+                  oninput="onFiltroEquipoChange()"
+                  autocomplete="off"
+                >
+                <datalist id="dlFiltroEquipos"></datalist>
+              </div>
+
+              <div class="sa-field">
+                <label class="sa-label" for="filtroDeportista">
+                  <i class="fa-solid fa-user-check"></i> Deportistas (Dependiente de Equipo)
+                </label>
+                <select id="filtroDeportista" class="sa-select" onchange="onFiltroDeportistaChange()" disabled>
+                  <option value="">Selecciona primero un equipo...</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 2 Botones de Acción Pequeños (Superior Derecha) -->
+            <div class="dep-quick-actions" aria-label="Acciones rápidas">
+              <button type="button" id="btnAccionCarnet" class="dep-mini-action-btn" title="Carnet del Deportista">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+                  <circle cx="8.5" cy="11" r="2.2"></circle>
+                  <path d="M5.5 16c.8-1.5 2-2.2 3-2.2s2.2.7 3 2.2"></path>
+                  <line x1="14" y1="9.5" x2="19" y2="9.5"></line>
+                  <line x1="14" y1="13.5" x2="18" y2="13.5"></line>
+                </svg>
+                <span>Carnet</span>
+              </button>
+
+              <button type="button" id="btnAccionActualizacion" class="dep-mini-action-btn" title="Actualización de Datos">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                  <path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"></path>
+                  <path d="M16 16h5v5"></path>
+                </svg>
+                <span>Actualización</span>
+              </button>
+            </div>
           </div>
+
+          <!-- FORMULARIO GESTIÓN DEPORTISTAS (7 SECCIONES) -->
+          <form id="gestionDeportistasForm" onsubmit="event.preventDefault();" novalidate>
+
+            <!-- SECCIÓN 1: DATOS PERSONALES -->
+            <article class="card card-accent-primary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">1</span>
+                  <div>
+                    <h2>Sección 1. Datos Personales</h2>
+                    <p class="sa-help-text">Identificación, contacto y fotografía oficial del deportista.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depCodigo">Codigo</label>
+                  <input type="text" id="depCodigo" name="Codigo" class="sa-input" value="ACE0001" readonly>
+                </div>
+
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depEquipo">Equipo <span class="sa-required">*</span></label>
+                  <input type="text" id="depEquipo" name="Equipo" class="sa-input" list="dlEquipos" placeholder="Ej. 2012 Evolución" required>
+                  <datalist id="dlEquipos"></datalist>
+                </div>
+
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="depNombre">Deportistas <span class="sa-required">*</span></label>
+                  <input type="text" id="depNombre" name="Deportistas" class="sa-input" list="dlDeportistasNombres" placeholder="Nombre completo (Nombre Propio)" required>
+                  <datalist id="dlDeportistasNombres"></datalist>
+                </div>
+
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depNuip">NUIP (10 dígitos) <span class="sa-required">*</span></label>
+                  <input type="text" inputmode="numeric" id="depNuip" name="NUIP" class="sa-input sensitive-data" maxlength="10" placeholder="0000000000" required>
+                </div>
+
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depFechaNacimiento">Fecha Nacimiento <span class="sa-required">*</span></label>
+                  <input type="date" id="depFechaNacimiento" name="Fecha Nacimiento" class="sa-input sensitive-data" required>
+                </div>
+
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depEdadDecimal">Edad Decimal</label>
+                  <input type="text" id="depEdadDecimal" name="Edad Decimal" class="sa-input" placeholder="Automático" readonly>
+                </div>
+
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depEstado">Estado <span class="sa-required">*</span></label>
+                  <select id="depEstado" name="Estado" class="sa-select" required></select>
+                </div>
+
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="depProyeccion">Jugador Proyección</label>
+                  <select id="depProyeccion" name="Jugador Proyección" class="sa-select">
+                    <option value="">Sin calificación</option>
+                    <option value="⭐">⭐</option>
+                    <option value="⭐⭐">⭐⭐</option>
+                    <option value="⭐⭐⭐">⭐⭐⭐</option>
+                  </select>
+                </div>
+
+                <!-- Foto Circular (Cámara / Archivo / Prediseñada) -->
+                <div class="sa-field g-col-6">
+                  <label class="sa-label">Foto <span class="sa-required">*</span></label>
+                  <div class="dep-photo-box">
+                    <div class="dep-photo-circle">
+                      <img id="depFotoPreview" alt="Foto del deportista">
+                    </div>
+                    <div class="dep-photo-controls">
+                      <div class="dep-photo-btns">
+                        <label for="depFotoCamaraInput" id="btnFotoCamara" class="btn btn-soft btn-sm">
+                          <i class="fa-solid fa-camera"></i> Cámara
+                        </label>
+                        <input type="file" id="depFotoCamaraInput" accept="image/*" capture="user" class="sr-only" onchange="handleDepPhotoSelect(this)">
+
+                        <label for="depFotoArchivoInput" id="btnFotoArchivo" class="btn btn-outline btn-sm">
+                          <i class="fa-solid fa-upload"></i> Archivo
+                        </label>
+                        <input type="file" id="depFotoArchivoInput" accept="image/*" class="sr-only" onchange="handleDepPhotoSelect(this)">
+                      </div>
+                      <span class="sa-help-text">Se guarda en Drive (<strong>Fotos</strong>) como <em>Equipo - Deportista</em>. Si está vacía usa avatar prediseñado.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="depLinkFoto">Link de foto (Automático)</label>
+                  <input type="url" id="depLinkFoto" name="Link de foto" class="sa-input" placeholder="Se autogenera al guardar la foto en Drive" readonly>
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depWhatsapp">Whatsaap Deportista (12 dígitos) <span class="sa-required">*</span></label>
+                  <input type="tel" inputmode="numeric" id="depWhatsapp" name="Whatsaap Deportista" class="sa-input sensitive-data" value="57" maxlength="12" placeholder="573001234567" required>
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depCorreo">Correo Electronico Deportista <span class="sa-required">*</span></label>
+                  <input type="email" id="depCorreo" name="Correo Electronico Deportista" class="sa-input sensitive-data" placeholder="jugador@correo.com" required>
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depInstagram">Instagram (Opcional)</label>
+                  <input type="text" id="depInstagram" name="Instagram" class="sa-input sensitive-data" placeholder="@usuario">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: DATOS PERSONALES (PERFIL DEPORTIVO) -->
+            <article class="card card-accent-secondary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">2</span>
+                  <div>
+                    <h2>Sección 2. Datos Personales — Perfil Deportivo</h2>
+                    <p class="sa-help-text">Dorsal, lateralidad y posiciones en cancha.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depDorsal">Dorsal (2 dígitos) <span class="sa-required">*</span></label>
+                  <input type="text" inputmode="numeric" id="depDorsal" name="Dorsal" class="sa-input" maxlength="2" placeholder="10" required>
+                </div>
+
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depPerfilDominante">Perfil Dominante <span class="sa-required">*</span></label>
+                  <select id="depPerfilDominante" name="Perfil Dominante" class="sa-select" required></select>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="depPosicionPrincipal">Posición Principal <span class="sa-required">*</span></label>
+                  <select id="depPosicionPrincipal" name="Posición Principal" class="sa-select" required></select>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="depPosicionAlternativa">Posición Alternativa <span class="sa-required">*</span></label>
+                  <select id="depPosicionAlternativa" name="Posición Alternativa" class="sa-select" required></select>
+                </div>
+
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="depSexo">Sexo <span class="sa-required">*</span></label>
+                  <select id="depSexo" name="Sexo" class="sa-select" required>
+                    <option value="">Seleccionar...</option>
+                    <option value="Masculino">Masculino</option>
+                    <option value="Femenino">Femenino</option>
+                  </select>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 3: VALORACIÓN + GRÁFICO RADIAL -->
+            <article class="card card-accent-accent dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">3</span>
+                  <div>
+                    <h2>Sección 3. Valoración (Escala 1 a 10)</h2>
+                    <p class="sa-help-text">Desliza cada criterio para actualizar el gráfico radial en tiempo real.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="g-col-6" style="display:flex; flex-direction:column; gap:10px;">
+                  <div class="dep-slider-item">
+                    <div class="dep-slider-head">
+                      <label class="sa-label" for="depValTecnica">Valoración Técnica <span class="sa-required">*</span></label>
+                      <span class="dep-slider-val" id="valTecnicaNum">5</span>
+                    </div>
+                    <input type="range" id="depValTecnica" name="Valoración Técnica" class="dep-range" min="1" max="10" step="1" value="5" oninput="onDepSliderInput(this, 'valTecnicaNum')" required>
+                  </div>
+
+                  <div class="dep-slider-item">
+                    <div class="dep-slider-head">
+                      <label class="sa-label" for="depValTactica">Valoración Táctica <span class="sa-required">*</span></label>
+                      <span class="dep-slider-val" id="valTacticaNum">5</span>
+                    </div>
+                    <input type="range" id="depValTactica" name="Valoración Táctica" class="dep-range" min="1" max="10" step="1" value="5" oninput="onDepSliderInput(this, 'valTacticaNum')" required>
+                  </div>
+
+                  <div class="dep-slider-item">
+                    <div class="dep-slider-head">
+                      <label class="sa-label" for="depValFisica">Valoración Física <span class="sa-required">*</span></label>
+                      <span class="dep-slider-val" id="valFisicaNum">5</span>
+                    </div>
+                    <input type="range" id="depValFisica" name="Valoración Fisica" class="dep-range" min="1" max="10" step="1" value="5" oninput="onDepSliderInput(this, 'valFisicaNum')" required>
+                  </div>
+
+                  <div class="dep-slider-item">
+                    <div class="dep-slider-head">
+                      <label class="sa-label" for="depValSicologica">Valoración Sicológica <span class="sa-required">*</span></label>
+                      <span class="dep-slider-val" id="valSicologicaNum">5</span>
+                    </div>
+                    <input type="range" id="depValSicologica" name="Valoración Sicológia" class="dep-range" min="1" max="10" step="1" value="5" oninput="onDepSliderInput(this, 'valSicologicaNum')" required>
+                  </div>
+
+                  <div class="dep-slider-item">
+                    <div class="dep-slider-head">
+                      <label class="sa-label" for="depValPersonalidad">Valoración personalidad <span class="sa-required">*</span></label>
+                      <span class="dep-slider-val" id="valPersonalidadNum">5</span>
+                    </div>
+                    <input type="range" id="depValPersonalidad" name="Valoración personalidad" class="dep-range" min="1" max="10" step="1" value="5" oninput="onDepSliderInput(this, 'valPersonalidadNum')" required>
+                  </div>
+                </div>
+
+                <div class="g-col-6">
+                  <div class="dep-radar-wrap">
+                    <canvas id="depRadarCanvas" aria-label="Gráfico radial de valoración del deportista"></canvas>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 4: EDUCACIÓN -->
+            <article class="card card-accent-success dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">4</span>
+                  <div>
+                    <h2>Sección 4. Educación</h2>
+                    <p class="sa-help-text">Información académica del deportista.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="depInstitucion">Institución Educativa <span class="sa-required">*</span></label>
+                  <input type="text" id="depInstitucion" name="Institución Educativa" class="sa-input" placeholder="Nombre del colegio o universidad" required>
+                </div>
+
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depGrado">Grado <span class="sa-required">*</span></label>
+                  <select id="depGrado" name="Grado" class="sa-select" required></select>
+                </div>
+
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="depCalendario">Calendario Escolar <span class="sa-required">*</span></label>
+                  <select id="depCalendario" name="Calendario Escolar" class="sa-select" required>
+                    <option value="">Seleccionar...</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="Virtual">Virtual</option>
+                  </select>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 5: DATOS MÉDICOS -->
+            <article class="card card-accent-danger dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">5</span>
+                  <div>
+                    <h2>Sección 5. Datos Médicos</h2>
+                    <p class="sa-help-text">Datos sensibles protegidos predeterminadamente para menores de edad.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depEps">EPS <span class="sa-required">*</span></label>
+                  <input type="text" id="depEps" name="EPS" class="sa-input sensitive-data" placeholder="Ej. Sura, Sanitas, Nueva EPS" required>
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depClinica">Clínica de Atención <span class="sa-required">*</span></label>
+                  <input type="text" id="depClinica" name="Clínica de Atención" class="sa-input sensitive-data" placeholder="Clínica u hospital principal" required>
+                </div>
+
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depGrupoSanguineo">Grupo Sanguíneo <span class="sa-required">*</span></label>
+                  <select id="depGrupoSanguineo" name="Grupo Sanguíneo" class="sa-select sensitive-data" required>
+                    <option value="">Grupo...</option>
+                    <option value="O">O</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="AB">AB</option>
+                  </select>
+                </div>
+
+                <div class="sa-field g-col-2 g-mb-1">
+                  <label class="sa-label" for="depRh">RH <span class="sa-required">*</span></label>
+                  <select id="depRh" name="RH" class="sa-select sensitive-data" required>
+                    <option value="">RH...</option>
+                    <option value="+">+</option>
+                    <option value="-">-</option>
+                  </select>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 6: DATOS ACUDIENTE -->
+            <article class="card card-accent-warning dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">6</span>
+                  <div>
+                    <h2>Sección 6. Datos Acudiente</h2>
+                    <p class="sa-help-text">Responsable legal y contacto de emergencia.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="depAcudiente">Acudiente <span class="sa-required">*</span></label>
+                  <input type="text" id="depAcudiente" name="Acudiente" class="sa-input sensitive-data" list="dlAcudientes" placeholder="Nombre completo (Nombre Propio)" required>
+                  <datalist id="dlAcudientes"></datalist>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="depWhatsappAcudiente">Whatsaap Acudiente (12 dígitos) <span class="sa-required">*</span></label>
+                  <input type="tel" inputmode="numeric" id="depWhatsappAcudiente" name="Whatsaap Acudiente" class="sa-input sensitive-data" value="57" maxlength="12" placeholder="573001234567" required>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="depCorreoAcudiente">Correo Electronico <span class="sa-required">*</span></label>
+                  <input type="email" id="depCorreoAcudiente" name="Correo Electronico Acudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com" required>
+                </div>
+
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="depContactoAdicional">Contacto Adicional Celular</label>
+                  <input type="tel" inputmode="numeric" id="depContactoAdicional" name="Contacto Adicional Celular" class="sa-input sensitive-data" maxlength="10" placeholder="10 dígitos (opcional)">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 7: DOCUMENTOS (PDF OPTIMIZADOS -> DRIVE "Documentos Evolución") -->
+            <article class="card card-accent-primary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">7</span>
+                  <div>
+                    <h2>Sección 7. Documentos (PDF Opcionales)</h2>
+                    <p class="sa-help-text">Compresión automática manteniendo nitidez. Se agrupan en Drive → <strong>Documentos Evolución / Equipo - Deportista</strong>.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="dep-doc-tile g-col-3">
+                  <label class="sa-label" for="docSerialInput"><i class="fa-solid fa-file-pdf"></i> Serial Autenticado</label>
+                  <input type="file" id="docSerialInput" accept="application/pdf,.pdf" class="sa-input sensitive-data" onchange="handleDepPdfAttach(this, 'Serial Autenticado', 'docSerialMeta')">
+                  <div class="dep-doc-meta" id="docSerialMeta">Sin archivo adjunto</div>
+                </div>
+
+                <div class="dep-doc-tile g-col-3">
+                  <label class="sa-label" for="docTiInput"><i class="fa-solid fa-id-card"></i> Tarjeta de Identidad</label>
+                  <input type="file" id="docTiInput" accept="application/pdf,.pdf" class="sa-input sensitive-data" onchange="handleDepPdfAttach(this, 'Tarjeta de Identidad', 'docTiMeta')">
+                  <div class="dep-doc-meta" id="docTiMeta">Sin archivo adjunto</div>
+                </div>
+
+                <div class="dep-doc-tile g-col-3">
+                  <label class="sa-label" for="docEpsInput"><i class="fa-solid fa-notes-medical"></i> Certificado EPS</label>
+                  <input type="file" id="docEpsInput" accept="application/pdf,.pdf" class="sa-input sensitive-data" onchange="handleDepPdfAttach(this, 'Certificado EPS', 'docEpsMeta')">
+                  <div class="dep-doc-meta" id="docEpsMeta">Sin archivo adjunto</div>
+                </div>
+
+                <div class="dep-doc-tile g-col-3">
+                  <label class="sa-label" for="docEstudioInput"><i class="fa-solid fa-graduation-cap"></i> Certificado de Estudio</label>
+                  <input type="file" id="docEstudioInput" accept="application/pdf,.pdf" class="sa-input sensitive-data" onchange="handleDepPdfAttach(this, 'Certificado de Estudio', 'docEstudioMeta')">
+                  <div class="dep-doc-meta" id="docEstudioMeta">Sin archivo adjunto</div>
+                </div>
+              </div>
+
+              <!-- Botón Documentos al lado derecho de la pantalla -->
+              <div class="dep-docs-floating-wrap">
+                <button type="button" id="btnAbrirDocsCarpeta" class="btn btn-accent" onclick="openDocsDriveFolder()" disabled>
+                  <i class="fa-brands fa-google-drive"></i> Documentos
+                </button>
+              </div>
+            </article>
+
+            <!-- BOTONES DEL FORMULARIO (Debajo del formulario, lado izquierdo) -->
+            <div class="dep-form-actions" role="toolbar" aria-label="Acciones del formulario Gestión Deportistas">
+              <button type="button" id="btnDepNuevo" class="btn btn-soft" onclick="depNuevo()">
+                <i class="fa-solid fa-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnDepGuardar" class="btn btn-primary" onclick="depGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnDepEditar" class="btn btn-outline" onclick="depEditar()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnDepGuardarEdicion" class="btn btn-accent" onclick="depGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnDepLimpiar" class="btn btn-outline" onclick="depLimpiar()">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE JUGADORES ACTIVOS (Debajo del formulario) -->
+          <article class="card card-accent-secondary mt-24">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-table-list"></i></div>
+                <div>
+                  <h2>Jugadores Activos</h2>
+                  <p class="sa-help-text">Haz clic en una fila para cargar al jugador en el formulario. Solo muestra resultados cuando hay filtros activos.</p>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral" id="depActivosCount">0 resultados</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de jugadores activos">
+                <thead>
+                  <tr>
+                    <th>Foto</th>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Posición principal</th>
+                    <th>Jugador Proyección</th>
+                  </tr>
+                </thead>
+                <tbody id="depActivosTbody">
+                  <tr>
+                    <td colspan="5" style="text-align:center; padding: 26px; color: var(--sa-muted);">
+                      <i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>
+                      Usa los filtros de <strong>Equipo</strong> o <strong>Deportistas</strong> para listar jugadores activos.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-entrenamientos" class="view-pane" aria-labelledby="entHeading">
@@ -1806,6 +2696,16 @@ body.privacy-mode .sensitive-data:hover {
     </div>
   </dialog>
 
+  <!-- Modal Dinámico Centrado para Gestión Deportistas -->
+  <dialog id="depStatusModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="depStatusTitle">
+    <div class="dep-status-body">
+      <div id="depStatusIcon" class="dep-status-icon is-loading"></div>
+      <h1 id="depStatusTitle" style="font-size: 1.12rem;">Procesando Datos</h1>
+      <p id="depStatusSub" class="sa-help-text"></p>
+      <button type="button" id="depStatusCloseBtn" class="btn btn-primary btn-sm mt-12" onclick="closeDepStatusModal()">Aceptar</button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -1856,9 +2756,10 @@ body.privacy-mode .sensitive-data:hover {
       if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
     }
 
-    /* 4. Toggle de Privacidad ("Ojo") para Ofuscar Datos de Menores */
-    function togglePrivacyMode() {
-      var active = document.body.classList.toggle('privacy-mode');
+    /* 4. Toggle de Privacidad ("Ojo") — Predeterminado ACTIVO para menores; solo Propietario puede desactivar */
+    window.ST_IS_OWNER = true;
+    function setPrivacyModeUI(active) {
+      document.body.classList.toggle('privacy-mode', active);
       var btn = document.getElementById('btnPrivacyToggle');
       var icon = document.getElementById('privacyIcon');
       if (btn) {
@@ -1866,7 +2767,17 @@ body.privacy-mode .sensitive-data:hover {
         btn.setAttribute('aria-pressed', String(active));
       }
       if (icon) icon.className = active ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
-      showToast(active ? 'Modo privacidad activado (datos sensibles ocultos).' : 'Modo privacidad desactivado.', 'info');
+    }
+
+    function togglePrivacyMode() {
+      var currentlyProtected = document.body.classList.contains('privacy-mode');
+      if (currentlyProtected && window.ST_IS_OWNER === false) {
+        showToast('Acceso restringido: solo el Propietario puede desactivar la protección de datos de menores.', 'warning');
+        return;
+      }
+      var nextState = !currentlyProtected;
+      setPrivacyModeUI(nextState);
+      showToast(nextState ? 'Protección de datos sensibles de menores activada.' : 'Datos sensibles visibles (autorizado por Propietario).', nextState ? 'info' : 'warning');
     }
 
     /* 5. Indicador de Estado de Red (.net-badge) */
@@ -2047,6 +2958,7 @@ body.privacy-mode .sensitive-data:hover {
       }
 
       setDynamicGreeting();
+      setPrivacyModeUI(true);
       updateNetworkBadge();
       loadOwnerConfigFromLocal();
 
@@ -2067,5 +2979,991 @@ body.privacy-mode .sensitive-data:hover {
       }
     });
   </script>
+
+  <script>
+/* ============================================================================
+   FASE 1: MÓDULO GESTIÓN DEPORTISTAS — LÓGICA CLIENTE (DeportistasScript.html)
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  const DEFAULT_AVATAR_SVG =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' +
+        '<rect width="128" height="128" rx="64" fill="#EFF6FF"/>' +
+        '<circle cx="64" cy="48" r="22" fill="#153E7E"/>' +
+        '<path d="M24 114c4-22 20-34 40-34s36 12 40 34" fill="#0B2249"/>' +
+        '<circle cx="96" cy="96" r="16" fill="#0284C7"/>' +
+        '<path d="M96 86l5 6-2 7h-6l-2-7z" fill="#FFFFFF"/>' +
+      '</svg>'
+    );
+
+  const STATE = {
+    initialized: false,
+    isOwner: true,
+    mode: 'new', // 'new' | 'view' | 'edit'
+    selectedNuip: '',
+    nextCodigo: 'ACE0001',
+    fotoBase64: '',
+    folderDocsUrl: '',
+    docsQueue: {},
+    radarChart: null,
+    deportistas: [],
+    catalogs: {
+      equipos: ['U17 A', 'U17 B', 'U15 A', 'U15 B', '2011 Evolución', '2011 Desarrollo', '2011 Formación', '2011 Americas', '2012 Evolución', '2012 Desarrollo', '2013 Evolución', '2013 Desarrollo', '2014 Evolución', '2014 Desarrollo', '2015 Evolución', '2015 Desarrollo'],
+      perfiles: ['Derecho', 'Zurdo', 'Ambidiestro'],
+      posiciones: ['Portero', 'Defensa Central', 'Lateral Derecho', 'Lateral Izquierdo', 'MedioCentro', 'Interior Derecho', 'Interior Izquierdo', 'Extremo Derecho', 'Extremo Izquierdo', 'Mediapunta', 'Punta'],
+      estados: ['Activo', 'Lesionado', 'Selección', 'Transferido', 'Suspendido', 'Retirado', 'Egresado'],
+      grados: ['3°', '4°', '5°', '6°', '7°', '8°', '9°', '10°', '11°', 'No Estudia', 'Técnico Laboral', 'Técnológo', 'Pregado'],
+      acudientes: []
+    }
+  };
+
+  /* Datos de ejemplo únicamente cuando se abre fuera de Google Apps Script (Vista previa GitHub Pages) */
+  const DEMO_DEPORTISTAS = [
+    {
+      'Codigo': 'ACE0001', 'Equipo': '2012 Evolución', 'Deportistas': 'Willian Andres Fuentes Negrete',
+      'NUIP': '1063166900', 'Fecha Nacimiento': '2012-03-18', 'Edad Decimal': '14,8', 'Estado': 'Activo',
+      'Jugador Proyección': '⭐⭐⭐', 'Foto': '', 'Link de foto': '', 'Whatsaap Deportista': '573001112233',
+      'Correo Electronico Deportista': 'willian.demo@club.com', 'Instagram': '@willian10', 'Dorsal': '07',
+      'Perfil Dominante': 'Derecho', 'Posición Principal': 'Extremo Derecho', 'Posición Alternativa': 'Mediapunta',
+      'Sexo': 'Masculino', 'Valoración Técnica': 8, 'Valoración Táctica': 7, 'Valoración Fisica': 8,
+      'Valoración Sicológia': 8, 'Valoración personalidad': 9, 'Institución Educativa': 'I.E. Central',
+      'Grado': '9°', 'Calendario Escolar': 'A', 'EPS': 'Sura', 'Clínica de Atención': 'Clínica Central',
+      'Grupo Sanguíneo': 'O', 'RH': '+', 'Acudiente': 'Carlos Fuentes', 'Whatsaap Acudiente': '573004445566',
+      'Correo Electronico Acudiente': 'acudiente1@club.com', 'Contacto Adicional Celular': '3105556677',
+      'Serial Autenticado': '', 'Tarjeta de Identidad': '', 'Certificado EPS': '', 'Certificado de Estudio': ''
+    },
+    {
+      'Codigo': 'ACE0002', 'Equipo': '2014 Desarrollo', 'Deportistas': 'Juan Andres Navarro Martinez',
+      'NUIP': '1062979493', 'Fecha Nacimiento': '2014-09-02', 'Edad Decimal': '12,3', 'Estado': 'Activo',
+      'Jugador Proyección': '⭐⭐', 'Foto': '', 'Link de foto': '', 'Whatsaap Deportista': '573012223344',
+      'Correo Electronico Deportista': 'juan.demo@club.com', 'Instagram': '', 'Dorsal': '19',
+      'Perfil Dominante': 'Derecho', 'Posición Principal': 'Punta', 'Posición Alternativa': 'Extremo Izquierdo',
+      'Sexo': 'Masculino', 'Valoración Técnica': 7, 'Valoración Táctica': 6, 'Valoración Fisica': 7,
+      'Valoración Sicológia': 8, 'Valoración personalidad': 8, 'Institución Educativa': 'Colegio Norte',
+      'Grado': '7°', 'Calendario Escolar': 'A', 'EPS': 'Sanitas', 'Clínica de Atención': 'Clínica Norte',
+      'Grupo Sanguíneo': 'A', 'RH': '+', 'Acudiente': 'Maria Martinez', 'Whatsaap Acudiente': '573017778899',
+      'Correo Electronico Acudiente': 'acudiente2@club.com', 'Contacto Adicional Celular': '',
+      'Serial Autenticado': '', 'Tarjeta de Identidad': '', 'Certificado EPS': '', 'Certificado de Estudio': ''
+    },
+    {
+      'Codigo': 'ACE0003', 'Equipo': '2014 Desarrollo', 'Deportistas': 'Daniel Vidal Ospina',
+      'NUIP': '1076916831', 'Fecha Nacimiento': '2014-09-29', 'Edad Decimal': '12,2', 'Estado': 'Activo',
+      'Jugador Proyección': '⭐', 'Foto': '', 'Link de foto': '', 'Whatsaap Deportista': '573023334455',
+      'Correo Electronico Deportista': 'daniel.demo@club.com', 'Instagram': '', 'Dorsal': '12',
+      'Perfil Dominante': 'Derecho', 'Posición Principal': 'Portero', 'Posición Alternativa': 'Defensa Central',
+      'Sexo': 'Masculino', 'Valoración Técnica': 8, 'Valoración Táctica': 7, 'Valoración Fisica': 8,
+      'Valoración Sicológia': 9, 'Valoración personalidad': 8, 'Institución Educativa': 'Liceo Deportivo',
+      'Grado': '7°', 'Calendario Escolar': 'A', 'EPS': 'Nueva EPS', 'Clínica de Atención': 'Hospital Infantil',
+      'Grupo Sanguíneo': 'O', 'RH': '+', 'Acudiente': 'Jorge Ospina', 'Whatsaap Acudiente': '573029990011',
+      'Correo Electronico Acudiente': 'acudiente3@club.com', 'Contacto Adicional Celular': '',
+      'Serial Autenticado': '', 'Tarjeta de Identidad': '', 'Certificado EPS': '', 'Certificado de Estudio': ''
+    }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+
+  function isGAS() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function normalizeNuip(val) {
+    var d = String(val || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.length < 10 ? d.padStart(10, '0') : d.slice(0, 10);
+  }
+
+  function toProperCase(str) {
+    return String(str || '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toLowerCase()
+      .replace(/(^|\s)([a-záéíóúüñ])/g, function (m, sp, ch) {
+        return sp + ch.toUpperCase();
+      });
+  }
+
+  function calcEdadDecimal(isoDate) {
+    if (!isoDate) return '';
+    var parts = isoDate.split('-');
+    if (parts.length !== 3) return '';
+    var dob = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    if (isNaN(dob.getTime())) return '';
+    var diffDays = (Date.now() - dob.getTime()) / (1000 * 60 * 60 * 24);
+    if (diffDays < 0) return '0,0';
+    return (diffDays / 365.25).toFixed(1).replace('.', ',');
+  }
+
+  /* ==========================================================================
+     MODAL DINÁMICO E INTERACTIVO EN EL CENTRO DE LA PANTALLA
+     ========================================================================== */
+  function showStatusModal(type, title, subtitle, allowClose) {
+    var dlg = $('depStatusModal');
+    if (!dlg) return;
+    var iconWrap = $('depStatusIcon');
+    var titleEl = $('depStatusTitle');
+    var subEl = $('depStatusSub');
+    var btnClose = $('depStatusCloseBtn');
+
+    titleEl.textContent = title;
+    subEl.textContent = subtitle || '';
+    iconWrap.className = 'dep-status-icon is-' + type;
+
+    if (type === 'loading') {
+      iconWrap.innerHTML = '<div class="dep-spinner-ring" aria-hidden="true"></div>';
+      btnClose.style.display = 'none';
+      dlg.setAttribute('closedby', 'none');
+    } else if (type === 'success') {
+      iconWrap.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      btnClose.style.display = allowClose === false ? 'none' : 'inline-flex';
+      dlg.setAttribute('closedby', 'any');
+    } else if (type === 'warning') {
+      iconWrap.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+      btnClose.style.display = 'inline-flex';
+      dlg.setAttribute('closedby', 'any');
+    } else {
+      iconWrap.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+      btnClose.style.display = 'inline-flex';
+      dlg.setAttribute('closedby', 'any');
+    }
+
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function closeStatusModal() {
+    var dlg = $('depStatusModal');
+    if (dlg && dlg.open) dlg.close();
+  }
+  window.closeDepStatusModal = closeStatusModal;
+
+  /* ==========================================================================
+     INICIALIZACIÓN Y CARGA DE CATÁLOGOS
+     ========================================================================== */
+  function initDeportistasModule() {
+    if (STATE.initialized) {
+      renderRadarChart();
+      return;
+    }
+    STATE.initialized = true;
+    $('depFotoPreview').src = DEFAULT_AVATAR_SVG;
+    bindFieldFormatters();
+    renderRadarChart();
+    loadDeportistasData();
+  }
+
+  function loadDeportistasData() {
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) return;
+          STATE.isOwner = Boolean(res.isOwner);
+          STATE.nextCodigo = res.nextCodigo || 'ACE0001';
+          STATE.catalogs = res.catalogs || STATE.catalogs;
+          STATE.deportistas = res.deportistas || [];
+          window.ST_IS_OWNER = STATE.isOwner;
+          hydrateSelectsAndLists();
+          setFormMode('new');
+          updateActivePlayersTable();
+          updateDashboardDeportistasKpi();
+        })
+        .withFailureHandler(function (err) {
+          showToast('Error cargando Deportistas: ' + (err.message || err), 'danger');
+        })
+        .getDeportistasBootstrap();
+    } else {
+      STATE.isOwner = true;
+      window.ST_IS_OWNER = true;
+      STATE.deportistas = DEMO_DEPORTISTAS.slice();
+      STATE.nextCodigo = 'ACE0004';
+      STATE.catalogs.acudientes = ['Carlos Fuentes', 'Maria Martinez', 'Jorge Ospina'];
+      hydrateSelectsAndLists();
+      setFormMode('new');
+      updateActivePlayersTable();
+      updateDashboardDeportistasKpi();
+    }
+  }
+
+  function updateDashboardDeportistasKpi() {
+    var kpi = $('kpiDeportistas');
+    if (!kpi) return;
+    var activos = STATE.deportistas.filter(function (d) {
+      return String(d['Estado'] || '').toLowerCase() === 'activo';
+    }).length;
+    kpi.textContent = String(activos);
+  }
+
+  function fillSelect(selectId, items, placeholder) {
+    var sel = $(selectId);
+    if (!sel) return;
+    var current = sel.value;
+    sel.innerHTML = '';
+    var opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = placeholder || 'Seleccionar...';
+    sel.appendChild(opt0);
+    (items || []).forEach(function (item) {
+      var o = document.createElement('option');
+      o.value = item;
+      o.textContent = item;
+      sel.appendChild(o);
+    });
+    if (current) sel.value = current;
+  }
+
+  function fillDatalist(listId, items) {
+    var dl = $(listId);
+    if (!dl) return;
+    dl.innerHTML = '';
+    (items || []).forEach(function (item) {
+      var o = document.createElement('option');
+      o.value = item;
+      dl.appendChild(o);
+    });
+  }
+
+  function hydrateSelectsAndLists() {
+    fillDatalist('dlEquipos', STATE.catalogs.equipos);
+    fillDatalist('dlFiltroEquipos', STATE.catalogs.equipos);
+    fillDatalist('dlDeportistasNombres', STATE.deportistas.map(function (d) { return d['Deportistas']; }));
+    fillDatalist('dlAcudientes', STATE.catalogs.acudientes);
+
+    fillSelect('depEstado', STATE.catalogs.estados, 'Seleccionar estado...');
+    fillSelect('depPerfilDominante', STATE.catalogs.perfiles, 'Seleccionar perfil...');
+    fillSelect('depPosicionPrincipal', STATE.catalogs.posiciones, 'Seleccionar posición...');
+    fillSelect('depPosicionAlternativa', STATE.catalogs.posiciones, 'Seleccionar alternativa...');
+    fillSelect('depGrado', STATE.catalogs.grados, 'Seleccionar grado...');
+  }
+
+  /* ==========================================================================
+     FILTROS DEPENDIENTES (Equipo -> Deportistas) Y TABLA DE ACTIVOS
+     ========================================================================== */
+  window.onFiltroEquipoChange = function () {
+    var equipoVal = ($('filtroEquipo').value || '').trim().toLowerCase();
+    var selDep = $('filtroDeportista');
+    selDep.innerHTML = '<option value="">Todos los jugadores del equipo...</option>';
+
+    if (!equipoVal) {
+      selDep.disabled = true;
+      updateActivePlayersTable();
+      return;
+    }
+
+    var matches = STATE.deportistas.filter(function (d) {
+      return String(d['Equipo'] || '').toLowerCase().indexOf(equipoVal) !== -1;
+    });
+
+    selDep.disabled = matches.length === 0;
+    matches.forEach(function (d) {
+      var opt = document.createElement('option');
+      opt.value = d['NUIP'];
+      opt.textContent = d['Deportistas'] + (d['Estado'] ? ' (' + d['Estado'] + ')' : '');
+      selDep.appendChild(opt);
+    });
+
+    updateActivePlayersTable();
+  };
+
+  window.onFiltroDeportistaChange = function () {
+    var nuip = $('filtroDeportista').value;
+    updateActivePlayersTable();
+    if (nuip) {
+      var player = STATE.deportistas.find(function (d) { return d['NUIP'] === nuip; });
+      if (player) loadPlayerIntoForm(player);
+    }
+  };
+
+  function updateActivePlayersTable() {
+    var tbody = $('depActivosTbody');
+    var countBadge = $('depActivosCount');
+    if (!tbody) return;
+
+    var eqFilter = ($('filtroEquipo').value || '').trim().toLowerCase();
+    var depNuip = ($('filtroDeportista').value || '').trim();
+
+    // Regla obligatoria: si los filtros no tienen búsqueda, la tabla queda vacía
+    if (!eqFilter && !depNuip) {
+      tbody.innerHTML =
+        '<tr><td colspan="5" style="text-align:center; padding: 26px; color: var(--sa-muted);">' +
+        '<i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>' +
+        'Usa los filtros de <strong>Equipo</strong> o <strong>Deportistas</strong> para listar jugadores activos.' +
+        '</td></tr>';
+      if (countBadge) countBadge.textContent = '0 resultados';
+      return;
+    }
+
+    var activos = STATE.deportistas.filter(function (d) {
+      var isActivo = String(d['Estado'] || '').trim().toLowerCase() === 'activo';
+      if (!isActivo) return false;
+      var okEq = !eqFilter || String(d['Equipo'] || '').toLowerCase().indexOf(eqFilter) !== -1;
+      var okDep = !depNuip || d['NUIP'] === depNuip;
+      return okEq && okDep;
+    });
+
+    if (countBadge) countBadge.textContent = activos.length + ' activo' + (activos.length === 1 ? '' : 's');
+
+    if (!activos.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="5" style="text-align:center; padding: 24px; color: var(--sa-muted);">' +
+        'No se encontraron jugadores activos con ese filtro.' +
+        '</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    activos.forEach(function (player) {
+      var tr = document.createElement('tr');
+      if (STATE.selectedNuip && STATE.selectedNuip === player['NUIP']) {
+        tr.classList.add('selected-row');
+      }
+      var imgSrc = player['Foto'] || DEFAULT_AVATAR_SVG;
+      tr.innerHTML =
+        '<td><img class="dep-table-avatar" src="' + imgSrc.replace(/"/g, '&quot;') + '" alt="Foto" onerror="this.src=\'' + DEFAULT_AVATAR_SVG + '\'"></td>' +
+        '<td><strong></strong></td>' +
+        '<td></td>' +
+        '<td><span class="sa-badge sa-badge-accent"></span></td>' +
+        '<td></td>';
+      tr.children[1].querySelector('strong').textContent = player['Equipo'] || '-';
+      tr.children[2].textContent = player['Deportistas'] || '-';
+      tr.children[3].querySelector('span').textContent = player['Posición Principal'] || 'Sin asignar';
+      tr.children[4].textContent = player['Jugador Proyección'] || '—';
+
+      tr.addEventListener('click', function () {
+        loadPlayerIntoForm(player);
+        document.querySelectorAll('#depActivosTbody tr').forEach(function (row) { row.classList.remove('selected-row'); });
+        tr.classList.add('selected-row');
+        $('gestionDeportistasForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* ==========================================================================
+     CARGA DE DEPORTISTA EN FORMULARIO Y MODOS (Nuevo / Vista / Editar)
+     ========================================================================== */
+  function loadPlayerIntoForm(p) {
+    STATE.selectedNuip = p['NUIP'] || '';
+    STATE.fotoBase64 = '';
+    STATE.docsQueue = {};
+
+    $('depCodigo').value = p['Codigo'] || '';
+    $('depEquipo').value = p['Equipo'] || '';
+    $('depNombre').value = p['Deportistas'] || '';
+    $('depNuip').value = p['NUIP'] || '';
+    $('depFechaNacimiento').value = p['Fecha Nacimiento'] || '';
+    $('depEdadDecimal').value = p['Edad Decimal'] || calcEdadDecimal(p['Fecha Nacimiento']);
+    $('depEstado').value = p['Estado'] || '';
+    $('depProyeccion').value = p['Jugador Proyección'] || '';
+    $('depLinkFoto').value = p['Link de foto'] || '';
+    $('depFotoPreview').src = p['Foto'] || DEFAULT_AVATAR_SVG;
+    $('depWhatsapp').value = p['Whatsaap Deportista'] || '57';
+    $('depCorreo').value = p['Correo Electronico Deportista'] || '';
+    $('depInstagram').value = p['Instagram'] || '';
+
+    $('depDorsal').value = p['Dorsal'] || '';
+    $('depPerfilDominante').value = p['Perfil Dominante'] || '';
+    $('depPosicionPrincipal').value = p['Posición Principal'] || '';
+    $('depPosicionAlternativa').value = p['Posición Alternativa'] || '';
+    $('depSexo').value = p['Sexo'] || '';
+
+    setSliderValue('depValTecnica', 'valTecnicaNum', p['Valoración Técnica'] || 5);
+    setSliderValue('depValTactica', 'valTacticaNum', p['Valoración Táctica'] || 5);
+    setSliderValue('depValFisica', 'valFisicaNum', p['Valoración Fisica'] || 5);
+    setSliderValue('depValSicologica', 'valSicologicaNum', p['Valoración Sicológia'] || 5);
+    setSliderValue('depValPersonalidad', 'valPersonalidadNum', p['Valoración personalidad'] || 5);
+    updateRadarValues();
+
+    $('depInstitucion').value = p['Institución Educativa'] || '';
+    $('depGrado').value = p['Grado'] || '';
+    $('depCalendario').value = p['Calendario Escolar'] || '';
+
+    $('depEps').value = p['EPS'] || '';
+    $('depClinica').value = p['Clínica de Atención'] || '';
+    $('depGrupoSanguineo').value = p['Grupo Sanguíneo'] || '';
+    $('depRh').value = p['RH'] || '';
+
+    $('depAcudiente').value = p['Acudiente'] || '';
+    $('depWhatsappAcudiente').value = p['Whatsaap Acudiente'] || '57';
+    $('depCorreoAcudiente').value = p['Correo Electronico Acudiente'] || '';
+    $('depContactoAdicional').value = p['Contacto Adicional Celular'] || '';
+
+    setDocStatusLabel('docSerialMeta', p['Serial Autenticado']);
+    setDocStatusLabel('docTiMeta', p['Tarjeta de Identidad']);
+    setDocStatusLabel('docEpsMeta', p['Certificado EPS']);
+    setDocStatusLabel('docEstudioMeta', p['Certificado de Estudio']);
+
+    // Consultar enlace de subcarpeta de Documentos en Drive
+    updateDocsFolderButton('');
+    if (isGAS() && p['Equipo'] && p['Deportistas']) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.folderUrl) updateDocsFolderButton(res.folderUrl);
+        })
+        .obtenerLinkCarpetaDocumentos(p['Equipo'], p['Deportistas']);
+    }
+
+    setFormMode('view');
+    showToast('Deportista seleccionado: ' + p['Deportistas'] + '. Pulsa "Editar" para modificar.', 'info');
+  }
+
+  function setDocStatusLabel(elId, url) {
+    var el = $(elId);
+    if (!el) return;
+    if (url) {
+      el.innerHTML = '<span class="sa-badge sa-badge-success"><i class="fa-solid fa-check"></i> Cargado en Drive</span>';
+    } else {
+      el.textContent = 'Sin archivo adjunto';
+    }
+  }
+
+  function updateDocsFolderButton(url) {
+    STATE.folderDocsUrl = url || '';
+    var btn = $('btnAbrirDocsCarpeta');
+    if (!btn) return;
+    if (STATE.folderDocsUrl) {
+      btn.disabled = false;
+      btn.title = 'Abrir subcarpeta en Google Drive';
+    } else {
+      btn.disabled = true;
+      btn.title = 'Se activará al guardar documentos o seleccionar un deportista con carpeta';
+    }
+  }
+
+  window.openDocsDriveFolder = function () {
+    if (!STATE.folderDocsUrl) {
+      showToast('Este deportista aún no tiene carpeta de documentos en Drive.', 'warning');
+      return;
+    }
+    window.open(STATE.folderDocsUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  function setFormInputsDisabled(disabled) {
+    var form = $('gestionDeportistasForm');
+    if (!form) return;
+    form.querySelectorAll('input, select, textarea').forEach(function (el) {
+      if (el.id === 'depCodigo' || el.id === 'depEdadDecimal' || el.id === 'depLinkFoto') {
+        el.readOnly = true;
+        return;
+      }
+      el.disabled = disabled;
+    });
+    ['btnFotoCamara', 'btnFotoArchivo'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.disabled = disabled;
+    });
+  }
+
+  function setFormMode(mode) {
+    STATE.mode = mode;
+    var badge = $('depModeBadge');
+    var btnGuardar = $('btnDepGuardar');
+    var btnEditar = $('btnDepEditar');
+    var btnGuardarEd = $('btnDepGuardarEdicion');
+
+    if (mode === 'new') {
+      setFormInputsDisabled(false);
+      $('depCodigo').value = STATE.nextCodigo;
+      if (badge) badge.textContent = 'Modo: Nuevo Registro';
+      if (btnGuardar) btnGuardar.disabled = false;
+      if (btnEditar) btnEditar.disabled = true;
+      if (btnGuardarEd) btnGuardarEd.disabled = true;
+    } else if (mode === 'view') {
+      setFormInputsDisabled(true);
+      if (badge) badge.textContent = 'Modo: Consulta (Pulsa Editar)';
+      if (btnGuardar) btnGuardar.disabled = true;
+      if (btnEditar) btnEditar.disabled = false;
+      if (btnGuardarEd) btnGuardarEd.disabled = true;
+    } else if (mode === 'edit') {
+      setFormInputsDisabled(false);
+      if (badge) badge.textContent = 'Modo: Editando Registro';
+      if (btnGuardar) btnGuardar.disabled = true;
+      if (btnEditar) btnEditar.disabled = true;
+      if (btnGuardarEd) btnGuardarEd.disabled = false;
+    }
+  }
+
+  /* ==========================================================================
+     FORMATEADORES, NUIP ÚNICO, FOTO CIRCULAR Y COMPRESIÓN PDF
+     ========================================================================== */
+  function bindFieldFormatters() {
+    ['depNombre', 'depAcudiente'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('blur', function () { el.value = toProperCase(el.value); });
+    });
+
+    var nuipEl = $('depNuip');
+    if (nuipEl) {
+      nuipEl.addEventListener('input', function () {
+        nuipEl.value = nuipEl.value.replace(/\D/g, '').slice(0, 10);
+      });
+      nuipEl.addEventListener('blur', function () {
+        if (!nuipEl.value) return;
+        var norm = normalizeNuip(nuipEl.value);
+        nuipEl.value = norm;
+        if (STATE.mode === 'new') {
+          checkNuipDuplicate(norm);
+        }
+      });
+    }
+
+    var dobEl = $('depFechaNacimiento');
+    if (dobEl) {
+      dobEl.addEventListener('change', function () {
+        $('depEdadDecimal').value = calcEdadDecimal(dobEl.value);
+      });
+    }
+
+    ['depWhatsapp', 'depWhatsappAcudiente'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('focus', function () {
+        if (!el.value) el.value = '57';
+      });
+      el.addEventListener('input', function () {
+        el.value = el.value.replace(/\D/g, '').slice(0, 12);
+      });
+    });
+
+    var dorsalEl = $('depDorsal');
+    if (dorsalEl) {
+      dorsalEl.addEventListener('input', function () {
+        dorsalEl.value = dorsalEl.value.replace(/\D/g, '').slice(0, 2);
+      });
+    }
+
+    var celAdic = $('depContactoAdicional');
+    if (celAdic) {
+      celAdic.addEventListener('input', function () {
+        celAdic.value = celAdic.value.replace(/\D/g, '').slice(0, 10);
+      });
+    }
+  }
+
+  function checkNuipDuplicate(nuipNorm) {
+    var localMatch = STATE.deportistas.find(function (d) { return d['NUIP'] === nuipNorm; });
+    if (localMatch) {
+      showStatusModal('warning', 'Jugador ya ha sido Registrado', 'El NUIP ' + nuipNorm + ' ya pertenece a ' + localMatch['Deportistas'] + '.');
+      return true;
+    }
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.exists) {
+            showStatusModal('warning', 'Jugador ya ha sido Registrado', 'El NUIP ' + nuipNorm + ' ya existe en la tabla Deportistas.');
+          }
+        })
+        .verificarNuipDuplicado(nuipNorm);
+    }
+    return false;
+  }
+
+  /* Compresión de Foto Circular (Canvas -> JPEG ligero 480x480) */
+  window.handleDepPhotoSelect = function (inputEl) {
+    var file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var img = new Image();
+      img.onload = function () {
+        var maxSide = 480;
+        var w = img.width;
+        var h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else { w = Math.round((w * maxSide) / h); h = maxSide; }
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        STATE.fotoBase64 = canvas.toDataURL('image/jpeg', 0.78);
+        $('depFotoPreview').src = STATE.fotoBase64;
+        showToast('Foto lista y optimizada para guardar en Drive.', 'success');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  /* Optimización y Compresión de PDFs antes de subir a Drive */
+  window.handleDepPdfAttach = async function (inputEl, fieldName, metaId) {
+    var file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      showToast('Solo se permiten archivos en formato PDF.', 'warning');
+      inputEl.value = '';
+      return;
+    }
+
+    var metaEl = $(metaId);
+    if (metaEl) metaEl.textContent = 'Optimizando PDF…';
+
+    try {
+      var rawBuffer = await file.arrayBuffer();
+      var finalBytes = new Uint8Array(rawBuffer);
+      var origKB = (rawBuffer.byteLength / 1024).toFixed(1);
+
+      if (window.PDFLib && window.PDFLib.PDFDocument) {
+        try {
+          var pdfDoc = await window.PDFLib.PDFDocument.load(rawBuffer, { ignoreEncryption: true });
+          pdfDoc.setTitle(fieldName);
+          pdfDoc.setProducer('SoccerTraining PWA');
+          pdfDoc.setCreator('SoccerTraining PWA');
+          var compressed = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false });
+          if (compressed.byteLength < rawBuffer.byteLength) {
+            finalBytes = compressed;
+          }
+        } catch (pdfErr) {
+          // Si el PDF ya viene comprimido o firmado, conserva el original legible
+        }
+      }
+
+      var finalKB = (finalBytes.byteLength / 1024).toFixed(1);
+      var base64 = uint8ToBase64(finalBytes);
+      STATE.docsQueue[fieldName] = {
+        name: file.name,
+        base64: 'data:application/pdf;base64,' + base64
+      };
+      if (metaEl) {
+        metaEl.innerHTML = '<span class="sa-badge sa-badge-accent"><i class="fa-solid fa-file-pdf"></i> ' + finalKB + ' KB (antes ' + origKB + ' KB)</span>';
+      }
+      showToast(fieldName + ' optimizado (' + finalKB + ' KB).', 'success');
+    } catch (e) {
+      if (metaEl) metaEl.textContent = 'Error al leer PDF';
+      showToast('No se pudo procesar el PDF.', 'danger');
+    }
+  };
+
+  function uint8ToBase64(bytes) {
+    var bin = '';
+    var chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  /* ==========================================================================
+     SLIDERS Y GRÁFICO RADIAL (CHART.JS 4.4.1)
+     ========================================================================== */
+  function setSliderValue(inputId, badgeId, value) {
+    var v = Math.min(10, Math.max(1, Number(value) || 5));
+    if ($(inputId)) $(inputId).value = v;
+    if ($(badgeId)) $(badgeId).textContent = v;
+  }
+
+  window.onDepSliderInput = function (inputEl, badgeId) {
+    if ($(badgeId)) $(badgeId).textContent = inputEl.value;
+    updateRadarValues();
+  };
+
+  function getRadarData() {
+    return [
+      Number($('depValTecnica').value) || 5,
+      Number($('depValTactica').value) || 5,
+      Number($('depValFisica').value) || 5,
+      Number($('depValSicologica').value) || 5,
+      Number($('depValPersonalidad').value) || 5
+    ];
+  }
+
+  function renderRadarChart() {
+    var canvas = $('depRadarCanvas');
+    if (!canvas || typeof Chart === 'undefined') return;
+    var cs = getComputedStyle(document.documentElement);
+    var accent = cs.getPropertyValue('--sa-accent').trim() || '#0284C7';
+    var muted = cs.getPropertyValue('--sa-muted').trim() || '#475569';
+    var border = cs.getPropertyValue('--sa-border').trim() || '#DBE4F0';
+
+    if (STATE.radarChart) {
+      STATE.radarChart.destroy();
+    }
+
+    STATE.radarChart = new Chart(canvas.getContext('2d'), {
+      type: 'radar',
+      data: {
+        labels: ['Técnica', 'Táctica', 'Física', 'Sicológica', 'Personalidad'],
+        datasets: [{
+          label: 'Valoración (1–10)',
+          data: getRadarData(),
+          fill: true,
+          backgroundColor: accent + '33',
+          borderColor: accent,
+          pointBackgroundColor: accent,
+          pointBorderColor: '#FFFFFF',
+          pointRadius: 4,
+          borderWidth: 2.5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          r: {
+            min: 0,
+            max: 10,
+            ticks: { stepSize: 2, color: muted, backdropColor: 'transparent', font: { size: 10 } },
+            grid: { color: border },
+            angleLines: { color: border },
+            pointLabels: { color: muted, font: { size: 11, weight: '700' } }
+          }
+        },
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+  }
+
+  function updateRadarValues() {
+    if (!STATE.radarChart) {
+      renderRadarChart();
+      return;
+    }
+    STATE.radarChart.data.datasets[0].data = getRadarData();
+    STATE.radarChart.update('none');
+  }
+
+  /* ==========================================================================
+     VALIDACIÓN Y RECOLECCIÓN DE PAYLOAD
+     ========================================================================== */
+  function collectAndValidateForm() {
+    var form = $('gestionDeportistasForm');
+    if (!form.reportValidity()) return null;
+
+    var nuip = normalizeNuip($('depNuip').value);
+    $('depNuip').value = nuip;
+    if (nuip.length !== 10) {
+      showToast('El NUIP debe tener 10 dígitos.', 'warning');
+      $('depNuip').focus();
+      return null;
+    }
+
+    var wpDep = $('depWhatsapp').value.replace(/\D/g, '');
+    if (wpDep.length !== 12) {
+      showToast('WhatsApp Deportista debe tener exactamente 12 dígitos (ej. 57 + 10 dígitos).', 'warning');
+      $('depWhatsapp').focus();
+      return null;
+    }
+
+    var wpAcud = $('depWhatsappAcudiente').value.replace(/\D/g, '');
+    if (wpAcud.length !== 12) {
+      showToast('WhatsApp Acudiente debe tener exactamente 12 dígitos (ej. 57 + 10 dígitos).', 'warning');
+      $('depWhatsappAcudiente').focus();
+      return null;
+    }
+
+    var celAdic = $('depContactoAdicional').value.replace(/\D/g, '');
+    if (celAdic && celAdic.length !== 10) {
+      showToast('Contacto Adicional Celular debe tener 10 dígitos.', 'warning');
+      $('depContactoAdicional').focus();
+      return null;
+    }
+
+    var dorsal = $('depDorsal').value.replace(/\D/g, '');
+    if (!dorsal || dorsal.length > 2) {
+      showToast('El Dorsal debe ser numérico de hasta 2 dígitos.', 'warning');
+      $('depDorsal').focus();
+      return null;
+    }
+
+    return {
+      searchNuip: STATE.selectedNuip || nuip,
+      'Codigo': $('depCodigo').value.trim(),
+      'Equipo': $('depEquipo').value.trim(),
+      'Deportistas': toProperCase($('depNombre').value),
+      'NUIP': nuip,
+      'Fecha Nacimiento': $('depFechaNacimiento').value,
+      'Estado': $('depEstado').value,
+      'Jugador Proyección': $('depProyeccion').value,
+      'Foto': STATE.fotoBase64 ? '' : ($('depFotoPreview').src === DEFAULT_AVATAR_SVG ? DEFAULT_AVATAR_SVG : $('depFotoPreview').src),
+      'Link de foto': $('depLinkFoto').value.trim(),
+      'Whatsaap Deportista': wpDep,
+      'Correo Electronico Deportista': $('depCorreo').value.trim(),
+      'Instagram': $('depInstagram').value.trim(),
+      'Dorsal': dorsal,
+      'Perfil Dominante': $('depPerfilDominante').value,
+      'Posición Principal': $('depPosicionPrincipal').value,
+      'Posición Alternativa': $('depPosicionAlternativa').value,
+      'Sexo': $('depSexo').value,
+      'Valoración Técnica': Number($('depValTecnica').value),
+      'Valoración Táctica': Number($('depValTactica').value),
+      'Valoración Fisica': Number($('depValFisica').value),
+      'Valoración Sicológia': Number($('depValSicologica').value),
+      'Valoración personalidad': Number($('depValPersonalidad').value),
+      'Institución Educativa': $('depInstitucion').value.trim(),
+      'Grado': $('depGrado').value,
+      'Calendario Escolar': $('depCalendario').value,
+      'EPS': $('depEps').value.trim(),
+      'Clínica de Atención': $('depClinica').value.trim(),
+      'Grupo Sanguíneo': $('depGrupoSanguineo').value,
+      'RH': $('depRh').value,
+      'Acudiente': toProperCase($('depAcudiente').value),
+      'Whatsaap Acudiente': wpAcud,
+      'Correo Electronico Acudiente': $('depCorreoAcudiente').value.trim(),
+      'Contacto Adicional Celular': celAdic,
+      fotoBase64: STATE.fotoBase64,
+      documentos: STATE.docsQueue
+    };
+  }
+
+  /* ==========================================================================
+     BOTONES DEL FORMULARIO: Nuevo, Guardar, Editar, Guardar Edición, Limpiar
+     ========================================================================== */
+  window.depNuevo = function () {
+    depLimpiar(false);
+    setFormMode('new');
+    $('depEquipo').focus();
+    showToast('Formulario listo para nuevo deportista (' + STATE.nextCodigo + ').', 'info');
+  };
+
+  window.depLimpiar = function (announce) {
+    var form = $('gestionDeportistasForm');
+    if (form) form.reset();
+    STATE.selectedNuip = '';
+    STATE.fotoBase64 = '';
+    STATE.docsQueue = {};
+    $('depCodigo').value = STATE.nextCodigo;
+    $('depEdadDecimal').value = '';
+    $('depLinkFoto').value = '';
+    $('depFotoPreview').src = DEFAULT_AVATAR_SVG;
+    $('depWhatsapp').value = '57';
+    $('depWhatsappAcudiente').value = '57';
+    ['depValTecnica', 'depValTactica', 'depValFisica', 'depValSicologica', 'depValPersonalidad'].forEach(function (id, idx) {
+      var badges = ['valTecnicaNum', 'valTacticaNum', 'valFisicaNum', 'valSicologicaNum', 'valPersonalidadNum'];
+      setSliderValue(id, badges[idx], 5);
+    });
+    updateRadarValues();
+    ['docSerialMeta', 'docTiMeta', 'docEpsMeta', 'docEstudioMeta'].forEach(function (id) {
+      setDocStatusLabel(id, '');
+    });
+    updateDocsFolderButton('');
+    setFormMode('new');
+    if (announce !== false) showToast('Formulario limpiado.', 'info');
+  };
+
+  window.depEditar = function () {
+    if (!STATE.selectedNuip) {
+      showToast('Selecciona primero un deportista desde los filtros o la tabla.', 'warning');
+      return;
+    }
+    setFormMode('edit');
+    showToast('Edición habilitada para NUIP ' + STATE.selectedNuip + '.', 'info');
+  };
+
+  window.depGuardar = function () {
+    var payload = collectAndValidateForm();
+    if (!payload) return;
+
+    // Verificar duplicado en memoria antes de enviar
+    if (STATE.deportistas.some(function (d) { return d['NUIP'] === payload['NUIP']; })) {
+      showStatusModal('warning', 'Jugador ya ha sido Registrado', 'El NUIP ' + payload['NUIP'] + ' ya está registrado.');
+      return;
+    }
+
+    showStatusModal('loading', 'Procesando Datos', 'Guardando información, foto y documentos en Google Sheets y Drive…', false);
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) {
+            if (res && res.code === 'DUPLICATE_NUIP') {
+              showStatusModal('warning', 'Jugador ya ha sido Registrado', 'Ya existe un deportista con el NUIP ' + payload['NUIP'] + '.');
+            } else {
+              showStatusModal('danger', 'No se pudo guardar', (res && res.message) || 'Error desconocido.');
+            }
+            return;
+          }
+          if (res.folderDocsUrl) updateDocsFolderButton(res.folderDocsUrl);
+          depLimpiar(false);
+          loadDeportistasData();
+          showStatusModal('success', 'Guardado Exitosamente', 'Código asignado: ' + res.codigo + (res.edadDecimal ? ' · Edad Decimal: ' + res.edadDecimal : ''));
+        })
+        .withFailureHandler(function (err) {
+          showStatusModal('danger', 'Error al guardar', err.message || String(err));
+        })
+        .guardarDeportista(payload);
+    } else {
+      setTimeout(function () {
+        payload['Edad Decimal'] = calcEdadDecimal(payload['Fecha Nacimiento']);
+        STATE.deportistas.push(payload);
+        var num = parseInt(STATE.nextCodigo.replace('ACE', ''), 10) + 1;
+        STATE.nextCodigo = 'ACE' + String(num).padStart(4, '0');
+        hydrateSelectsAndLists();
+        updateActivePlayersTable();
+        updateDashboardDeportistasKpi();
+        depLimpiar(false);
+        showStatusModal('success', 'Guardado Exitosamente', 'Simulación en vista previa completada (' + payload['Codigo'] + ').');
+      }, 650);
+    }
+  };
+
+  window.depGuardarEdicion = function () {
+    if (!STATE.selectedNuip) {
+      showToast('No hay un deportista seleccionado para editar.', 'warning');
+      return;
+    }
+    var payload = collectAndValidateForm();
+    if (!payload) return;
+
+    showStatusModal('loading', 'Procesando Datos', 'Actualizando registro por NUIP en la tabla Deportistas…', false);
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) {
+            if (res && res.code === 'DUPLICATE_NUIP') {
+              showStatusModal('warning', 'Jugador ya ha sido Registrado', 'El nuevo NUIP ya pertenece a otro deportista.');
+            } else {
+              showStatusModal('danger', 'No se pudo actualizar', (res && res.message) || 'Error desconocido.');
+            }
+            return;
+          }
+          if (res.folderDocsUrl) updateDocsFolderButton(res.folderDocsUrl);
+          depLimpiar(false);
+          loadDeportistasData();
+          showStatusModal('success', 'Editado y guardado Exitosamente', 'Registro actualizado correctamente.');
+        })
+        .withFailureHandler(function (err) {
+          showStatusModal('danger', 'Error al editar', err.message || String(err));
+        })
+        .editarDeportistaPorNuip(payload);
+    } else {
+      setTimeout(function () {
+        var idx = STATE.deportistas.findIndex(function (d) { return d['NUIP'] === STATE.selectedNuip; });
+        if (idx !== -1) {
+          payload['Edad Decimal'] = calcEdadDecimal(payload['Fecha Nacimiento']);
+          STATE.deportistas[idx] = payload;
+        }
+        hydrateSelectsAndLists();
+        updateActivePlayersTable();
+        depLimpiar(false);
+        showStatusModal('success', 'Editado y guardado Exitosamente', 'Cambios aplicados en vista previa.');
+      }, 650);
+    }
+  };
+
+  /* Escuchar cambio de vista (lazy rendering) y cambio de tema para refrescar Radar Chart */
+  document.addEventListener('st:view-shown', function (e) {
+    if (e.detail && e.detail.viewId === 'deportistas') {
+      initDeportistasModule();
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    // Re-render del radar cuando cambia el tema claro/oscuro o colores
+    var themeBtn = $('btnThemeToggle');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        setTimeout(function () { if (STATE.radarChart) renderRadarChart(); }, 60);
+      });
+    }
+  });
+})();
+</script>
+
 </body>
 </html>

@@ -1,0 +1,984 @@
+<script>
+/* ============================================================================
+   FASE 1: MÓDULO GESTIÓN DEPORTISTAS — LÓGICA CLIENTE (DeportistasScript.html)
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  const DEFAULT_AVATAR_SVG =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' +
+        '<rect width="128" height="128" rx="64" fill="#EFF6FF"/>' +
+        '<circle cx="64" cy="48" r="22" fill="#153E7E"/>' +
+        '<path d="M24 114c4-22 20-34 40-34s36 12 40 34" fill="#0B2249"/>' +
+        '<circle cx="96" cy="96" r="16" fill="#0284C7"/>' +
+        '<path d="M96 86l5 6-2 7h-6l-2-7z" fill="#FFFFFF"/>' +
+      '</svg>'
+    );
+
+  const STATE = {
+    initialized: false,
+    isOwner: true,
+    mode: 'new', // 'new' | 'view' | 'edit'
+    selectedNuip: '',
+    nextCodigo: 'ACE0001',
+    fotoBase64: '',
+    folderDocsUrl: '',
+    docsQueue: {},
+    radarChart: null,
+    deportistas: [],
+    catalogs: {
+      equipos: ['U17 A', 'U17 B', 'U15 A', 'U15 B', '2011 Evolución', '2011 Desarrollo', '2011 Formación', '2011 Americas', '2012 Evolución', '2012 Desarrollo', '2013 Evolución', '2013 Desarrollo', '2014 Evolución', '2014 Desarrollo', '2015 Evolución', '2015 Desarrollo'],
+      perfiles: ['Derecho', 'Zurdo', 'Ambidiestro'],
+      posiciones: ['Portero', 'Defensa Central', 'Lateral Derecho', 'Lateral Izquierdo', 'MedioCentro', 'Interior Derecho', 'Interior Izquierdo', 'Extremo Derecho', 'Extremo Izquierdo', 'Mediapunta', 'Punta'],
+      estados: ['Activo', 'Lesionado', 'Selección', 'Transferido', 'Suspendido', 'Retirado', 'Egresado'],
+      grados: ['3°', '4°', '5°', '6°', '7°', '8°', '9°', '10°', '11°', 'No Estudia', 'Técnico Laboral', 'Técnológo', 'Pregado'],
+      acudientes: []
+    }
+  };
+
+  /* Datos de ejemplo únicamente cuando se abre fuera de Google Apps Script (Vista previa GitHub Pages) */
+  const DEMO_DEPORTISTAS = [
+    {
+      'Codigo': 'ACE0001', 'Equipo': '2012 Evolución', 'Deportistas': 'Willian Andres Fuentes Negrete',
+      'NUIP': '1063166900', 'Fecha Nacimiento': '2012-03-18', 'Edad Decimal': '14,8', 'Estado': 'Activo',
+      'Jugador Proyección': '⭐⭐⭐', 'Foto': '', 'Link de foto': '', 'Whatsaap Deportista': '573001112233',
+      'Correo Electronico Deportista': 'willian.demo@club.com', 'Instagram': '@willian10', 'Dorsal': '07',
+      'Perfil Dominante': 'Derecho', 'Posición Principal': 'Extremo Derecho', 'Posición Alternativa': 'Mediapunta',
+      'Sexo': 'Masculino', 'Valoración Técnica': 8, 'Valoración Táctica': 7, 'Valoración Fisica': 8,
+      'Valoración Sicológia': 8, 'Valoración personalidad': 9, 'Institución Educativa': 'I.E. Central',
+      'Grado': '9°', 'Calendario Escolar': 'A', 'EPS': 'Sura', 'Clínica de Atención': 'Clínica Central',
+      'Grupo Sanguíneo': 'O', 'RH': '+', 'Acudiente': 'Carlos Fuentes', 'Whatsaap Acudiente': '573004445566',
+      'Correo Electronico Acudiente': 'acudiente1@club.com', 'Contacto Adicional Celular': '3105556677',
+      'Serial Autenticado': '', 'Tarjeta de Identidad': '', 'Certificado EPS': '', 'Certificado de Estudio': ''
+    },
+    {
+      'Codigo': 'ACE0002', 'Equipo': '2014 Desarrollo', 'Deportistas': 'Juan Andres Navarro Martinez',
+      'NUIP': '1062979493', 'Fecha Nacimiento': '2014-09-02', 'Edad Decimal': '12,3', 'Estado': 'Activo',
+      'Jugador Proyección': '⭐⭐', 'Foto': '', 'Link de foto': '', 'Whatsaap Deportista': '573012223344',
+      'Correo Electronico Deportista': 'juan.demo@club.com', 'Instagram': '', 'Dorsal': '19',
+      'Perfil Dominante': 'Derecho', 'Posición Principal': 'Punta', 'Posición Alternativa': 'Extremo Izquierdo',
+      'Sexo': 'Masculino', 'Valoración Técnica': 7, 'Valoración Táctica': 6, 'Valoración Fisica': 7,
+      'Valoración Sicológia': 8, 'Valoración personalidad': 8, 'Institución Educativa': 'Colegio Norte',
+      'Grado': '7°', 'Calendario Escolar': 'A', 'EPS': 'Sanitas', 'Clínica de Atención': 'Clínica Norte',
+      'Grupo Sanguíneo': 'A', 'RH': '+', 'Acudiente': 'Maria Martinez', 'Whatsaap Acudiente': '573017778899',
+      'Correo Electronico Acudiente': 'acudiente2@club.com', 'Contacto Adicional Celular': '',
+      'Serial Autenticado': '', 'Tarjeta de Identidad': '', 'Certificado EPS': '', 'Certificado de Estudio': ''
+    },
+    {
+      'Codigo': 'ACE0003', 'Equipo': '2014 Desarrollo', 'Deportistas': 'Daniel Vidal Ospina',
+      'NUIP': '1076916831', 'Fecha Nacimiento': '2014-09-29', 'Edad Decimal': '12,2', 'Estado': 'Activo',
+      'Jugador Proyección': '⭐', 'Foto': '', 'Link de foto': '', 'Whatsaap Deportista': '573023334455',
+      'Correo Electronico Deportista': 'daniel.demo@club.com', 'Instagram': '', 'Dorsal': '12',
+      'Perfil Dominante': 'Derecho', 'Posición Principal': 'Portero', 'Posición Alternativa': 'Defensa Central',
+      'Sexo': 'Masculino', 'Valoración Técnica': 8, 'Valoración Táctica': 7, 'Valoración Fisica': 8,
+      'Valoración Sicológia': 9, 'Valoración personalidad': 8, 'Institución Educativa': 'Liceo Deportivo',
+      'Grado': '7°', 'Calendario Escolar': 'A', 'EPS': 'Nueva EPS', 'Clínica de Atención': 'Hospital Infantil',
+      'Grupo Sanguíneo': 'O', 'RH': '+', 'Acudiente': 'Jorge Ospina', 'Whatsaap Acudiente': '573029990011',
+      'Correo Electronico Acudiente': 'acudiente3@club.com', 'Contacto Adicional Celular': '',
+      'Serial Autenticado': '', 'Tarjeta de Identidad': '', 'Certificado EPS': '', 'Certificado de Estudio': ''
+    }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+
+  function isGAS() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function normalizeNuip(val) {
+    var d = String(val || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.length < 10 ? d.padStart(10, '0') : d.slice(0, 10);
+  }
+
+  function toProperCase(str) {
+    return String(str || '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toLowerCase()
+      .replace(/(^|\s)([a-záéíóúüñ])/g, function (m, sp, ch) {
+        return sp + ch.toUpperCase();
+      });
+  }
+
+  function calcEdadDecimal(isoDate) {
+    if (!isoDate) return '';
+    var parts = isoDate.split('-');
+    if (parts.length !== 3) return '';
+    var dob = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    if (isNaN(dob.getTime())) return '';
+    var diffDays = (Date.now() - dob.getTime()) / (1000 * 60 * 60 * 24);
+    if (diffDays < 0) return '0,0';
+    return (diffDays / 365.25).toFixed(1).replace('.', ',');
+  }
+
+  /* ==========================================================================
+     MODAL DINÁMICO E INTERACTIVO EN EL CENTRO DE LA PANTALLA
+     ========================================================================== */
+  function showStatusModal(type, title, subtitle, allowClose) {
+    var dlg = $('depStatusModal');
+    if (!dlg) return;
+    var iconWrap = $('depStatusIcon');
+    var titleEl = $('depStatusTitle');
+    var subEl = $('depStatusSub');
+    var btnClose = $('depStatusCloseBtn');
+
+    titleEl.textContent = title;
+    subEl.textContent = subtitle || '';
+    iconWrap.className = 'dep-status-icon is-' + type;
+
+    if (type === 'loading') {
+      iconWrap.innerHTML = '<div class="dep-spinner-ring" aria-hidden="true"></div>';
+      btnClose.style.display = 'none';
+      dlg.setAttribute('closedby', 'none');
+    } else if (type === 'success') {
+      iconWrap.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      btnClose.style.display = allowClose === false ? 'none' : 'inline-flex';
+      dlg.setAttribute('closedby', 'any');
+    } else if (type === 'warning') {
+      iconWrap.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+      btnClose.style.display = 'inline-flex';
+      dlg.setAttribute('closedby', 'any');
+    } else {
+      iconWrap.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+      btnClose.style.display = 'inline-flex';
+      dlg.setAttribute('closedby', 'any');
+    }
+
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function closeStatusModal() {
+    var dlg = $('depStatusModal');
+    if (dlg && dlg.open) dlg.close();
+  }
+  window.closeDepStatusModal = closeStatusModal;
+
+  /* ==========================================================================
+     INICIALIZACIÓN Y CARGA DE CATÁLOGOS
+     ========================================================================== */
+  function initDeportistasModule() {
+    if (STATE.initialized) {
+      renderRadarChart();
+      return;
+    }
+    STATE.initialized = true;
+    $('depFotoPreview').src = DEFAULT_AVATAR_SVG;
+    bindFieldFormatters();
+    renderRadarChart();
+    loadDeportistasData();
+  }
+
+  function loadDeportistasData() {
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) return;
+          STATE.isOwner = Boolean(res.isOwner);
+          STATE.nextCodigo = res.nextCodigo || 'ACE0001';
+          STATE.catalogs = res.catalogs || STATE.catalogs;
+          STATE.deportistas = res.deportistas || [];
+          window.ST_IS_OWNER = STATE.isOwner;
+          hydrateSelectsAndLists();
+          setFormMode('new');
+          updateActivePlayersTable();
+          updateDashboardDeportistasKpi();
+        })
+        .withFailureHandler(function (err) {
+          showToast('Error cargando Deportistas: ' + (err.message || err), 'danger');
+        })
+        .getDeportistasBootstrap();
+    } else {
+      STATE.isOwner = true;
+      window.ST_IS_OWNER = true;
+      STATE.deportistas = DEMO_DEPORTISTAS.slice();
+      STATE.nextCodigo = 'ACE0004';
+      STATE.catalogs.acudientes = ['Carlos Fuentes', 'Maria Martinez', 'Jorge Ospina'];
+      hydrateSelectsAndLists();
+      setFormMode('new');
+      updateActivePlayersTable();
+      updateDashboardDeportistasKpi();
+    }
+  }
+
+  function updateDashboardDeportistasKpi() {
+    var kpi = $('kpiDeportistas');
+    if (!kpi) return;
+    var activos = STATE.deportistas.filter(function (d) {
+      return String(d['Estado'] || '').toLowerCase() === 'activo';
+    }).length;
+    kpi.textContent = String(activos);
+  }
+
+  function fillSelect(selectId, items, placeholder) {
+    var sel = $(selectId);
+    if (!sel) return;
+    var current = sel.value;
+    sel.innerHTML = '';
+    var opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = placeholder || 'Seleccionar...';
+    sel.appendChild(opt0);
+    (items || []).forEach(function (item) {
+      var o = document.createElement('option');
+      o.value = item;
+      o.textContent = item;
+      sel.appendChild(o);
+    });
+    if (current) sel.value = current;
+  }
+
+  function fillDatalist(listId, items) {
+    var dl = $(listId);
+    if (!dl) return;
+    dl.innerHTML = '';
+    (items || []).forEach(function (item) {
+      var o = document.createElement('option');
+      o.value = item;
+      dl.appendChild(o);
+    });
+  }
+
+  function hydrateSelectsAndLists() {
+    fillDatalist('dlEquipos', STATE.catalogs.equipos);
+    fillDatalist('dlFiltroEquipos', STATE.catalogs.equipos);
+    fillDatalist('dlDeportistasNombres', STATE.deportistas.map(function (d) { return d['Deportistas']; }));
+    fillDatalist('dlAcudientes', STATE.catalogs.acudientes);
+
+    fillSelect('depEstado', STATE.catalogs.estados, 'Seleccionar estado...');
+    fillSelect('depPerfilDominante', STATE.catalogs.perfiles, 'Seleccionar perfil...');
+    fillSelect('depPosicionPrincipal', STATE.catalogs.posiciones, 'Seleccionar posición...');
+    fillSelect('depPosicionAlternativa', STATE.catalogs.posiciones, 'Seleccionar alternativa...');
+    fillSelect('depGrado', STATE.catalogs.grados, 'Seleccionar grado...');
+  }
+
+  /* ==========================================================================
+     FILTROS DEPENDIENTES (Equipo -> Deportistas) Y TABLA DE ACTIVOS
+     ========================================================================== */
+  window.onFiltroEquipoChange = function () {
+    var equipoVal = ($('filtroEquipo').value || '').trim().toLowerCase();
+    var selDep = $('filtroDeportista');
+    selDep.innerHTML = '<option value="">Todos los jugadores del equipo...</option>';
+
+    if (!equipoVal) {
+      selDep.disabled = true;
+      updateActivePlayersTable();
+      return;
+    }
+
+    var matches = STATE.deportistas.filter(function (d) {
+      return String(d['Equipo'] || '').toLowerCase().indexOf(equipoVal) !== -1;
+    });
+
+    selDep.disabled = matches.length === 0;
+    matches.forEach(function (d) {
+      var opt = document.createElement('option');
+      opt.value = d['NUIP'];
+      opt.textContent = d['Deportistas'] + (d['Estado'] ? ' (' + d['Estado'] + ')' : '');
+      selDep.appendChild(opt);
+    });
+
+    updateActivePlayersTable();
+  };
+
+  window.onFiltroDeportistaChange = function () {
+    var nuip = $('filtroDeportista').value;
+    updateActivePlayersTable();
+    if (nuip) {
+      var player = STATE.deportistas.find(function (d) { return d['NUIP'] === nuip; });
+      if (player) loadPlayerIntoForm(player);
+    }
+  };
+
+  function updateActivePlayersTable() {
+    var tbody = $('depActivosTbody');
+    var countBadge = $('depActivosCount');
+    if (!tbody) return;
+
+    var eqFilter = ($('filtroEquipo').value || '').trim().toLowerCase();
+    var depNuip = ($('filtroDeportista').value || '').trim();
+
+    // Regla obligatoria: si los filtros no tienen búsqueda, la tabla queda vacía
+    if (!eqFilter && !depNuip) {
+      tbody.innerHTML =
+        '<tr><td colspan="5" style="text-align:center; padding: 26px; color: var(--sa-muted);">' +
+        '<i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>' +
+        'Usa los filtros de <strong>Equipo</strong> o <strong>Deportistas</strong> para listar jugadores activos.' +
+        '</td></tr>';
+      if (countBadge) countBadge.textContent = '0 resultados';
+      return;
+    }
+
+    var activos = STATE.deportistas.filter(function (d) {
+      var isActivo = String(d['Estado'] || '').trim().toLowerCase() === 'activo';
+      if (!isActivo) return false;
+      var okEq = !eqFilter || String(d['Equipo'] || '').toLowerCase().indexOf(eqFilter) !== -1;
+      var okDep = !depNuip || d['NUIP'] === depNuip;
+      return okEq && okDep;
+    });
+
+    if (countBadge) countBadge.textContent = activos.length + ' activo' + (activos.length === 1 ? '' : 's');
+
+    if (!activos.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="5" style="text-align:center; padding: 24px; color: var(--sa-muted);">' +
+        'No se encontraron jugadores activos con ese filtro.' +
+        '</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    activos.forEach(function (player) {
+      var tr = document.createElement('tr');
+      if (STATE.selectedNuip && STATE.selectedNuip === player['NUIP']) {
+        tr.classList.add('selected-row');
+      }
+      var imgSrc = player['Foto'] || DEFAULT_AVATAR_SVG;
+      tr.innerHTML =
+        '<td><img class="dep-table-avatar" src="' + imgSrc.replace(/"/g, '&quot;') + '" alt="Foto" onerror="this.src=\'' + DEFAULT_AVATAR_SVG + '\'"></td>' +
+        '<td><strong></strong></td>' +
+        '<td></td>' +
+        '<td><span class="sa-badge sa-badge-accent"></span></td>' +
+        '<td></td>';
+      tr.children[1].querySelector('strong').textContent = player['Equipo'] || '-';
+      tr.children[2].textContent = player['Deportistas'] || '-';
+      tr.children[3].querySelector('span').textContent = player['Posición Principal'] || 'Sin asignar';
+      tr.children[4].textContent = player['Jugador Proyección'] || '—';
+
+      tr.addEventListener('click', function () {
+        loadPlayerIntoForm(player);
+        document.querySelectorAll('#depActivosTbody tr').forEach(function (row) { row.classList.remove('selected-row'); });
+        tr.classList.add('selected-row');
+        $('gestionDeportistasForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* ==========================================================================
+     CARGA DE DEPORTISTA EN FORMULARIO Y MODOS (Nuevo / Vista / Editar)
+     ========================================================================== */
+  function loadPlayerIntoForm(p) {
+    STATE.selectedNuip = p['NUIP'] || '';
+    STATE.fotoBase64 = '';
+    STATE.docsQueue = {};
+
+    $('depCodigo').value = p['Codigo'] || '';
+    $('depEquipo').value = p['Equipo'] || '';
+    $('depNombre').value = p['Deportistas'] || '';
+    $('depNuip').value = p['NUIP'] || '';
+    $('depFechaNacimiento').value = p['Fecha Nacimiento'] || '';
+    $('depEdadDecimal').value = p['Edad Decimal'] || calcEdadDecimal(p['Fecha Nacimiento']);
+    $('depEstado').value = p['Estado'] || '';
+    $('depProyeccion').value = p['Jugador Proyección'] || '';
+    $('depLinkFoto').value = p['Link de foto'] || '';
+    $('depFotoPreview').src = p['Foto'] || DEFAULT_AVATAR_SVG;
+    $('depWhatsapp').value = p['Whatsaap Deportista'] || '57';
+    $('depCorreo').value = p['Correo Electronico Deportista'] || '';
+    $('depInstagram').value = p['Instagram'] || '';
+
+    $('depDorsal').value = p['Dorsal'] || '';
+    $('depPerfilDominante').value = p['Perfil Dominante'] || '';
+    $('depPosicionPrincipal').value = p['Posición Principal'] || '';
+    $('depPosicionAlternativa').value = p['Posición Alternativa'] || '';
+    $('depSexo').value = p['Sexo'] || '';
+
+    setSliderValue('depValTecnica', 'valTecnicaNum', p['Valoración Técnica'] || 5);
+    setSliderValue('depValTactica', 'valTacticaNum', p['Valoración Táctica'] || 5);
+    setSliderValue('depValFisica', 'valFisicaNum', p['Valoración Fisica'] || 5);
+    setSliderValue('depValSicologica', 'valSicologicaNum', p['Valoración Sicológia'] || 5);
+    setSliderValue('depValPersonalidad', 'valPersonalidadNum', p['Valoración personalidad'] || 5);
+    updateRadarValues();
+
+    $('depInstitucion').value = p['Institución Educativa'] || '';
+    $('depGrado').value = p['Grado'] || '';
+    $('depCalendario').value = p['Calendario Escolar'] || '';
+
+    $('depEps').value = p['EPS'] || '';
+    $('depClinica').value = p['Clínica de Atención'] || '';
+    $('depGrupoSanguineo').value = p['Grupo Sanguíneo'] || '';
+    $('depRh').value = p['RH'] || '';
+
+    $('depAcudiente').value = p['Acudiente'] || '';
+    $('depWhatsappAcudiente').value = p['Whatsaap Acudiente'] || '57';
+    $('depCorreoAcudiente').value = p['Correo Electronico Acudiente'] || '';
+    $('depContactoAdicional').value = p['Contacto Adicional Celular'] || '';
+
+    setDocStatusLabel('docSerialMeta', p['Serial Autenticado']);
+    setDocStatusLabel('docTiMeta', p['Tarjeta de Identidad']);
+    setDocStatusLabel('docEpsMeta', p['Certificado EPS']);
+    setDocStatusLabel('docEstudioMeta', p['Certificado de Estudio']);
+
+    // Consultar enlace de subcarpeta de Documentos en Drive
+    updateDocsFolderButton('');
+    if (isGAS() && p['Equipo'] && p['Deportistas']) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.folderUrl) updateDocsFolderButton(res.folderUrl);
+        })
+        .obtenerLinkCarpetaDocumentos(p['Equipo'], p['Deportistas']);
+    }
+
+    setFormMode('view');
+    showToast('Deportista seleccionado: ' + p['Deportistas'] + '. Pulsa "Editar" para modificar.', 'info');
+  }
+
+  function setDocStatusLabel(elId, url) {
+    var el = $(elId);
+    if (!el) return;
+    if (url) {
+      el.innerHTML = '<span class="sa-badge sa-badge-success"><i class="fa-solid fa-check"></i> Cargado en Drive</span>';
+    } else {
+      el.textContent = 'Sin archivo adjunto';
+    }
+  }
+
+  function updateDocsFolderButton(url) {
+    STATE.folderDocsUrl = url || '';
+    var btn = $('btnAbrirDocsCarpeta');
+    if (!btn) return;
+    if (STATE.folderDocsUrl) {
+      btn.disabled = false;
+      btn.title = 'Abrir subcarpeta en Google Drive';
+    } else {
+      btn.disabled = true;
+      btn.title = 'Se activará al guardar documentos o seleccionar un deportista con carpeta';
+    }
+  }
+
+  window.openDocsDriveFolder = function () {
+    if (!STATE.folderDocsUrl) {
+      showToast('Este deportista aún no tiene carpeta de documentos en Drive.', 'warning');
+      return;
+    }
+    window.open(STATE.folderDocsUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  function setFormInputsDisabled(disabled) {
+    var form = $('gestionDeportistasForm');
+    if (!form) return;
+    form.querySelectorAll('input, select, textarea').forEach(function (el) {
+      if (el.id === 'depCodigo' || el.id === 'depEdadDecimal' || el.id === 'depLinkFoto') {
+        el.readOnly = true;
+        return;
+      }
+      el.disabled = disabled;
+    });
+    ['btnFotoCamara', 'btnFotoArchivo'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.disabled = disabled;
+    });
+  }
+
+  function setFormMode(mode) {
+    STATE.mode = mode;
+    var badge = $('depModeBadge');
+    var btnGuardar = $('btnDepGuardar');
+    var btnEditar = $('btnDepEditar');
+    var btnGuardarEd = $('btnDepGuardarEdicion');
+
+    if (mode === 'new') {
+      setFormInputsDisabled(false);
+      $('depCodigo').value = STATE.nextCodigo;
+      if (badge) badge.textContent = 'Modo: Nuevo Registro';
+      if (btnGuardar) btnGuardar.disabled = false;
+      if (btnEditar) btnEditar.disabled = true;
+      if (btnGuardarEd) btnGuardarEd.disabled = true;
+    } else if (mode === 'view') {
+      setFormInputsDisabled(true);
+      if (badge) badge.textContent = 'Modo: Consulta (Pulsa Editar)';
+      if (btnGuardar) btnGuardar.disabled = true;
+      if (btnEditar) btnEditar.disabled = false;
+      if (btnGuardarEd) btnGuardarEd.disabled = true;
+    } else if (mode === 'edit') {
+      setFormInputsDisabled(false);
+      if (badge) badge.textContent = 'Modo: Editando Registro';
+      if (btnGuardar) btnGuardar.disabled = true;
+      if (btnEditar) btnEditar.disabled = true;
+      if (btnGuardarEd) btnGuardarEd.disabled = false;
+    }
+  }
+
+  /* ==========================================================================
+     FORMATEADORES, NUIP ÚNICO, FOTO CIRCULAR Y COMPRESIÓN PDF
+     ========================================================================== */
+  function bindFieldFormatters() {
+    ['depNombre', 'depAcudiente'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('blur', function () { el.value = toProperCase(el.value); });
+    });
+
+    var nuipEl = $('depNuip');
+    if (nuipEl) {
+      nuipEl.addEventListener('input', function () {
+        nuipEl.value = nuipEl.value.replace(/\D/g, '').slice(0, 10);
+      });
+      nuipEl.addEventListener('blur', function () {
+        if (!nuipEl.value) return;
+        var norm = normalizeNuip(nuipEl.value);
+        nuipEl.value = norm;
+        if (STATE.mode === 'new') {
+          checkNuipDuplicate(norm);
+        }
+      });
+    }
+
+    var dobEl = $('depFechaNacimiento');
+    if (dobEl) {
+      dobEl.addEventListener('change', function () {
+        $('depEdadDecimal').value = calcEdadDecimal(dobEl.value);
+      });
+    }
+
+    ['depWhatsapp', 'depWhatsappAcudiente'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('focus', function () {
+        if (!el.value) el.value = '57';
+      });
+      el.addEventListener('input', function () {
+        el.value = el.value.replace(/\D/g, '').slice(0, 12);
+      });
+    });
+
+    var dorsalEl = $('depDorsal');
+    if (dorsalEl) {
+      dorsalEl.addEventListener('input', function () {
+        dorsalEl.value = dorsalEl.value.replace(/\D/g, '').slice(0, 2);
+      });
+    }
+
+    var celAdic = $('depContactoAdicional');
+    if (celAdic) {
+      celAdic.addEventListener('input', function () {
+        celAdic.value = celAdic.value.replace(/\D/g, '').slice(0, 10);
+      });
+    }
+  }
+
+  function checkNuipDuplicate(nuipNorm) {
+    var localMatch = STATE.deportistas.find(function (d) { return d['NUIP'] === nuipNorm; });
+    if (localMatch) {
+      showStatusModal('warning', 'Jugador ya ha sido Registrado', 'El NUIP ' + nuipNorm + ' ya pertenece a ' + localMatch['Deportistas'] + '.');
+      return true;
+    }
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.exists) {
+            showStatusModal('warning', 'Jugador ya ha sido Registrado', 'El NUIP ' + nuipNorm + ' ya existe en la tabla Deportistas.');
+          }
+        })
+        .verificarNuipDuplicado(nuipNorm);
+    }
+    return false;
+  }
+
+  /* Compresión de Foto Circular (Canvas -> JPEG ligero 480x480) */
+  window.handleDepPhotoSelect = function (inputEl) {
+    var file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var img = new Image();
+      img.onload = function () {
+        var maxSide = 480;
+        var w = img.width;
+        var h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else { w = Math.round((w * maxSide) / h); h = maxSide; }
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        STATE.fotoBase64 = canvas.toDataURL('image/jpeg', 0.78);
+        $('depFotoPreview').src = STATE.fotoBase64;
+        showToast('Foto lista y optimizada para guardar en Drive.', 'success');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  /* Optimización y Compresión de PDFs antes de subir a Drive */
+  window.handleDepPdfAttach = async function (inputEl, fieldName, metaId) {
+    var file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      showToast('Solo se permiten archivos en formato PDF.', 'warning');
+      inputEl.value = '';
+      return;
+    }
+
+    var metaEl = $(metaId);
+    if (metaEl) metaEl.textContent = 'Optimizando PDF…';
+
+    try {
+      var rawBuffer = await file.arrayBuffer();
+      var finalBytes = new Uint8Array(rawBuffer);
+      var origKB = (rawBuffer.byteLength / 1024).toFixed(1);
+
+      if (window.PDFLib && window.PDFLib.PDFDocument) {
+        try {
+          var pdfDoc = await window.PDFLib.PDFDocument.load(rawBuffer, { ignoreEncryption: true });
+          pdfDoc.setTitle(fieldName);
+          pdfDoc.setProducer('SoccerTraining PWA');
+          pdfDoc.setCreator('SoccerTraining PWA');
+          var compressed = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false });
+          if (compressed.byteLength < rawBuffer.byteLength) {
+            finalBytes = compressed;
+          }
+        } catch (pdfErr) {
+          // Si el PDF ya viene comprimido o firmado, conserva el original legible
+        }
+      }
+
+      var finalKB = (finalBytes.byteLength / 1024).toFixed(1);
+      var base64 = uint8ToBase64(finalBytes);
+      STATE.docsQueue[fieldName] = {
+        name: file.name,
+        base64: 'data:application/pdf;base64,' + base64
+      };
+      if (metaEl) {
+        metaEl.innerHTML = '<span class="sa-badge sa-badge-accent"><i class="fa-solid fa-file-pdf"></i> ' + finalKB + ' KB (antes ' + origKB + ' KB)</span>';
+      }
+      showToast(fieldName + ' optimizado (' + finalKB + ' KB).', 'success');
+    } catch (e) {
+      if (metaEl) metaEl.textContent = 'Error al leer PDF';
+      showToast('No se pudo procesar el PDF.', 'danger');
+    }
+  };
+
+  function uint8ToBase64(bytes) {
+    var bin = '';
+    var chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  /* ==========================================================================
+     SLIDERS Y GRÁFICO RADIAL (CHART.JS 4.4.1)
+     ========================================================================== */
+  function setSliderValue(inputId, badgeId, value) {
+    var v = Math.min(10, Math.max(1, Number(value) || 5));
+    if ($(inputId)) $(inputId).value = v;
+    if ($(badgeId)) $(badgeId).textContent = v;
+  }
+
+  window.onDepSliderInput = function (inputEl, badgeId) {
+    if ($(badgeId)) $(badgeId).textContent = inputEl.value;
+    updateRadarValues();
+  };
+
+  function getRadarData() {
+    return [
+      Number($('depValTecnica').value) || 5,
+      Number($('depValTactica').value) || 5,
+      Number($('depValFisica').value) || 5,
+      Number($('depValSicologica').value) || 5,
+      Number($('depValPersonalidad').value) || 5
+    ];
+  }
+
+  function renderRadarChart() {
+    var canvas = $('depRadarCanvas');
+    if (!canvas || typeof Chart === 'undefined') return;
+    var cs = getComputedStyle(document.documentElement);
+    var accent = cs.getPropertyValue('--sa-accent').trim() || '#0284C7';
+    var muted = cs.getPropertyValue('--sa-muted').trim() || '#475569';
+    var border = cs.getPropertyValue('--sa-border').trim() || '#DBE4F0';
+
+    if (STATE.radarChart) {
+      STATE.radarChart.destroy();
+    }
+
+    STATE.radarChart = new Chart(canvas.getContext('2d'), {
+      type: 'radar',
+      data: {
+        labels: ['Técnica', 'Táctica', 'Física', 'Sicológica', 'Personalidad'],
+        datasets: [{
+          label: 'Valoración (1–10)',
+          data: getRadarData(),
+          fill: true,
+          backgroundColor: accent + '33',
+          borderColor: accent,
+          pointBackgroundColor: accent,
+          pointBorderColor: '#FFFFFF',
+          pointRadius: 4,
+          borderWidth: 2.5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          r: {
+            min: 0,
+            max: 10,
+            ticks: { stepSize: 2, color: muted, backdropColor: 'transparent', font: { size: 10 } },
+            grid: { color: border },
+            angleLines: { color: border },
+            pointLabels: { color: muted, font: { size: 11, weight: '700' } }
+          }
+        },
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+  }
+
+  function updateRadarValues() {
+    if (!STATE.radarChart) {
+      renderRadarChart();
+      return;
+    }
+    STATE.radarChart.data.datasets[0].data = getRadarData();
+    STATE.radarChart.update('none');
+  }
+
+  /* ==========================================================================
+     VALIDACIÓN Y RECOLECCIÓN DE PAYLOAD
+     ========================================================================== */
+  function collectAndValidateForm() {
+    var form = $('gestionDeportistasForm');
+    if (!form.reportValidity()) return null;
+
+    var nuip = normalizeNuip($('depNuip').value);
+    $('depNuip').value = nuip;
+    if (nuip.length !== 10) {
+      showToast('El NUIP debe tener 10 dígitos.', 'warning');
+      $('depNuip').focus();
+      return null;
+    }
+
+    var wpDep = $('depWhatsapp').value.replace(/\D/g, '');
+    if (wpDep.length !== 12) {
+      showToast('WhatsApp Deportista debe tener exactamente 12 dígitos (ej. 57 + 10 dígitos).', 'warning');
+      $('depWhatsapp').focus();
+      return null;
+    }
+
+    var wpAcud = $('depWhatsappAcudiente').value.replace(/\D/g, '');
+    if (wpAcud.length !== 12) {
+      showToast('WhatsApp Acudiente debe tener exactamente 12 dígitos (ej. 57 + 10 dígitos).', 'warning');
+      $('depWhatsappAcudiente').focus();
+      return null;
+    }
+
+    var celAdic = $('depContactoAdicional').value.replace(/\D/g, '');
+    if (celAdic && celAdic.length !== 10) {
+      showToast('Contacto Adicional Celular debe tener 10 dígitos.', 'warning');
+      $('depContactoAdicional').focus();
+      return null;
+    }
+
+    var dorsal = $('depDorsal').value.replace(/\D/g, '');
+    if (!dorsal || dorsal.length > 2) {
+      showToast('El Dorsal debe ser numérico de hasta 2 dígitos.', 'warning');
+      $('depDorsal').focus();
+      return null;
+    }
+
+    return {
+      searchNuip: STATE.selectedNuip || nuip,
+      'Codigo': $('depCodigo').value.trim(),
+      'Equipo': $('depEquipo').value.trim(),
+      'Deportistas': toProperCase($('depNombre').value),
+      'NUIP': nuip,
+      'Fecha Nacimiento': $('depFechaNacimiento').value,
+      'Estado': $('depEstado').value,
+      'Jugador Proyección': $('depProyeccion').value,
+      'Foto': STATE.fotoBase64 ? '' : ($('depFotoPreview').src === DEFAULT_AVATAR_SVG ? DEFAULT_AVATAR_SVG : $('depFotoPreview').src),
+      'Link de foto': $('depLinkFoto').value.trim(),
+      'Whatsaap Deportista': wpDep,
+      'Correo Electronico Deportista': $('depCorreo').value.trim(),
+      'Instagram': $('depInstagram').value.trim(),
+      'Dorsal': dorsal,
+      'Perfil Dominante': $('depPerfilDominante').value,
+      'Posición Principal': $('depPosicionPrincipal').value,
+      'Posición Alternativa': $('depPosicionAlternativa').value,
+      'Sexo': $('depSexo').value,
+      'Valoración Técnica': Number($('depValTecnica').value),
+      'Valoración Táctica': Number($('depValTactica').value),
+      'Valoración Fisica': Number($('depValFisica').value),
+      'Valoración Sicológia': Number($('depValSicologica').value),
+      'Valoración personalidad': Number($('depValPersonalidad').value),
+      'Institución Educativa': $('depInstitucion').value.trim(),
+      'Grado': $('depGrado').value,
+      'Calendario Escolar': $('depCalendario').value,
+      'EPS': $('depEps').value.trim(),
+      'Clínica de Atención': $('depClinica').value.trim(),
+      'Grupo Sanguíneo': $('depGrupoSanguineo').value,
+      'RH': $('depRh').value,
+      'Acudiente': toProperCase($('depAcudiente').value),
+      'Whatsaap Acudiente': wpAcud,
+      'Correo Electronico Acudiente': $('depCorreoAcudiente').value.trim(),
+      'Contacto Adicional Celular': celAdic,
+      fotoBase64: STATE.fotoBase64,
+      documentos: STATE.docsQueue
+    };
+  }
+
+  /* ==========================================================================
+     BOTONES DEL FORMULARIO: Nuevo, Guardar, Editar, Guardar Edición, Limpiar
+     ========================================================================== */
+  window.depNuevo = function () {
+    depLimpiar(false);
+    setFormMode('new');
+    $('depEquipo').focus();
+    showToast('Formulario listo para nuevo deportista (' + STATE.nextCodigo + ').', 'info');
+  };
+
+  window.depLimpiar = function (announce) {
+    var form = $('gestionDeportistasForm');
+    if (form) form.reset();
+    STATE.selectedNuip = '';
+    STATE.fotoBase64 = '';
+    STATE.docsQueue = {};
+    $('depCodigo').value = STATE.nextCodigo;
+    $('depEdadDecimal').value = '';
+    $('depLinkFoto').value = '';
+    $('depFotoPreview').src = DEFAULT_AVATAR_SVG;
+    $('depWhatsapp').value = '57';
+    $('depWhatsappAcudiente').value = '57';
+    ['depValTecnica', 'depValTactica', 'depValFisica', 'depValSicologica', 'depValPersonalidad'].forEach(function (id, idx) {
+      var badges = ['valTecnicaNum', 'valTacticaNum', 'valFisicaNum', 'valSicologicaNum', 'valPersonalidadNum'];
+      setSliderValue(id, badges[idx], 5);
+    });
+    updateRadarValues();
+    ['docSerialMeta', 'docTiMeta', 'docEpsMeta', 'docEstudioMeta'].forEach(function (id) {
+      setDocStatusLabel(id, '');
+    });
+    updateDocsFolderButton('');
+    setFormMode('new');
+    if (announce !== false) showToast('Formulario limpiado.', 'info');
+  };
+
+  window.depEditar = function () {
+    if (!STATE.selectedNuip) {
+      showToast('Selecciona primero un deportista desde los filtros o la tabla.', 'warning');
+      return;
+    }
+    setFormMode('edit');
+    showToast('Edición habilitada para NUIP ' + STATE.selectedNuip + '.', 'info');
+  };
+
+  window.depGuardar = function () {
+    var payload = collectAndValidateForm();
+    if (!payload) return;
+
+    // Verificar duplicado en memoria antes de enviar
+    if (STATE.deportistas.some(function (d) { return d['NUIP'] === payload['NUIP']; })) {
+      showStatusModal('warning', 'Jugador ya ha sido Registrado', 'El NUIP ' + payload['NUIP'] + ' ya está registrado.');
+      return;
+    }
+
+    showStatusModal('loading', 'Procesando Datos', 'Guardando información, foto y documentos en Google Sheets y Drive…', false);
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) {
+            if (res && res.code === 'DUPLICATE_NUIP') {
+              showStatusModal('warning', 'Jugador ya ha sido Registrado', 'Ya existe un deportista con el NUIP ' + payload['NUIP'] + '.');
+            } else {
+              showStatusModal('danger', 'No se pudo guardar', (res && res.message) || 'Error desconocido.');
+            }
+            return;
+          }
+          if (res.folderDocsUrl) updateDocsFolderButton(res.folderDocsUrl);
+          depLimpiar(false);
+          loadDeportistasData();
+          showStatusModal('success', 'Guardado Exitosamente', 'Código asignado: ' + res.codigo + (res.edadDecimal ? ' · Edad Decimal: ' + res.edadDecimal : ''));
+        })
+        .withFailureHandler(function (err) {
+          showStatusModal('danger', 'Error al guardar', err.message || String(err));
+        })
+        .guardarDeportista(payload);
+    } else {
+      setTimeout(function () {
+        payload['Edad Decimal'] = calcEdadDecimal(payload['Fecha Nacimiento']);
+        STATE.deportistas.push(payload);
+        var num = parseInt(STATE.nextCodigo.replace('ACE', ''), 10) + 1;
+        STATE.nextCodigo = 'ACE' + String(num).padStart(4, '0');
+        hydrateSelectsAndLists();
+        updateActivePlayersTable();
+        updateDashboardDeportistasKpi();
+        depLimpiar(false);
+        showStatusModal('success', 'Guardado Exitosamente', 'Simulación en vista previa completada (' + payload['Codigo'] + ').');
+      }, 650);
+    }
+  };
+
+  window.depGuardarEdicion = function () {
+    if (!STATE.selectedNuip) {
+      showToast('No hay un deportista seleccionado para editar.', 'warning');
+      return;
+    }
+    var payload = collectAndValidateForm();
+    if (!payload) return;
+
+    showStatusModal('loading', 'Procesando Datos', 'Actualizando registro por NUIP en la tabla Deportistas…', false);
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) {
+            if (res && res.code === 'DUPLICATE_NUIP') {
+              showStatusModal('warning', 'Jugador ya ha sido Registrado', 'El nuevo NUIP ya pertenece a otro deportista.');
+            } else {
+              showStatusModal('danger', 'No se pudo actualizar', (res && res.message) || 'Error desconocido.');
+            }
+            return;
+          }
+          if (res.folderDocsUrl) updateDocsFolderButton(res.folderDocsUrl);
+          depLimpiar(false);
+          loadDeportistasData();
+          showStatusModal('success', 'Editado y guardado Exitosamente', 'Registro actualizado correctamente.');
+        })
+        .withFailureHandler(function (err) {
+          showStatusModal('danger', 'Error al editar', err.message || String(err));
+        })
+        .editarDeportistaPorNuip(payload);
+    } else {
+      setTimeout(function () {
+        var idx = STATE.deportistas.findIndex(function (d) { return d['NUIP'] === STATE.selectedNuip; });
+        if (idx !== -1) {
+          payload['Edad Decimal'] = calcEdadDecimal(payload['Fecha Nacimiento']);
+          STATE.deportistas[idx] = payload;
+        }
+        hydrateSelectsAndLists();
+        updateActivePlayersTable();
+        depLimpiar(false);
+        showStatusModal('success', 'Editado y guardado Exitosamente', 'Cambios aplicados en vista previa.');
+      }, 650);
+    }
+  };
+
+  /* Escuchar cambio de vista (lazy rendering) y cambio de tema para refrescar Radar Chart */
+  document.addEventListener('st:view-shown', function (e) {
+    if (e.detail && e.detail.viewId === 'deportistas') {
+      initDeportistasModule();
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    // Re-render del radar cuando cambia el tema claro/oscuro o colores
+    var themeBtn = $('btnThemeToggle');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        setTimeout(function () { if (STATE.radarChart) renderRadarChart(); }, 60);
+      });
+    }
+  });
+})();
+</script>

@@ -78,5 +78,31 @@ Google Apps Script no sirve archivos `.json` de manifiesto ni Service Workers en
 
 ---
 
+## 🆕 Fase 1 — Módulo Gestión Deportistas (Implementado)
+
+### Archivos nuevos / actualizados
+| Archivo | Descripción |
+|---|---|
+| `Codigo.gs` | Punto de entrada `doGet(e)` y helper `include(filename)` para Apps Script. |
+| `DeportistasService.gs` | Backend conectado 1:1 a las **38 columnas exactas** de `🟢SoccerTraining → Deportistas` y catálogos reales de `Configuracion` (`Categorias`, `Perfil`, `Posición`, `Estado`, `Grado`). Gestiona NUIP único (10 dígitos con ceros a la izquierda), fórmula nativa `Edad Decimal`, subida de fotos a Drive (`Fotos`) y subcarpetas PDF en `Documentos Evolución`. |
+| `DeportistasScript.html` | Lógica cliente del módulo: filtros dependientes (`Equipo → Deportistas`), tabla de **Jugadores Activos** vacía sin filtros, sliders `1–10` + **Gráfico Radial (Chart.js)** en vivo, compresión de foto circular (cámara/archivo) y optimización PDF (`pdf-lib`). |
+| `Styles.html` & `Index.html` | Retícula responsiva exacta (**12 cols PC / 8 cols Laptop y Tablet / 2 cols Celular**), protección predeterminada de datos sensibles de menores (solo desactivable por el Propietario) y modal dinámico centrado (`Procesando Datos`, `Guardado Exitosamente`, `Editado y guardado Exitosamente`, `Jugador ya ha sido Registrado`). |
+| `index.html` | Vista previa estática lista para **GitHub Pages** (`https://pinofer1981.github.io/SoccerTraining-PWA-V4/`). |
+
+### Implementación rápida en Google Apps Script (Fase 1)
+1. Abre **`🟢SoccerTraining`** → **Extensiones → Apps Script**.
+2. Crea/actualiza los archivos `.gs`:
+   - `Codigo.gs` (solo si aún no tienes `doGet` e `include`)
+   - `DeportistasService.gs`
+3. Crea/actualiza los archivos `.html` (respetando mayúsculas):
+   - `Styles` (`Styles.html`)
+   - `Index` (`Index.html`)
+   - `DeportistasScript` (`DeportistasScript.html`)
+   - `Login` (`Login.html`)
+   - `PdfTemplate` (`PdfTemplate.html`)
+4. **Implementar → Administrar implementaciones → Nueva versión** (autoriza permisos de Google Sheets y Google Drive la primera vez para las carpetas `Fotos` y `Documentos Evolución`).
+
+---
+
 ## 📋 Próximo Paso
-Esta entrega corresponde a la **Base Visual y Arquitectura UI/UX (Fase 0)**. El proyecto queda listo esperando tus instrucciones para iniciar la **Fase 1**.
+Fase 0 (Base Visual) y Fase 1 (Gestión Deportistas) completadas y verificadas. Esperando tus instrucciones para iniciar la **Fase 2**.
