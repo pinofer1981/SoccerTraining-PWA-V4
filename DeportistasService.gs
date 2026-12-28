@@ -102,6 +102,34 @@ function stReadConfigColumn_(cfgData, headerName) {
 }
 
 /**
+ * Lee una columna de Configuracion preservando el texto exacto de la celda
+ * (necesario para reglas de validación de Tablas Estructuradas como =Posiciones[Posición]).
+ */
+function stReadConfigColumnExact_(cfgData, headerName) {
+  if (!cfgData || cfgData.length < 2) return [];
+  var headers = cfgData[0];
+  var colIdx = -1;
+  for (var i = 0; i < headers.length; i++) {
+    if (String(headers[i] || '').trim().toLowerCase() === headerName.toLowerCase()) {
+      colIdx = i;
+      break;
+    }
+  }
+  if (colIdx === -1) return [];
+  var seen = {};
+  var result = [];
+  for (var r = 1; r < cfgData.length; r++) {
+    var raw = String(cfgData[r][colIdx] || '');
+    var key = raw.trim();
+    if (key && !seen[key]) {
+      seen[key] = true;
+      result.push(raw);
+    }
+  }
+  return result;
+}
+
+/**
  * Calcula el siguiente código autonumérico ACE0001..ACE9999.
  */
 function stComputeNextCodigo_(rows, codigoColIdx) {
@@ -157,7 +185,7 @@ function getDeportistasBootstrap() {
 
   var equiposCfg = stReadConfigColumn_(cfgData, 'Categorias');
   var perfiles = stReadConfigColumn_(cfgData, 'Perfil');
-  var posiciones = stReadConfigColumn_(cfgData, 'Posición');
+  var posiciones = stReadConfigColumnExact_(cfgData, 'Posición');
   var estados = stReadConfigColumn_(cfgData, 'Estado');
   var grados = stReadConfigColumn_(cfgData, 'Grado');
 
@@ -556,25 +584,20 @@ function guardarDeportista(payload) {
     sh.insertRowAfter(lastDataRow);
     var targetRow = lastDataRow + 1;
 
-    // Hereda formato y validaciones de la tabla estructurada Deportistas
+    // Hereda formato y validaciones si la hoja lo permite (en Tablas Estructuradas Google Sheets ya lo hereda automáticamente)
     var srcRowRange = sh.getRange(lastDataRow, 1, 1, headers.length);
     var dstRowRange = sh.getRange(targetRow, 1, 1, headers.length);
-    if (typeof srcRowRange.copyTo === 'function') {
-      srcRowRange.copyTo(dstRowRange, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
-      srcRowRange.copyTo(dstRowRange, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
-    }
+    try {
+      if (typeof srcRowRange.copyTo === 'function') {
+        srcRowRange.copyTo(dstRowRange, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+        srcRowRange.copyTo(dstRowRange, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
+      }
+    } catch (fmtErr) {}
 
     // PASO 2: Pegar los datos recopilados en el formulario Gestión Deportistas en la fila insertada
     var rowArray = stBuildRowByHeaders_(headers, record, null);
     dstRowRange.setValues([rowArray]);
 
-    // Preserva formato de 10 dígitos con ceros a la izquierda en NUIP (columna DOUBLE)
-    if (nuipCol !== -1 && typeof sh.getRange(targetRow, nuipCol + 1).setNumberFormat === 'function') {
-      sh.getRange(targetRow, nuipCol + 1).setNumberFormat('0000000000');
-    }
-    if (fechaCol !== -1 && typeof sh.getRange(targetRow, fechaCol + 1).setNumberFormat === 'function') {
-      sh.getRange(targetRow, fechaCol + 1).setNumberFormat('dd/mm/yyyy');
-    }
     // Aplica fórmula nativa de Edad Decimal en la columna correspondiente
     if (edadCol !== -1) {
       sh.getRange(targetRow, edadCol + 1).setFormula('=IF(E' + targetRow + '="","",YEARFRAC(E' + targetRow + ',TODAY(),1))');
@@ -685,12 +708,6 @@ function editarDeportistaPorNuip(payload) {
     var updatedRow = stBuildRowByHeaders_(headers, record, existingRow);
     sh.getRange(targetRow, 1, 1, headers.length).setValues([updatedRow]);
 
-    if (nuipCol !== -1 && typeof sh.getRange(targetRow, nuipCol + 1).setNumberFormat === 'function') {
-      sh.getRange(targetRow, nuipCol + 1).setNumberFormat('0000000000');
-    }
-    if (fechaCol !== -1 && typeof sh.getRange(targetRow, fechaCol + 1).setNumberFormat === 'function') {
-      sh.getRange(targetRow, fechaCol + 1).setNumberFormat('dd/mm/yyyy');
-    }
     if (edadCol !== -1) {
       sh.getRange(targetRow, edadCol + 1).setFormula('=IF(E' + targetRow + '="","",YEARFRAC(E' + targetRow + ',TODAY(),1))');
     }

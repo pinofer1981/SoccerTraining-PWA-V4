@@ -538,6 +538,27 @@
   /* ==========================================================================
      CARGA DE DEPORTISTA EN FORMULARIO Y MODOS
      ========================================================================== */
+  function setSelectValueTolerant(selectId, rawVal) {
+    var sel = $(selectId);
+    if (!sel) return;
+    var val = String(rawVal || '');
+    var trimmed = val.trim().toLowerCase();
+    if (!trimmed) {
+      sel.value = '';
+      syncSelectPlaceholderState(sel);
+      return;
+    }
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === val || sel.options[i].value.trim().toLowerCase() === trimmed) {
+        sel.selectedIndex = i;
+        syncSelectPlaceholderState(sel);
+        return;
+      }
+    }
+    sel.value = val;
+    syncSelectPlaceholderState(sel);
+  }
+
   function loadPlayerIntoForm(p) {
     STATE.selectedNuip = p['NUIP'] || '';
     STATE.fotoBase64 = '';
@@ -549,8 +570,8 @@
     $('depNuip').value = p['NUIP'] || '';
     $('depFechaNacimiento').value = p['Fecha Nacimiento'] || '';
     $('depEdadDecimal').value = p['Edad Decimal'] || calcEdadDecimal(p['Fecha Nacimiento']);
-    $('depEstado').value = p['Estado'] || '';
-    $('depProyeccion').value = p['Jugador Proyección'] || '';
+    setSelectValueTolerant('depEstado', p['Estado']);
+    setSelectValueTolerant('depProyeccion', p['Jugador Proyección']);
     $('depLinkFoto').value = p['Link de foto'] || '';
     $('depFotoPreview').src = p['Foto'] || DEFAULT_AVATAR_SVG;
     $('depWhatsapp').value = p['Whatsaap Deportista'] || '57';
@@ -558,10 +579,10 @@
     $('depInstagram').value = p['Instagram'] || '';
 
     $('depDorsal').value = p['Dorsal'] || '';
-    $('depPerfilDominante').value = p['Perfil Dominante'] || '';
-    $('depPosicionPrincipal').value = p['Posición Principal'] || '';
-    $('depPosicionAlternativa').value = p['Posición Alternativa'] || '';
-    $('depSexo').value = p['Sexo'] || '';
+    setSelectValueTolerant('depPerfilDominante', p['Perfil Dominante']);
+    setSelectValueTolerant('depPosicionPrincipal', p['Posición Principal']);
+    setSelectValueTolerant('depPosicionAlternativa', p['Posición Alternativa']);
+    setSelectValueTolerant('depSexo', p['Sexo']);
 
     setSliderValue('depValTecnica', 'valTecnicaNum', p['Valoración Técnica'] || 5);
     setSliderValue('depValTactica', 'valTacticaNum', p['Valoración Táctica'] || 5);
@@ -571,13 +592,13 @@
     updateRadarValues();
 
     $('depInstitucion').value = p['Institución Educativa'] || '';
-    $('depGrado').value = p['Grado'] || '';
-    $('depCalendario').value = p['Calendario Escolar'] || '';
+    setSelectValueTolerant('depGrado', p['Grado']);
+    setSelectValueTolerant('depCalendario', p['Calendario Escolar']);
 
     $('depEps').value = p['EPS'] || '';
     $('depClinica').value = p['Clínica de Atención'] || '';
-    $('depGrupoSanguineo').value = p['Grupo Sanguíneo'] || '';
-    $('depRh').value = p['RH'] || '';
+    setSelectValueTolerant('depGrupoSanguineo', p['Grupo Sanguíneo']);
+    setSelectValueTolerant('depRh', p['RH']);
 
     $('depAcudiente').value = p['Acudiente'] || '';
     $('depWhatsappAcudiente').value = p['Whatsaap Acudiente'] || '57';
