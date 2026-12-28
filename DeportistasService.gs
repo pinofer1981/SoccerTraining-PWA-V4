@@ -163,6 +163,7 @@ function getDeportistasBootstrap() {
 
   var equipoSet = {};
   equiposCfg.forEach(function (e) { equipoSet[e] = true; });
+  var equiposTablaSet = {};
   var acudienteSet = {};
   var deportistas = [];
 
@@ -174,7 +175,10 @@ function getDeportistasBootstrap() {
     if (!nombre && !nuipRaw) continue;
 
     var eq = String(disp[colMap['Equipo']] || '').trim();
-    if (eq) equipoSet[eq] = true;
+    if (eq) {
+      equipoSet[eq] = true;
+      equiposTablaSet[eq] = true;
+    }
 
     var acud = String(disp[colMap['Acudiente']] || '').trim();
     if (acud) acudienteSet[acud] = true;
@@ -227,7 +231,8 @@ function getDeportistasBootstrap() {
     isOwner: stIsOwnerUser_(),
     nextCodigo: stComputeNextCodigo_(depDisplay, colMap['Codigo']),
     catalogs: {
-      equipos: Object.keys(equipoSet),
+      equipos: Object.keys(equipoSet).sort(),
+      equiposTabla: Object.keys(equiposTablaSet).sort(),
       perfiles: perfiles.length ? perfiles : ['Derecho', 'Zurdo', 'Ambidiestro'],
       posiciones: posiciones.length ? posiciones : ['Portero', 'Defensa Central', 'Lateral Derecho', 'Lateral Izquierdo', 'MedioCentro', 'Interior Derecho', 'Interior Izquierdo', 'Extremo Derecho', 'Extremo Izquierdo', 'Mediapunta', 'Punta'],
       estados: estados.length ? estados : ['Activo', 'Lesionado', 'Selección', 'Transferido', 'Suspendido', 'Retirado', 'Egresado'],
@@ -236,6 +241,62 @@ function getDeportistasBootstrap() {
     },
     deportistas: deportistas
   };
+}
+
+/**
+ * Consulta directa de la columna Deportistas filtrada por la columna Equipo
+ * de la tabla Deportistas en 🟢SoccerTraining.
+ */
+function obtenerDeportistasPorEquipo(equipoSeleccionado) {
+  var equipoTarget = String(equipoSeleccionado || '').trim().toLowerCase();
+  if (!equipoTarget) return { ok: true, deportistas: [] };
+  var ss = stGetSpreadsheet_();
+  var sh = ss.getSheetByName(ST_CONFIG.SHEET_DEPORTISTAS);
+  var data = sh.getDataRange().getDisplayValues();
+  var headers = data[0] || [];
+  var eqCol = headers.indexOf('Equipo');
+  var depCol = headers.indexOf('Deportistas');
+  var nuipCol = headers.indexOf('NUIP');
+  var estCol = headers.indexOf('Estado');
+  if (eqCol === -1 || depCol === -1) return { ok: true, deportistas: [] };
+
+  var list = [];
+  for (var r = 1; r < data.length; r++) {
+    var eq = String(data[r][eqCol] || '').trim();
+    var dep = String(data[r][depCol] || '').trim();
+    if (!dep) continue;
+    if (eq.toLowerCase() === equipoTarget) {
+      list.push({
+        equipo: eq,
+        deportista: dep,
+        nuip: nuipCol !== -1 ? stNormalizeNuip_(data[r][nuipCol]) : '',
+        estado: estCol !== -1 ? String(data[r][estCol] || '').trim() : ''
+      });
+    }
+  }
+  list.sort(function (a, b) { return a.deportista.localeCompare(b.deportista, 'es'); });
+  return { ok: true, deportistas: list };
+}
+
+/**
+ * Encuentra la última fila con datos reales en la tabla Deportistas
+ * (evita escribir al final de filas vacías o plantillas sin datos).
+ */
+function stFindLastDataRow_(values, headers) {
+  var codCol = headers.indexOf('Codigo');
+  var depCol = headers.indexOf('Deportistas');
+  var nuipCol = headers.indexOf('NUIP');
+  var lastDataRow = 1;
+  for (var r = values.length - 1; r >= 1; r--) {
+    var hasCod = codCol !== -1 && String(values[r][codCol] || '').trim() !== '';
+    var hasDep = depCol !== -1 && String(values[r][depCol] || '').trim() !== '';
+    var hasNuip = nuipCol !== -1 && String(values[r][nuipCol] || '').trim() !== '';
+    if (hasCod || hasDep || hasNuip) {
+      lastDataRow = r + 1;
+      break;
+    }
+  }
+  return lastDataRow;
 }
 
 /**
@@ -276,7 +337,6 @@ function stUploadFotoToDrive_(fotoBase64, equipo, deportista) {
   var safeName = (equipo + ' - ' + deportista).replace(/[\\/:*?"<>|]/g, '').trim() + '.' + ext;
 
   var folder = DriveApp.getFolderById(ST_CONFIG.FOLDER_FOTOS_ID);
-  // Si ya existe una foto con el mismo nombre, la reemplaza enviando la anterior a papelera
   var existing = folder.getFilesByName(safeName);
   while (existing.hasNext()) {
     existing.next().setTrashed(true);
@@ -366,7 +426,6 @@ function stBuildRowByHeaders_(headers, dataObj, existingRow) {
     if (Object.prototype.hasOwnProperty.call(dataObj, h)) {
       return dataObj[h];
     }
-    // Verifica alias por si el cliente envió el nombre con tilde diferente
     for (var alias in ST_HEADER_ALIASES) {
       if (ST_HEADER_ALIASES[alias] === h && Object.prototype.hasOwnProperty.call(dataObj, alias)) {
         return dataObj[alias];
@@ -378,7 +437,8 @@ function stBuildRowByHeaders_(headers, dataObj, existingRow) {
 
 /**
  * GUARDAR NUEVO DEPORTISTA
- * Inserta debajo de la última fila respetando encabezados, NUIP único y fórmula Edad Decimal.
+ * 1. PRIMERO inserta físicamente una fila en la parte inferior de la tabla Deportistas.
+ * 2. LUEGO pega los datos recopilados del formulario respetando cada columna y fórmula Edad Decimal.
  */
 function guardarDeportista(payload) {
   var lock = LockService.getScriptLock();
@@ -437,11 +497,13 @@ function guardarDeportista(payload) {
       'Certificado de Estudio': docsRes.files['Certificado de Estudio'] || payload['Certificado de Estudio'] || ''
     });
 
-    // Inserta debajo de la última fila con datos reales
-    var lastRow = sh.getLastRow();
-    var targetRow = lastRow + 1;
-    var rowArray = stBuildRowByHeaders_(headers, record, null);
+    // PASO 1: Insertar físicamente una nueva fila debajo de la última fila con datos de la tabla Deportistas
+    var lastDataRow = stFindLastDataRow_(values, headers);
+    sh.insertRowAfter(lastDataRow);
+    var targetRow = lastDataRow + 1;
 
+    // PASO 2: Pegar los datos recopilados en el formulario Gestión Deportistas en la fila insertada
+    var rowArray = stBuildRowByHeaders_(headers, record, null);
     sh.getRange(targetRow, 1, 1, headers.length).setValues([rowArray]);
 
     // Aplica fórmula nativa de Edad Decimal en la columna correspondiente
@@ -455,6 +517,7 @@ function guardarDeportista(payload) {
     return {
       ok: true,
       message: 'Guardado Exitosamente',
+      rowInserted: targetRow,
       codigo: nextCodigo,
       nuip: nuipNorm,
       edadDecimal: edadCalculada,

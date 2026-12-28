@@ -241,9 +241,22 @@
     });
   }
 
+  function getEquiposDeTablaDeportistas() {
+    if (STATE.catalogs.equiposTabla && STATE.catalogs.equiposTabla.length) {
+      return STATE.catalogs.equiposTabla;
+    }
+    var seen = {};
+    STATE.deportistas.forEach(function (d) {
+      var eq = String(d['Equipo'] || '').trim();
+      if (eq) seen[eq] = true;
+    });
+    return Object.keys(seen).sort();
+  }
+
   function hydrateSelectsAndLists() {
     fillDatalist('dlEquipos', STATE.catalogs.equipos);
-    fillDatalist('dlFiltroEquipos', STATE.catalogs.equipos);
+    // El filtro Equipo usa estrictamente los valores reales de la columna Equipo de la tabla Deportistas
+    fillDatalist('dlFiltroEquipos', getEquiposDeTablaDeportistas());
     fillDatalist('dlDeportistasNombres', STATE.deportistas.map(function (d) { return d['Deportistas']; }));
     fillDatalist('dlAcudientes', STATE.catalogs.acudientes);
 
@@ -255,28 +268,50 @@
   }
 
   /* ==========================================================================
-     FILTROS DEPENDIENTES (Equipo -> Deportistas) Y TABLA DE ACTIVOS
+     FILTROS DEPENDIENTES (Columnas Equipo -> Deportistas de tabla Deportistas)
      ========================================================================== */
   window.onFiltroEquipoChange = function () {
-    var equipoVal = ($('filtroEquipo').value || '').trim().toLowerCase();
+    var rawEquipo = ($('filtroEquipo').value || '').trim();
+    var equipoVal = rawEquipo.toLowerCase();
     var selDep = $('filtroDeportista');
-    selDep.innerHTML = '<option value="">Todos los jugadores del equipo...</option>';
+    selDep.innerHTML = '';
 
     if (!equipoVal) {
+      var emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = 'Selecciona primero un equipo...';
+      selDep.appendChild(emptyOpt);
       selDep.disabled = true;
       updateActivePlayersTable();
       return;
     }
 
-    var matches = STATE.deportistas.filter(function (d) {
-      return String(d['Equipo'] || '').toLowerCase().indexOf(equipoVal) !== -1;
+    // Coincidencia exacta con la columna Equipo de la tabla Deportistas; si aún está escribiendo, busca prefijo/subcadena
+    var exactMatches = STATE.deportistas.filter(function (d) {
+      return String(d['Equipo'] || '').trim().toLowerCase() === equipoVal;
     });
+    var matches = exactMatches.length
+      ? exactMatches
+      : STATE.deportistas.filter(function (d) {
+          return String(d['Equipo'] || '').trim().toLowerCase().indexOf(equipoVal) !== -1;
+        });
+
+    matches = matches.slice().sort(function (a, b) {
+      return String(a['Deportistas'] || '').localeCompare(String(b['Deportistas'] || ''), 'es');
+    });
+
+    var defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = matches.length
+      ? 'Seleccionar deportista (' + matches.length + ' en ' + rawEquipo + ')...'
+      : 'Sin jugadores registrados en este equipo';
+    selDep.appendChild(defOpt);
 
     selDep.disabled = matches.length === 0;
     matches.forEach(function (d) {
       var opt = document.createElement('option');
       opt.value = d['NUIP'];
-      opt.textContent = d['Deportistas'] + (d['Estado'] ? ' (' + d['Estado'] + ')' : '');
+      opt.textContent = d['Deportistas'];
       selDep.appendChild(opt);
     });
 
@@ -462,6 +497,7 @@
     form.querySelectorAll('input, select, textarea').forEach(function (el) {
       if (el.id === 'depCodigo' || el.id === 'depEdadDecimal' || el.id === 'depLinkFoto') {
         el.readOnly = true;
+        el.tabIndex = -1;
         return;
       }
       el.disabled = disabled;
