@@ -353,10 +353,37 @@ function stUploadFotoToDrive_(fotoBase64, equipo, deportista) {
 }
 
 /**
+ * Ejecuta esta función UNA SOLA VEZ desde el editor de Google Apps Script (botón ▶ Ejecutar)
+ * para otorgar permisos de Google Drive (subida de Fotos y PDFs).
+ */
+function autorizarPermisosDrive() {
+  var fFotos = DriveApp.getFolderById(ST_CONFIG.FOLDER_FOTOS_ID);
+  var fDocs = DriveApp.getFolderById(ST_CONFIG.FOLDER_DOCS_ID);
+  var ss = stGetSpreadsheet_();
+  Logger.log('Permisos verificados OK -> Hoja: ' + ss.getName() + ' | Fotos: ' + fFotos.getName() + ' | Docs: ' + fDocs.getName());
+  return {
+    ok: true,
+    spreadsheet: ss.getName(),
+    fotosFolder: fFotos.getName(),
+    docsFolder: fDocs.getName()
+  };
+}
+
+/**
  * Obtiene o crea la subcarpeta "<Equipo> - <Deportista>" dentro de "Documentos Evolución"
- * y sube los PDFs adjuntos.
+ * y sube los PDFs adjuntos. NO invoca DriveApp si no hay archivos nuevos por subir.
  */
 function stUploadDocsToDrive_(docsPayload, equipo, deportista) {
+  var keys = ['Serial Autenticado', 'Tarjeta de Identidad', 'Certificado EPS', 'Certificado de Estudio'];
+  var uploadedUrls = {};
+  var hasAnyUpload = keys.some(function (k) {
+    return docsPayload && docsPayload[k] && docsPayload[k].base64;
+  });
+
+  if (!hasAnyUpload) {
+    return { folderUrl: '', files: uploadedUrls };
+  }
+
   var rootFolder = DriveApp.getFolderById(ST_CONFIG.FOLDER_DOCS_ID);
   var folderName = (equipo + ' - ' + deportista).replace(/[\\/:*?"<>|]/g, '').trim();
 
@@ -364,35 +391,25 @@ function stUploadDocsToDrive_(docsPayload, equipo, deportista) {
   var it = rootFolder.getFoldersByName(folderName);
   if (it.hasNext()) {
     subFolder = it.next();
-  }
-
-  var keys = ['Serial Autenticado', 'Tarjeta de Identidad', 'Certificado EPS', 'Certificado de Estudio'];
-  var uploadedUrls = {};
-  var hasAnyUpload = keys.some(function (k) {
-    return docsPayload && docsPayload[k] && docsPayload[k].base64;
-  });
-
-  if (!subFolder && hasAnyUpload) {
+  } else {
     subFolder = rootFolder.createFolder(folderName);
     subFolder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   }
 
-  if (subFolder && hasAnyUpload) {
-    keys.forEach(function (field) {
-      var item = docsPayload[field];
-      if (!item || !item.base64) return;
-      var rawBase64 = item.base64.indexOf('base64,') !== -1 ? item.base64.split('base64,')[1] : item.base64;
-      var fileName = field + ' - ' + deportista.replace(/[\\/:*?"<>|]/g, '').trim() + '.pdf';
-      var oldFiles = subFolder.getFilesByName(fileName);
-      while (oldFiles.hasNext()) {
-        oldFiles.next().setTrashed(true);
-      }
-      var blob = Utilities.newBlob(Utilities.base64Decode(rawBase64), 'application/pdf', fileName);
-      var f = subFolder.createFile(blob);
-      f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-      uploadedUrls[field] = f.getUrl();
-    });
-  }
+  keys.forEach(function (field) {
+    var item = docsPayload[field];
+    if (!item || !item.base64) return;
+    var rawBase64 = item.base64.indexOf('base64,') !== -1 ? item.base64.split('base64,')[1] : item.base64;
+    var fileName = field + ' - ' + deportista.replace(/[\\/:*?"<>|]/g, '').trim() + '.pdf';
+    var oldFiles = subFolder.getFilesByName(fileName);
+    while (oldFiles.hasNext()) {
+      oldFiles.next().setTrashed(true);
+    }
+    var blob = Utilities.newBlob(Utilities.base64Decode(rawBase64), 'application/pdf', fileName);
+    var f = subFolder.createFile(blob);
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    uploadedUrls[field] = f.getUrl();
+  });
 
   return {
     folderUrl: subFolder ? subFolder.getUrl() : '',
@@ -405,13 +422,17 @@ function stUploadDocsToDrive_(docsPayload, equipo, deportista) {
  */
 function obtenerLinkCarpetaDocumentos(equipo, deportista) {
   if (!equipo || !deportista) return { ok: true, folderUrl: '' };
-  var rootFolder = DriveApp.getFolderById(ST_CONFIG.FOLDER_DOCS_ID);
-  var folderName = (equipo + ' - ' + deportista).replace(/[\\/:*?"<>|]/g, '').trim();
-  var it = rootFolder.getFoldersByName(folderName);
-  return {
-    ok: true,
-    folderUrl: it.hasNext() ? it.next().getUrl() : ''
-  };
+  try {
+    var rootFolder = DriveApp.getFolderById(ST_CONFIG.FOLDER_DOCS_ID);
+    var folderName = (equipo + ' - ' + deportista).replace(/[\\/:*?"<>|]/g, '').trim();
+    var it = rootFolder.getFoldersByName(folderName);
+    return {
+      ok: true,
+      folderUrl: it.hasNext() ? it.next().getUrl() : ''
+    };
+  } catch (e) {
+    return { ok: true, folderUrl: '' };
+  }
 }
 
 /**
