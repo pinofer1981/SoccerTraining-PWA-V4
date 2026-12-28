@@ -3610,13 +3610,13 @@ body.privacy-mode input.sensitive-data:focus {
       if (STATE.selectedNuip && STATE.selectedNuip === player['NUIP']) {
         tr.classList.add('selected-row');
       }
-      var imgSrc = player['Foto'] || DEFAULT_AVATAR_SVG;
       tr.innerHTML =
-        '<td><img class="dep-table-avatar" src="' + imgSrc.replace(/"/g, '&quot;') + '" alt="Foto" onerror="this.src=\'' + DEFAULT_AVATAR_SVG + '\'"></td>' +
+        '<td><img class="dep-table-avatar" alt="Foto"></td>' +
         '<td><strong></strong></td>' +
         '<td></td>' +
         '<td><span class="sa-badge sa-badge-accent"></span></td>' +
         '<td></td>';
+      applyPhotoToImg(tr.children[0].querySelector('img'), player);
       tr.children[1].querySelector('strong').textContent = player['Equipo'] || '-';
       tr.children[2].textContent = player['Deportistas'] || '-';
       tr.children[3].querySelector('span').textContent = player['Posición Principal'] || 'Sin asignar';
@@ -3656,6 +3656,36 @@ body.privacy-mode input.sensitive-data:focus {
     syncSelectPlaceholderState(sel);
   }
 
+  function resolvePlayerPhotoUrl(p) {
+    if (!p) return DEFAULT_AVATAR_SVG;
+    if (p.fotoPreviewUrl) return p.fotoPreviewUrl;
+    var link = String(p['Link de foto'] || p['Foto'] || '').trim();
+    var m = link.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || link.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+    if (m) return 'https://lh3.googleusercontent.com/d/' + m[1] + '=w400';
+    return link || DEFAULT_AVATAR_SVG;
+  }
+
+  function applyPhotoToImg(imgEl, p) {
+    if (!imgEl) return;
+    var url = resolvePlayerPhotoUrl(p);
+    var fileId = (p && p.fotoFileId) || '';
+    if (!fileId && p && p['Link de foto']) {
+      var m = String(p['Link de foto']).match(/\/d\/([a-zA-Z0-9_-]{15,})/) || String(p['Link de foto']).match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+      if (m) fileId = m[1];
+    }
+    imgEl.onerror = function () {
+      if (fileId && imgEl.dataset.triedThumb !== '1') {
+        imgEl.dataset.triedThumb = '1';
+        imgEl.src = 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w400';
+      } else {
+        imgEl.onerror = null;
+        imgEl.src = DEFAULT_AVATAR_SVG;
+      }
+    };
+    imgEl.dataset.triedThumb = '0';
+    imgEl.src = url;
+  }
+
   function loadPlayerIntoForm(p) {
     STATE.selectedNuip = p['NUIP'] || '';
     STATE.fotoBase64 = '';
@@ -3666,11 +3696,12 @@ body.privacy-mode input.sensitive-data:focus {
     $('depNombre').value = p['Deportistas'] || '';
     $('depNuip').value = p['NUIP'] || '';
     $('depFechaNacimiento').value = p['Fecha Nacimiento'] || '';
-    $('depEdadDecimal').value = p['Edad Decimal'] || calcEdadDecimal(p['Fecha Nacimiento']);
+    // Edad Decimal se lee exclusivamente desde la columna calculada de la tabla Deportistas
+    $('depEdadDecimal').value = p['Edad Decimal'] || '';
     setSelectValueTolerant('depEstado', p['Estado']);
     setSelectValueTolerant('depProyeccion', p['Jugador Proyección']);
     $('depLinkFoto').value = p['Link de foto'] || '';
-    $('depFotoPreview').src = p['Foto'] || DEFAULT_AVATAR_SVG;
+    applyPhotoToImg($('depFotoPreview'), p);
     $('depWhatsapp').value = p['Whatsaap Deportista'] || '57';
     $('depCorreo').value = p['Correo Electronico Deportista'] || '';
     $('depInstagram').value = p['Instagram'] || '';
@@ -3830,13 +3861,6 @@ body.privacy-mode input.sensitive-data:focus {
         var norm = normalizeNuip(nuipEl.value);
         nuipEl.value = norm;
         if (STATE.mode === 'new') checkNuipDuplicate(norm);
-      });
-    }
-
-    var dobEl = $('depFechaNacimiento');
-    if (dobEl) {
-      dobEl.addEventListener('change', function () {
-        $('depEdadDecimal').value = calcEdadDecimal(dobEl.value);
       });
     }
 
@@ -4085,7 +4109,7 @@ body.privacy-mode input.sensitive-data:focus {
       'Fecha Nacimiento': $('depFechaNacimiento').value,
       'Estado': $('depEstado').value,
       'Jugador Proyección': $('depProyeccion').value,
-      'Foto': STATE.fotoBase64 ? '' : ($('depFotoPreview').src === DEFAULT_AVATAR_SVG ? DEFAULT_AVATAR_SVG : $('depFotoPreview').src),
+      'Foto': '',
       'Link de foto': $('depLinkFoto').value.trim(),
       'Whatsaap Deportista': wpDep,
       'Correo Electronico Deportista': $('depCorreo').value.trim(),

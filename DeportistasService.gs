@@ -161,6 +161,70 @@ function stIsOwnerUser_() {
 }
 
 /**
+ * Extrae el ID de archivo de Google Drive desde cualquier URL de Drive.
+ */
+function stExtractDriveFileId_(url) {
+  var s = String(url || '').trim();
+  if (!s) return '';
+  var m = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+  return m ? m[1] : '';
+}
+
+/**
+ * Genera URL directa de imagen visible en <img> para archivos compartidos en Google Drive.
+ */
+function stBuildDrivePreviewUrl_(fileId) {
+  return fileId ? 'https://lh3.googleusercontent.com/d/' + fileId + '=w400' : '';
+}
+
+/**
+ * Inserta una imagen real dentro de la celda de la columna Foto (sin pegar texto de link).
+ */
+function stSetCellImage_(sh, row, col, fileId, altTitle) {
+  if (!fileId || col < 1) return;
+  var imgUrl = stBuildDrivePreviewUrl_(fileId);
+  var cell = sh.getRange(row, col);
+  try {
+    if (typeof SpreadsheetApp.newCellImage === 'function') {
+      var cellImg = SpreadsheetApp.newCellImage()
+        .setSourceUrl(imgUrl)
+        .setAltTextTitle(String(altTitle || 'Foto Deportista'))
+        .build();
+      cell.setValue(cellImg);
+      return;
+    }
+  } catch (e) {}
+  // Respaldo: función nativa =IMAGE() que también renderiza la imagen en la celda (nunca texto plano)
+  cell.setFormula('=IMAGE("' + imgUrl + '")');
+}
+
+/**
+ * Escribe una fila completa respetando los encabezados SIN sobrescribir la columna
+ * Edad Decimal (calculada por la tabla Deportistas) ni pegar texto en la columna Foto.
+ */
+function stWriteRowPreservingAutoCols_(sh, targetRow, headers, rowArray, skipColsZeroBased) {
+  var skipMap = {};
+  (skipColsZeroBased || []).forEach(function (idx) {
+    if (idx >= 0) skipMap[idx] = true;
+  });
+
+  var start = 0;
+  while (start < headers.length) {
+    if (skipMap[start]) {
+      start++;
+      continue;
+    }
+    var end = start;
+    while (end < headers.length && !skipMap[end]) {
+      end++;
+    }
+    var slice = rowArray.slice(start, end);
+    sh.getRange(targetRow, start + 1, 1, slice.length).setValues([slice]);
+    start = end;
+  }
+}
+
+/**
  * Carga inicial del módulo Gestión Deportistas:
  * catálogos desde Configuracion, lista de deportistas, acudientes y siguiente código.
  */
@@ -211,6 +275,10 @@ function getDeportistasBootstrap() {
     var acud = String(disp[colMap['Acudiente']] || '').trim();
     if (acud) acudienteSet[acud] = true;
 
+    var linkFotoVal = String(disp[colMap['Link de foto']] || '').trim();
+    var fotoFileId = stExtractDriveFileId_(linkFotoVal) || stExtractDriveFileId_(disp[colMap['Foto']]);
+    var fotoPreviewUrl = stBuildDrivePreviewUrl_(fotoFileId);
+
     deportistas.push({
       rowNumber: r + 1,
       'Codigo': String(disp[colMap['Codigo']] || '').trim(),
@@ -221,8 +289,10 @@ function getDeportistasBootstrap() {
       'Edad Decimal': String(disp[colMap['Edad Decimal']] || '').trim(),
       'Estado': String(disp[colMap['Estado']] || '').trim(),
       'Jugador Proyección': String(disp[colMap['Jugador Proyección']] || '').trim(),
-      'Foto': String(disp[colMap['Foto']] || '').trim(),
-      'Link de foto': String(disp[colMap['Link de foto']] || '').trim(),
+      'Foto': fotoPreviewUrl,
+      'fotoPreviewUrl': fotoPreviewUrl,
+      'fotoFileId': fotoFileId,
+      'Link de foto': linkFotoVal,
       'Whatsaap Deportista': String(disp[colMap['Whatsaap Deportista']] || '').replace(/\D/g, ''),
       'Correo Electronico Deportista': String(disp[colMap['Correo Electronico Deportista']] || '').trim(),
       'Instagram': String(disp[colMap['Instagram']] || '').trim(),
@@ -511,7 +581,8 @@ function stToNumberOrEmpty_(val) {
 /**
  * GUARDAR NUEVO DEPORTISTA
  * 1. PRIMERO inserta físicamente una fila en la parte inferior de la tabla Deportistas.
- * 2. Copia formato/validaciones de la tabla y LUEGO pega los datos recopilados con tipos nativos.
+ * 2. Pega los datos SIN tocar la columna Edad Decimal (la calcula la tabla Deportistas).
+ * 3. En la columna Foto inserta la IMAGEN real (no texto/link); el link queda en "Link de foto".
  */
 function guardarDeportista(payload) {
   var lock = LockService.getScriptLock();
@@ -523,8 +594,8 @@ function guardarDeportista(payload) {
     var headers = values[0] || [];
     var nuipCol = headers.indexOf('NUIP');
     var codigoCol = headers.indexOf('Codigo');
-    var fechaCol = headers.indexOf('Fecha Nacimiento');
     var edadCol = headers.indexOf('Edad Decimal');
+    var fotoCol = headers.indexOf('Foto');
 
     var nuipNorm = stNormalizeNuip_(payload['NUIP']);
     if (!nuipNorm) {
@@ -543,14 +614,14 @@ function guardarDeportista(payload) {
     var acudiente = stToProperCase_(payload['Acudiente']);
     var nextCodigo = stComputeNextCodigo_(values, codigoCol);
 
-    // Subir foto si llegó en base64
+    // Subir foto a Drive (carpeta Fotos) si llegó en base64
     var linkFoto = String(payload['Link de foto'] || '').trim();
-    var fotoValor = String(payload['Foto'] || '').trim();
+    var fotoFileId = stExtractDriveFileId_(linkFoto);
     if (payload.fotoBase64) {
       var fotoRes = stUploadFotoToDrive_(payload.fotoBase64, equipo, nombre);
       if (fotoRes) {
         linkFoto = fotoRes.shareUrl;
-        fotoValor = fotoRes.viewUrl;
+        fotoFileId = fotoRes.fileId;
       }
     }
 
@@ -571,7 +642,7 @@ function guardarDeportista(payload) {
       'Valoración personalidad': stToNumberOrEmpty_(payload['Valoración personalidad']),
       'Contacto Adicional Celular': stToNumberOrEmpty_(payload['Contacto Adicional Celular']),
       'Acudiente': acudiente,
-      'Foto': fotoValor,
+      'Foto': '',
       'Link de foto': linkFoto,
       'Serial Autenticado': docsRes.files['Serial Autenticado'] || payload['Serial Autenticado'] || '',
       'Tarjeta de Identidad': docsRes.files['Tarjeta de Identidad'] || payload['Tarjeta de Identidad'] || '',
@@ -584,7 +655,6 @@ function guardarDeportista(payload) {
     sh.insertRowAfter(lastDataRow);
     var targetRow = lastDataRow + 1;
 
-    // Hereda formato y validaciones si la hoja lo permite (en Tablas Estructuradas Google Sheets ya lo hereda automáticamente)
     var srcRowRange = sh.getRange(lastDataRow, 1, 1, headers.length);
     var dstRowRange = sh.getRange(targetRow, 1, 1, headers.length);
     try {
@@ -594,13 +664,13 @@ function guardarDeportista(payload) {
       }
     } catch (fmtErr) {}
 
-    // PASO 2: Pegar los datos recopilados en el formulario Gestión Deportistas en la fila insertada
+    // PASO 2: Pegar datos SIN sobrescribir Edad Decimal (calculada por la tabla) ni Foto (se inserta como imagen real)
     var rowArray = stBuildRowByHeaders_(headers, record, null);
-    dstRowRange.setValues([rowArray]);
+    stWriteRowPreservingAutoCols_(sh, targetRow, headers, rowArray, [edadCol, fotoCol]);
 
-    // Aplica fórmula nativa de Edad Decimal en la columna correspondiente
-    if (edadCol !== -1) {
-      sh.getRange(targetRow, edadCol + 1).setFormula('=IF(E' + targetRow + '="","",YEARFRAC(E' + targetRow + ',TODAY(),1))');
+    // PASO 3: Insertar imagen real en la columna Foto (nunca un link de texto)
+    if (fotoCol !== -1 && fotoFileId) {
+      stSetCellImage_(sh, targetRow, fotoCol + 1, fotoFileId, nombre);
     }
 
     SpreadsheetApp.flush();
@@ -614,6 +684,7 @@ function guardarDeportista(payload) {
       nuip: nuipNorm,
       edadDecimal: edadCalculada,
       linkFoto: linkFoto,
+      fotoPreviewUrl: stBuildDrivePreviewUrl_(fotoFileId),
       folderDocsUrl: docsRes.folderUrl
     };
   } finally {
@@ -623,6 +694,7 @@ function guardarDeportista(payload) {
 
 /**
  * GUARDAR EDICIÓN DE DEPORTISTA (búsqueda por NUIP)
+ * Preserva intacta la columna Edad Decimal (calculada por la tabla) e inserta imagen real en Foto.
  */
 function editarDeportistaPorNuip(payload) {
   var lock = LockService.getScriptLock();
@@ -636,6 +708,7 @@ function editarDeportistaPorNuip(payload) {
     var headers = displayVals[0] || [];
     var nuipCol = headers.indexOf('NUIP');
     var edadCol = headers.indexOf('Edad Decimal');
+    var fotoCol = headers.indexOf('Foto');
 
     var searchNuip = stNormalizeNuip_(payload.searchNuip || payload['NUIP']);
     if (!searchNuip) {
@@ -661,7 +734,6 @@ function editarDeportistaPorNuip(payload) {
     var acudiente = stToProperCase_(payload['Acudiente']);
     var newNuip = stNormalizeNuip_(payload['NUIP']);
 
-    // Si cambió el NUIP, verificar que no exista en otra fila
     if (newNuip !== searchNuip) {
       for (var k = 1; k < displayVals.length; k++) {
         if (k !== foundRowIdx && stNormalizeNuip_(displayVals[k][nuipCol]) === newNuip) {
@@ -671,18 +743,19 @@ function editarDeportistaPorNuip(payload) {
     }
 
     var linkFoto = String(payload['Link de foto'] || displayVals[foundRowIdx][headers.indexOf('Link de foto')] || '').trim();
-    var fotoValor = String(payload['Foto'] || displayVals[foundRowIdx][headers.indexOf('Foto')] || '').trim();
+    var fotoFileId = stExtractDriveFileId_(linkFoto);
+    var fotoUpdated = false;
     if (payload.fotoBase64) {
       var fotoRes = stUploadFotoToDrive_(payload.fotoBase64, equipo, nombre);
       if (fotoRes) {
         linkFoto = fotoRes.shareUrl;
-        fotoValor = fotoRes.viewUrl;
+        fotoFileId = fotoRes.fileId;
+        fotoUpdated = true;
       }
     }
 
     var docsRes = stUploadDocsToDrive_(payload.documentos || {}, equipo, nombre);
 
-    var fechaCol = headers.indexOf('Fecha Nacimiento');
     var record = Object.assign({}, payload, {
       'Codigo': displayVals[foundRowIdx][headers.indexOf('Codigo')],
       'Equipo': equipo,
@@ -697,7 +770,7 @@ function editarDeportistaPorNuip(payload) {
       'Valoración personalidad': stToNumberOrEmpty_(payload['Valoración personalidad']),
       'Contacto Adicional Celular': stToNumberOrEmpty_(payload['Contacto Adicional Celular']),
       'Acudiente': acudiente,
-      'Foto': fotoValor,
+      'Foto': '',
       'Link de foto': linkFoto,
       'Serial Autenticado': docsRes.files['Serial Autenticado'] || payload['Serial Autenticado'] || displayVals[foundRowIdx][headers.indexOf('Serial Autenticado')] || '',
       'Tarjeta de Identidad': docsRes.files['Tarjeta de Identidad'] || payload['Tarjeta de Identidad'] || displayVals[foundRowIdx][headers.indexOf('Tarjeta de Identidad')] || '',
@@ -705,11 +778,13 @@ function editarDeportistaPorNuip(payload) {
       'Certificado de Estudio': docsRes.files['Certificado de Estudio'] || payload['Certificado de Estudio'] || displayVals[foundRowIdx][headers.indexOf('Certificado de Estudio')] || ''
     });
 
+    // Actualiza campos SIN tocar Edad Decimal (calculada por la tabla) ni sobrescribir la imagen de Foto con texto
     var updatedRow = stBuildRowByHeaders_(headers, record, existingRow);
-    sh.getRange(targetRow, 1, 1, headers.length).setValues([updatedRow]);
+    stWriteRowPreservingAutoCols_(sh, targetRow, headers, updatedRow, [edadCol, fotoCol]);
 
-    if (edadCol !== -1) {
-      sh.getRange(targetRow, edadCol + 1).setFormula('=IF(E' + targetRow + '="","",YEARFRAC(E' + targetRow + ',TODAY(),1))');
+    // Si se cargó nueva foto o existe fileId, coloca la imagen real en la celda Foto
+    if (fotoCol !== -1 && fotoFileId && (fotoUpdated || !existingRow[fotoCol])) {
+      stSetCellImage_(sh, targetRow, fotoCol + 1, fotoFileId, nombre);
     }
 
     SpreadsheetApp.flush();
@@ -721,6 +796,7 @@ function editarDeportistaPorNuip(payload) {
       nuip: newNuip,
       edadDecimal: edadCalculada,
       linkFoto: linkFoto,
+      fotoPreviewUrl: stBuildDrivePreviewUrl_(fotoFileId),
       folderDocsUrl: docsRes.folderUrl
     };
   } finally {
