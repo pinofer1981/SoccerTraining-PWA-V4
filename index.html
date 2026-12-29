@@ -1982,12 +1982,12 @@ body.dark-mode .sa-subnav-btn.active {
   }
 }
 
-/* --- Tarjeta Interactiva Premium de Evaluación --- */
+/* --- Tarjeta Interactiva Premium de Evaluación (Alto Impacto Visual) --- */
 .eval-card {
   display: flex;
   flex-direction: column;
   padding: 0;
-  border-radius: var(--sa-radius);
+  border-radius: calc(var(--sa-radius) + 2px);
   border: 1px solid var(--sa-border);
   background: var(--sa-surface);
   box-shadow: var(--sa-shadow);
@@ -1995,13 +1995,13 @@ body.dark-mode .sa-subnav-btn.active {
   cursor: pointer;
   text-align: left;
   color: var(--sa-text);
-  transition: transform 190ms var(--sa-ease), border-color 190ms var(--sa-ease), box-shadow 190ms var(--sa-ease);
+  transition: transform 200ms var(--sa-ease), border-color 200ms var(--sa-ease), box-shadow 200ms var(--sa-ease);
 }
 
 .eval-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-5px);
   border-color: var(--sa-accent);
-  box-shadow: var(--sa-shadow-md);
+  box-shadow: var(--sa-shadow-lg);
 }
 
 .eval-card:active {
@@ -2015,128 +2015,112 @@ body.dark-mode .sa-subnav-btn.active {
 
 .eval-card-hero {
   position: relative;
-  height: 112px;
-  padding: 16px;
+  height: 184px;
+  width: 100%;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   background: linear-gradient(
     135deg,
-    var(--sa-soft) 0%,
-    color-mix(in srgb, var(--sa-accent) 14%, var(--sa-soft)) 100%
+    var(--sa-primary) 0%,
+    var(--sa-secondary) 56%,
+    var(--sa-accent) 100%
   );
-  border-bottom: 1px solid var(--sa-border);
   overflow: hidden;
+}
+
+.eval-card-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 78% 24%, rgba(255, 255, 255, 0.22) 0%, transparent 52%),
+    radial-gradient(circle at 18% 85%, rgba(255, 255, 255, 0.12) 0%, transparent 48%);
+  pointer-events: none;
 }
 
 .eval-card-index {
   position: absolute;
-  top: 10px;
+  top: 12px;
   left: 12px;
-  font-size: 0.7rem;
+  z-index: 2;
+  font-size: 0.72rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  color: var(--sa-accent);
-  background: var(--sa-surface);
-  border: 1px solid var(--sa-border);
+  letter-spacing: 0.06em;
+  color: #FFFFFF;
+  background: rgba(11, 34, 73, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(6px);
   border-radius: var(--sa-radius-pill);
-  padding: 2px 8px;
+  padding: 3px 9px;
+}
+
+.eval-card-arrow {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  backdrop-filter: blur(6px);
+  transition: transform 190ms var(--sa-ease), background-color 190ms var(--sa-ease);
+}
+
+.eval-card:hover .eval-card-arrow {
+  transform: translateX(3px);
+  background: var(--sa-accent);
 }
 
 .eval-card-svg {
-  width: 68px;
-  height: 68px;
-  color: var(--sa-accent);
-  transition: transform 200ms var(--sa-ease);
+  width: 100%;
+  height: 100%;
+  position: relative;
+  z-index: 1;
+  color: #FFFFFF;
+  transition: transform 220ms var(--sa-ease);
 }
 
 .eval-card:hover .eval-card-svg {
-  transform: scale(1.08) translateY(-2px);
+  transform: scale(1.06);
 }
 
 .eval-card-body {
   padding: 16px 18px 18px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   flex: 1;
 }
 
 .eval-card-title {
-  font-size: clamp(0.96rem, 1.25vw, 1.06rem);
+  font-size: clamp(1rem, 1.3vw, 1.12rem);
   font-weight: 800;
   color: var(--sa-text);
   line-height: 1.25;
 }
 
 .eval-card-desc {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: var(--sa-muted);
-  line-height: 1.4;
+  line-height: 1.45;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  flex: 1;
-}
-
-.eval-card-progress {
-  width: 100%;
-  height: 5px;
-  border-radius: var(--sa-radius-pill);
-  background: var(--sa-bg);
-  overflow: hidden;
-  margin-top: 4px;
-}
-
-.eval-card-progress-bar {
-  height: 100%;
-  width: 34%;
-  border-radius: var(--sa-radius-pill);
-  background: linear-gradient(90deg, var(--sa-secondary), var(--sa-accent));
-  transition: transform 220ms var(--sa-ease);
-  transform-origin: left center;
-}
-
-.eval-card:hover .eval-card-progress-bar {
-  transform: scaleX(1.35);
-}
-
-.eval-card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--sa-border);
-}
-
-.eval-card-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--sa-accent);
-  white-space: nowrap;
-}
-
-.eval-card-cta i {
-  font-size: 0.74rem;
-  transition: transform 180ms var(--sa-ease);
-}
-
-.eval-card:hover .eval-card-cta i {
-  transform: translateX(4px);
 }
 
 /* Ajuste compacto para celulares de 2 columnas (420px - 767px) */
 @media (min-width: 420px) and (max-width: 767px) {
-  .eval-card-hero { height: 92px; padding: 12px; }
-  .eval-card-svg { width: 54px; height: 54px; }
+  .eval-card-hero { height: 138px; }
   .eval-card-body { padding: 12px 13px 14px; }
-  .eval-card-foot { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
 
 /* --- Cabecera de Vistas Placeholder de Evaluación --- */
@@ -3033,22 +3017,28 @@ body.dark-mode .sa-subnav-btn.active {
             <button type="button" class="eval-card" data-search="antropometrias pliegues perimetros diametros somatotipo medidas corporales plicometro" onclick="openEvaluacionView('eval-antropometrias')">
               <div class="eval-card-hero">
                 <span class="eval-card-index">01</span>
-                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="32" cy="14" r="6" fill="currentColor" fill-opacity="0.14"/>
-                  <path d="M22 28c0-4 4.5-6 10-6s10 2 10 6v14H22V28z" fill="currentColor" fill-opacity="0.1"/>
-                  <path d="M26 42v12M38 42v12M14 28h6M44 28h6"/>
-                  <path d="M12 18v28M10 18h4M10 25h3M10 32h4M10 39h3M10 46h4" stroke="var(--sa-secondary)"/>
-                  <path d="M50 22l5-4-2 8 3 4" stroke="var(--sa-primary)"/>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <g opacity="0.14" stroke="#FFFFFF" stroke-width="1">
+                    <line x1="0" y1="45" x2="320" y2="45"/><line x1="0" y1="90" x2="320" y2="90"/><line x1="0" y1="135" x2="320" y2="135"/>
+                    <line x1="80" y1="0" x2="80" y2="180"/><line x1="160" y1="0" x2="160" y2="180"/><line x1="240" y1="0" x2="240" y2="180"/>
+                  </g>
+                  <circle cx="160" cy="94" r="64" fill="#FFFFFF" fill-opacity="0.1"/>
+                  <!-- Silueta atlética con líneas de medición corporal -->
+                  <circle cx="160" cy="40" r="14" fill="#FFFFFF" fill-opacity="0.92"/>
+                  <path d="M126 70c0-10 14-14 34-14s34 4 34 14l-6 42h-56l-6-42z" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M144 112v44M176 112v44M104 78l24-8M216 78l-24-8" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+                  <!-- Regla vertical izquierda -->
+                  <path d="M68 34v114M60 34h16M64 53h12M60 72h16M64 91h12M60 110h16M64 129h12M60 148h16" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
+                  <!-- Plicómetro / pinza derecha -->
+                  <path d="M222 66c18-10 34-4 38 12-10 14-24 18-38 10" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="246" cy="77" r="6" fill="#FFFFFF"/>
+                  <path d="M118 86h84" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="5 4"/>
                 </svg>
               </div>
               <div class="eval-card-body">
                 <div class="eval-card-title">Antropometrias</div>
                 <p class="eval-card-desc">Pliegues, perímetros, diámetros y composición corporal.</p>
-                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
-                <div class="eval-card-foot">
-                  <span class="sa-badge sa-badge-accent">Formulario independiente</span>
-                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
               </div>
             </button>
 
@@ -3056,22 +3046,27 @@ body.dark-mode .sa-subnav-btn.active {
             <button type="button" class="eval-card" data-search="control peso talla bascula tallimetro crecimiento estatura masa imc" onclick="openEvaluacionView('eval-peso-talla')">
               <div class="eval-card-hero">
                 <span class="eval-card-index">02</span>
-                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="12" y="28" width="32" height="24" rx="5" fill="currentColor" fill-opacity="0.12"/>
-                  <path d="M20 38a8 8 0 0 1 16 0" stroke="var(--sa-primary)"/>
-                  <path d="M28 38l4-5" stroke="var(--sa-accent)"/>
-                  <path d="M50 12v40M46 16h4M47 22h3M46 28h4M47 34h3M46 40h4M47 46h3" stroke="var(--sa-secondary)"/>
-                  <path d="M44 12h8" stroke="var(--sa-primary)"/>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <g opacity="0.14" stroke="#FFFFFF" stroke-width="1">
+                    <line x1="0" y1="60" x2="320" y2="60"/><line x1="0" y1="120" x2="320" y2="120"/>
+                  </g>
+                  <circle cx="148" cy="100" r="64" fill="#FFFFFF" fill-opacity="0.1"/>
+                  <!-- Báscula deportiva grande -->
+                  <rect x="74" y="68" width="136" height="84" rx="18" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="3.2"/>
+                  <rect x="96" y="84" width="92" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.24" stroke="#FFFFFF" stroke-width="2.2"/>
+                  <path d="M116 112a26 26 0 0 1 52 0" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                  <path d="M142 112l16-18" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+                  <circle cx="142" cy="112" r="4.5" fill="#FFFFFF"/>
+                  <!-- Tallímetro derecho -->
+                  <path d="M244 26v126M228 26h26" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+                  <path d="M234 48h10M230 68h14M234 88h10M230 108h14M234 128h10M228 152h26" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>
+                  <path d="M214 54l12-14 12 14" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </div>
               <div class="eval-card-body">
                 <div class="eval-card-title">Control Peso / Talla</div>
                 <p class="eval-card-desc">Báscula, tallímetro y seguimiento periódico de crecimiento.</p>
-                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
-                <div class="eval-card-foot">
-                  <span class="sa-badge sa-badge-accent">Listo para evaluar</span>
-                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
               </div>
             </button>
 
@@ -3079,21 +3074,23 @@ body.dark-mode .sa-subnav-btn.active {
             <button type="button" class="eval-card" data-search="saltos sj cmj rsi mod salto vertical explosividad potencia reactiva" onclick="openEvaluacionView('eval-saltos')">
               <div class="eval-card-hero">
                 <span class="eval-card-index">03</span>
-                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="28" cy="15" r="4.5" fill="currentColor" fill-opacity="0.18"/>
-                  <path d="M28 20v13l-7 8M28 33l7 7M20 26l8-3 9-6"/>
-                  <path d="M48 44V16M43 21l5-5 5 5" stroke="var(--sa-primary)"/>
-                  <path d="M12 52h40" stroke="var(--sa-secondary)" stroke-dasharray="4 3"/>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <circle cx="152" cy="86" r="66" fill="#FFFFFF" fill-opacity="0.1"/>
+                  <!-- Plataforma de fuerza -->
+                  <rect x="64" y="144" width="192" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.32"/>
+                  <path d="M74 140h172" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 5" opacity="0.7"/>
+                  <!-- Silueta atlética saltando -->
+                  <circle cx="144" cy="40" r="12" fill="#FFFFFF"/>
+                  <path d="M144 54l-2 36-24 28M142 90l24 26M144 64l-28-14M144 64l30-22" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <!-- Flecha vertical de altura de salto -->
+                  <path d="M226 134V34M212 48l14-16 14 16" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M214 78h24M218 102h16M214 126h24" stroke="#FFFFFF" stroke-width="2.2" opacity="0.75"/>
                 </svg>
               </div>
               <div class="eval-card-body">
                 <div class="eval-card-title">Saltos (SJ, CMJ, RSI Mod)</div>
                 <p class="eval-card-desc">Altura de salto vertical, fuerza reactiva y explosividad.</p>
-                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
-                <div class="eval-card-foot">
-                  <span class="sa-badge sa-badge-accent">Formulario independiente</span>
-                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
               </div>
             </button>
 
@@ -3101,23 +3098,27 @@ body.dark-mode .sa-subnav-btn.active {
             <button type="button" class="eval-card" data-search="fuerza rm1 barra mancuerna potencia muscular repeticion maxima" onclick="openEvaluacionView('eval-fuerza-rm1')">
               <div class="eval-card-hero">
                 <span class="eval-card-index">04</span>
-                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <line x1="8" y1="32" x2="56" y2="32" stroke="var(--sa-primary)" stroke-width="2.6"/>
-                  <rect x="12" y="20" width="6" height="24" rx="2" fill="currentColor" fill-opacity="0.18"/>
-                  <rect x="19" y="24" width="4" height="16" rx="1.5" fill="currentColor" fill-opacity="0.12"/>
-                  <rect x="46" y="20" width="6" height="24" rx="2" fill="currentColor" fill-opacity="0.18"/>
-                  <rect x="41" y="24" width="4" height="16" rx="1.5" fill="currentColor" fill-opacity="0.12"/>
-                  <path d="M28 16l4-4 4 4M28 48l4 4 4-4" stroke="var(--sa-secondary)"/>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <circle cx="160" cy="90" r="68" fill="#FFFFFF" fill-opacity="0.1"/>
+                  <!-- Barra olímpica grande -->
+                  <line x1="42" y1="90" x2="278" y2="90" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+                  <!-- Discos izquierdos -->
+                  <rect x="64" y="42" width="22" height="96" rx="7" fill="#FFFFFF" fill-opacity="0.92"/>
+                  <rect x="90" y="54" width="16" height="72" rx="5" fill="#FFFFFF" fill-opacity="0.65"/>
+                  <rect x="110" y="66" width="10" height="48" rx="4" fill="#FFFFFF" fill-opacity="0.4"/>
+                  <!-- Discos derechos -->
+                  <rect x="234" y="42" width="22" height="96" rx="7" fill="#FFFFFF" fill-opacity="0.92"/>
+                  <rect x="214" y="54" width="16" height="72" rx="5" fill="#FFFFFF" fill-opacity="0.65"/>
+                  <rect x="200" y="66" width="10" height="48" rx="4" fill="#FFFFFF" fill-opacity="0.4"/>
+                  <!-- Ondas de potencia -->
+                  <path d="M138 56l22-18 22 18" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                  <path d="M138 124l22 18 22-18" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
                 </svg>
               </div>
               <div class="eval-card-body">
                 <div class="eval-card-title">Fuerza RM1</div>
                 <p class="eval-card-desc">Estimación de 1RM, cargas óptimas y potencia muscular.</p>
-                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
-                <div class="eval-card-foot">
-                  <span class="sa-badge sa-badge-accent">Listo para evaluar</span>
-                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
               </div>
             </button>
 
@@ -3125,22 +3126,23 @@ body.dark-mode .sa-subnav-btn.active {
             <button type="button" class="eval-card" data-search="agilidad 505 conos cambio direccion flechas frenado cod" onclick="openEvaluacionView('eval-agilidad-505')">
               <div class="eval-card-hero">
                 <span class="eval-card-index">05</span>
-                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M14 48l4-14h4l4 14H14z" fill="currentColor" fill-opacity="0.16"/>
-                  <path d="M40 48l4-14h4l4 14H40z" fill="currentColor" fill-opacity="0.16"/>
-                  <path d="M18 24h26a6 6 0 0 1 0 12H24" stroke="var(--sa-primary)"/>
-                  <path d="M29 31l-5 5 5 5" stroke="var(--sa-accent)"/>
-                  <path d="M39 19l5 5-5 5" stroke="var(--sa-secondary)"/>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <circle cx="160" cy="92" r="66" fill="#FFFFFF" fill-opacity="0.1"/>
+                  <!-- Trayectoria 505 (ida y giro 180°) -->
+                  <path d="M72 64h148a28 28 0 0 1 0 56H98" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+                  <path d="M198 48l22 16-22 16" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M114 104l-22 16 22 16" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <!-- Conos deportivos -->
+                  <path d="M52 146l12-34h12l12 34H52z" fill="#FFFFFF" fill-opacity="0.9"/>
+                  <path d="M236 146l12-34h12l12 34H236z" fill="#FFFFFF" fill-opacity="0.9"/>
+                  <line x1="44" y1="148" x2="96" y2="148" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+                  <line x1="228" y1="148" x2="280" y2="148" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
                 </svg>
               </div>
               <div class="eval-card-body">
                 <div class="eval-card-title">Agilidad 505</div>
                 <p class="eval-card-desc">Cambio de dirección 180°, desaceleración y asimetría.</p>
-                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
-                <div class="eval-card-foot">
-                  <span class="sa-badge sa-badge-accent">Formulario independiente</span>
-                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
               </div>
             </button>
 
@@ -3148,19 +3150,17 @@ body.dark-mode .sa-subnav-btn.active {
             <button type="button" class="eval-card" data-search="resistencia yoyo test r1 corriendo corazon vo2max aerobica" onclick="openEvaluacionView('eval-yoyo-r1')">
               <div class="eval-card-hero">
                 <span class="eval-card-index">06</span>
-                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M32 50S14 39 14 25a9 9 0 0 1 16-5.6A9 9 0 0 1 46 25c0 14-14 25-14 25z" fill="currentColor" fill-opacity="0.12"/>
-                  <polyline points="18,30 25,30 28,22 33,38 36,30 44,30" stroke="var(--sa-primary)" stroke-width="2.4"/>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <circle cx="160" cy="90" r="68" fill="#FFFFFF" fill-opacity="0.1"/>
+                  <!-- Corazón atlético grande + pulso ECG -->
+                  <path d="M160 150S86 106 86 64c0-20 15-34 34-34 15 0 28 9 40 22 12-13 25-22 40-22 19 0 34 14 34 34 0 42-74 86-74 86z" fill="#FFFFFF" fill-opacity="0.2" stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round"/>
+                  <polyline points="54,90 112,90 128,58 148,120 168,72 184,96 202,90 266,90" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </div>
               <div class="eval-card-body">
                 <div class="eval-card-title">Resistencia (Yoyo Test R1)</div>
                 <p class="eval-card-desc">Nivel, distancia intermitente acumulada y VO2máx.</p>
-                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
-                <div class="eval-card-foot">
-                  <span class="sa-badge sa-badge-accent">Listo para evaluar</span>
-                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
               </div>
             </button>
 
@@ -3168,21 +3168,20 @@ body.dark-mode .sa-subnav-btn.active {
             <button type="button" class="eval-card" data-search="velocidad 30 mt cronometro sprint lineal 10m 20m 30m aceleracion" onclick="openEvaluacionView('eval-velocidad-30m')">
               <div class="eval-card-hero">
                 <span class="eval-card-index">07</span>
-                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="34" cy="35" r="16" fill="currentColor" fill-opacity="0.12"/>
-                  <path d="M29 13h10M34 13v6M46 23l3-3" stroke="var(--sa-primary)"/>
-                  <path d="M34 35l7-7" stroke="var(--sa-accent)" stroke-width="2.6"/>
-                  <path d="M8 28h10M11 35h7M8 42h10" stroke="var(--sa-secondary)"/>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <circle cx="182" cy="98" r="56" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-width="4"/>
+                  <circle cx="182" cy="98" r="44" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 6" opacity="0.65"/>
+                  <path d="M164 26h36M182 26v16M222 58l14-14" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+                  <path d="M182 98l26-26" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+                  <circle cx="182" cy="98" r="6" fill="#FFFFFF"/>
+                  <!-- Líneas de sprint de alta velocidad -->
+                  <path d="M52 68h58M38 92h72M60 116h50M46 138h64" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>
                 </svg>
               </div>
               <div class="eval-card-body">
                 <div class="eval-card-title">Velocidad 30 Mt</div>
                 <p class="eval-card-desc">Parciales 10m, 20m y 30m con velocidad máxima lineal.</p>
-                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
-                <div class="eval-card-foot">
-                  <span class="sa-badge sa-badge-accent">Formulario independiente</span>
-                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
               </div>
             </button>
 
@@ -3190,19 +3189,19 @@ body.dark-mode .sa-subnav-btn.active {
             <button type="button" class="eval-card" data-search="resistencia a la velocidad rayo sprints repetidos rsa indice fatiga" onclick="openEvaluacionView('eval-res-velocidad')">
               <div class="eval-card-hero">
                 <span class="eval-card-index">08</span>
-                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polygon points="34,10 18,35 30,35 27,54 46,27 34,27" fill="currentColor" fill-opacity="0.16" stroke="var(--sa-accent)"/>
-                  <path d="M10 20h10M8 28h8M48 38h8M44 46h10" stroke="var(--sa-secondary)"/>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <circle cx="160" cy="90" r="68" fill="#FFFFFF" fill-opacity="0.1"/>
+                  <!-- Rayo central de gran impacto -->
+                  <polygon points="174,22 110,98 156,98 142,158 214,76 168,76" fill="#FFFFFF" fill-opacity="0.92"/>
+                  <!-- Líneas de repeticiones RSA -->
+                  <path d="M48 56h50M38 82h44M52 108h40" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+                  <path d="M226 68h46M232 94h50M218 120h48" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
                 </svg>
               </div>
               <div class="eval-card-body">
                 <div class="eval-card-title">Resistencia a la Velocidad</div>
                 <p class="eval-card-desc">Sprints repetidos (RSA), mejor tiempo e índice de fatiga.</p>
-                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
-                <div class="eval-card-foot">
-                  <span class="sa-badge sa-badge-accent">Listo para evaluar</span>
-                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
               </div>
             </button>
 
@@ -3210,22 +3209,24 @@ body.dark-mode .sa-subnav-btn.active {
             <button type="button" class="eval-card" data-search="flexibilidad estiramiento sit and reach movilidad articular" onclick="openEvaluacionView('eval-flexibilidad')">
               <div class="eval-card-hero">
                 <span class="eval-card-index">09</span>
-                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="26" cy="20" r="4.5" fill="currentColor" fill-opacity="0.16"/>
-                  <path d="M16 44h28" stroke="var(--sa-primary)" stroke-width="2.6"/>
-                  <path d="M18 44l6-14 14 4 8 2" stroke="var(--sa-accent)"/>
-                  <rect x="44" y="34" width="10" height="14" rx="2" fill="currentColor" fill-opacity="0.12" stroke="var(--sa-secondary)"/>
-                  <path d="M40 34h14" stroke="var(--sa-secondary)"/>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <circle cx="160" cy="94" r="66" fill="#FFFFFF" fill-opacity="0.1"/>
+                  <!-- Suelo y cajón Sit & Reach -->
+                  <line x1="56" y1="142" x2="266" y2="142" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+                  <rect x="206" y="96" width="52" height="46" rx="6" fill="#FFFFFF" fill-opacity="0.24" stroke="#FFFFFF" stroke-width="3"/>
+                  <line x1="184" y1="96" x2="258" y2="96" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+                  <!-- Deportista en estiramiento Sit & Reach -->
+                  <circle cx="128" cy="58" r="12" fill="#FFFFFF"/>
+                  <path d="M78 138l30-44 52 10 42-6" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M78 138h124" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+                  <!-- Arco de amplitud -->
+                  <path d="M164 68c16-6 34-2 46 12" stroke="#FFFFFF" stroke-width="2.5" stroke-dasharray="5 4" opacity="0.85"/>
                 </svg>
               </div>
               <div class="eval-card-body">
                 <div class="eval-card-title">Flexibilidad</div>
                 <p class="eval-card-desc">Test Sit &amp; Reach, movilidad posterior y percentiles.</p>
-                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
-                <div class="eval-card-foot">
-                  <span class="sa-badge sa-badge-accent">Formulario independiente</span>
-                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
               </div>
             </button>
           </div>
