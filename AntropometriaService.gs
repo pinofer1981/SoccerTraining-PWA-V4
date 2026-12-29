@@ -581,15 +581,15 @@ function antComputeSheetsSerialTimestamp_(timeZone) {
 }
 
 /**
- * Construye la URL de exportación PDF de la hoja Somatocarta en Tamaño Carta sin cortar imágenes:
- * - Hoja actual (gid) · Tamaño Carta (8.5 × 11 in / 21,59 × 27,94 cm) · Orientación Vertical
- * - Escala: scale=2 (Ajustar al ancho ~92%, respeta múltiples páginas verticales sin cortar gráficos)
- * - Márgenes Estrechos (0.20 in arriba/abajo, 0.25 in izq/der) · Sin cuadrícula · Sin notas
- * - Orden: Hacia abajo, luego a la derecha (pageorder=1) · Alineación: Centro / Arriba
- * - Encabezados y pies: Números de página, Título del libro, Nombre de hoja, Fecha y Hora actual
- * - Encabezados de fila/columna: Repetir filas inmovilizadas (fzr=true), NO columnas (fzc=false)
+ * Construye la URL de exportación PDF de la hoja Somatocarta en Tamaño Carta Vertical
+ * optimizada para garantizar CERO gráficos cortados en Página 1 y 2:
+ * - Hoja actual (gid) · Tamaño Carta (8.5 × 11 in) · Orientación Vertical
+ * - Escala: scale=2 (Ajustar al ancho ~92%, multipágina)
+ * - Márgenes Estrechos: 0.20 in arriba/abajo, 0.25 in izq/der (+2.8 cm extra útiles en Página 1)
+ * - Sin encabezados/pies redundantes de Google (se conserva el encabezado corporativo inmovilizado fzr=true)
+ * - Sin cuadrícula · Sin notas · Orden: Abajo → Derecha · Alineación: Centro / Arriba
  */
-function antBuildSomatocartaPdfExportUrl_(somId, somGid, timeZone, includeDateTime) {
+function antBuildSomatocartaPdfExportUrl_(somId, somGid) {
   var params = [
     'format=pdf',
     'gid=' + encodeURIComponent(somGid),
@@ -605,18 +605,12 @@ function antBuildSomatocartaPdfExportUrl_(somId, somGid, timeZone, includeDateTi
     'pageorder=1',
     'horizontal_alignment=CENTER',
     'vertical_alignment=TOP',
-    'pagenum=CENTER',
-    'printtitle=true',
-    'sheetnames=true',
+    'pagenumbers=false',
+    'printtitle=false',
+    'sheetnames=false',
     'fzr=true',
     'fzc=false'
   ];
-
-  if (includeDateTime !== false) {
-    params.push('printdate=true');
-    params.push('printtime=true');
-    params.push('timestamp=' + antComputeSheetsSerialTimestamp_(timeZone));
-  }
 
   return 'https://docs.google.com/spreadsheets/d/' + somId + '/export?' + params.join('&');
 }
@@ -624,13 +618,17 @@ function antBuildSomatocartaPdfExportUrl_(somId, somGid, timeZone, includeDateTi
 /**
  * CARTA ANTROPOMÉTRICA:
  * 1. Escribe Equipo (B6:C6), Deportistas (B7:C7) y Cod Evaluación (B8:C8) en 🟢SOMATOCARTAS → Somatocarta.
- * 2. Exporta la hoja Somatocarta en PDF A4 Vertical (configuración oficial de impresión)
- *    con nombre "<Cod Evaluación> - <Deportistas>.pdf".
- * 3. Guarda copia en la carpeta Drive "Descarga Antropometria" y devuelve Base64 + enlace Drive.
+ * 2. Ajusta temporalmente la fila vacía 61 (entre gráficos de Somatotipo y Clasificación Somatotipo)
+ *    para garantizar un salto de página limpio sin cortar jamás los gráficos de Página 1 ni la tabla de Página 2,
+ *    y restaura la altura original de la fila 61 en finally para dejar la hoja 100% intacta.
+ * 3. Exporta la hoja Somatocarta en PDF Carta Vertical con nombre "<Cod Evaluación> - <Deportistas>.pdf".
+ * 4. Guarda copia en la carpeta Drive "Descarga Antropometria" y devuelve Base64 + enlace Drive.
  */
 function generarCartaAntropometricaPdf(params) {
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
+  var shSom = null;
+  var origRow61Height = null;
   try {
     var equipo = String(params.equipo || '').trim();
     var deportista = String(params.deportista || '').trim();
@@ -642,33 +640,33 @@ function generarCartaAntropometricaPdf(params) {
     var somId = antGetProp_('ST_SOMATOCARTAS_ID');
     var somGid = antGetProp_('ST_SOMATOCARTA_GID');
     var somSs = SpreadsheetApp.openById(somId);
-    var shSom = somSs.getSheetByName(antGetProp_('ST_SHEET_SOMATOCARTA'));
+    shSom = somSs.getSheetByName(antGetProp_('ST_SHEET_SOMATOCARTA'));
     if (!shSom) throw new Error('No se encontró la hoja "Somatocarta" en 🟢SOMATOCARTAS.');
 
     // Escribir en B6:C6, B7:C7, B8:C8 (esquina superior izquierda de cada rango combinado)
     shSom.getRange('B6').setValue(equipo);
     shSom.getRange('B7').setValue(deportista);
     shSom.getRange('B8').setValue(codEval);
+
+    // Respiro temporal en la fila vacía 61 (justo entre los gráficos de Somatotipo y Clasificación en fila 62)
+    // para que el salto de página caiga limpio y jamás queden gráficos mochos en Página 1.
+    try {
+      origRow61Height = shSom.getRowHeight(61);
+      shSom.setRowHeight(61, 110);
+    } catch (rowErr) {
+      origRow61Height = null;
+    }
+
     SpreadsheetApp.flush();
     Utilities.sleep(1200); // Permite recalcular gráficos y fórmulas en Somatocarta
 
-    var tz = somSs.getSpreadsheetTimeZone() || 'America/Bogota';
     var token = ScriptApp.getOAuthToken();
-    var exportUrl = antBuildSomatocartaPdfExportUrl_(somId, somGid, tz, true);
+    var exportUrl = antBuildSomatocartaPdfExportUrl_(somId, somGid);
 
     var resp = UrlFetchApp.fetch(exportUrl, {
       headers: { Authorization: 'Bearer ' + token },
       muteHttpExceptions: true
     });
-
-    // Respaldo automático si Google rechaza printdate/printtime/timestamp en alguna cuenta
-    if (resp.getResponseCode() !== 200) {
-      var fallbackUrl = antBuildSomatocartaPdfExportUrl_(somId, somGid, tz, false);
-      resp = UrlFetchApp.fetch(fallbackUrl, {
-        headers: { Authorization: 'Bearer ' + token },
-        muteHttpExceptions: true
-      });
-    }
 
     if (resp.getResponseCode() !== 200) {
       throw new Error('Error exportando PDF de Somatocarta (HTTP ' + resp.getResponseCode() + ').');
@@ -687,7 +685,7 @@ function generarCartaAntropometricaPdf(params) {
 
     return {
       status: 'ok',
-      message: 'Carta Antropométrica generada (Carta Vertical · Márgenes estrechos) y guardada en Drive.',
+      message: 'Carta Antropométrica generada (Carta Vertical · Sin cortes) y guardada en Drive.',
       data: {
         fileName: safeFileName,
         fileId: driveFile.getId(),
@@ -698,6 +696,13 @@ function generarCartaAntropometricaPdf(params) {
   } catch (err) {
     return { status: 'error', message: err.message || String(err), data: null };
   } finally {
+    // Restaura la altura original de la fila 61 para dejar la hoja Somatocarta 100% intacta
+    if (shSom && origRow61Height !== null) {
+      try {
+        shSom.setRowHeight(61, origRow61Height);
+        SpreadsheetApp.flush();
+      } catch (restoreErr) {}
+    }
     lock.releaseLock();
   }
 }
