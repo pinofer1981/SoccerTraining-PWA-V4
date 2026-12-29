@@ -581,11 +581,11 @@ function antComputeSheetsSerialTimestamp_(timeZone) {
 }
 
 /**
- * Construye la URL de exportación PDF de la hoja Somatocarta con la configuración oficial:
- * - Hoja actual (gid) · A4 (21,0 cm x 29,7 cm) · Orientación Vertical
- * - Escala: Ajustar a saltos de página personalizados (scale=4) · Márgenes Estrechos (0.25 in)
- * - Formato: Sin líneas de cuadrícula · Sin notas · Orden: Hacia abajo, luego a la derecha (pageorder=1)
- * - Alineación: Horizontal Centro · Vertical Arriba
+ * Construye la URL de exportación PDF de la hoja Somatocarta en Tamaño Carta sin cortar imágenes:
+ * - Hoja actual (gid) · Tamaño Carta (8.5 × 11 in / 21,59 × 27,94 cm) · Orientación Vertical
+ * - Escala: scale=2 (Ajustar al ancho ~92%, respeta múltiples páginas verticales sin cortar gráficos)
+ * - Márgenes Estrechos (0.20 in arriba/abajo, 0.25 in izq/der) · Sin cuadrícula · Sin notas
+ * - Orden: Hacia abajo, luego a la derecha (pageorder=1) · Alineación: Centro / Arriba
  * - Encabezados y pies: Números de página, Título del libro, Nombre de hoja, Fecha y Hora actual
  * - Encabezados de fila/columna: Repetir filas inmovilizadas (fzr=true), NO columnas (fzc=false)
  */
@@ -593,11 +593,11 @@ function antBuildSomatocartaPdfExportUrl_(somId, somGid, timeZone, includeDateTi
   var params = [
     'format=pdf',
     'gid=' + encodeURIComponent(somGid),
-    'size=A4',
+    'size=letter',
     'portrait=true',
-    'scale=4',
-    'top_margin=0.25',
-    'bottom_margin=0.25',
+    'scale=2',
+    'top_margin=0.20',
+    'bottom_margin=0.20',
     'left_margin=0.25',
     'right_margin=0.25',
     'gridlines=false',
@@ -687,7 +687,7 @@ function generarCartaAntropometricaPdf(params) {
 
     return {
       status: 'ok',
-      message: 'Carta Antropométrica generada (A4 Vertical · Márgenes estrechos) y guardada en Drive.',
+      message: 'Carta Antropométrica generada (Carta Vertical · Márgenes estrechos) y guardada en Drive.',
       data: {
         fileName: safeFileName,
         fileId: driveFile.getId(),
