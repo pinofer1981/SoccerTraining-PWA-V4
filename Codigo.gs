@@ -19,6 +19,8 @@ function doGet(e) {
         data = verificarNuipDuplicado(e.parameter.nuip || '');
       } else if (action === 'docsFolder') {
         data = obtenerLinkCarpetaDocumentos(e.parameter.equipo || '', e.parameter.deportista || '');
+      } else if (action === 'antBootstrap') {
+        data = getAntropometriaBootstrap();
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -52,6 +54,16 @@ function doPost(e) {
       res = guardarDeportista(payload);
     } else if (action === 'editar') {
       res = editarDeportistaPorNuip(payload);
+    } else if (action === 'antGuardar') {
+      res = guardarAntropometria(payload);
+    } else if (action === 'antEditar') {
+      res = editarAntropometriaPorCodigo(payload);
+    } else if (action === 'antEliminar') {
+      res = eliminarAntropometriaPorCodigo(payload.codEvaluacion || '');
+    } else if (action === 'antGenerarCarta') {
+      res = generarCartaAntropometricaPdf(payload);
+    } else if (action === 'antEnviarCarta') {
+      res = enviarCartaAntropometrica(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }

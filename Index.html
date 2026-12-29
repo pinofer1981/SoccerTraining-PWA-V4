@@ -1141,19 +1141,359 @@
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 01 / 09</span>
-          </div>
-          <div class="sa-view-header">
-            <div>
-              <h1 id="hEvalAntro"><i class="fa-solid fa-ruler-combined" style="color:var(--sa-accent); margin-right:8px;"></i>Antropometrias</h1>
-              <p class="sa-view-subtitle">Pliegues, perímetros, diámetros y composición corporal.</p>
+            <div class="sa-badge-row">
+              <span class="sa-badge sa-badge-accent" id="antModeBadge">Modo: Nueva Evaluación</span>
+              <span class="sa-badge sa-badge-neutral" id="antConnBadge">Evaluación 01 / 09</span>
             </div>
           </div>
-          <div id="form-container-antropometrias" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-ruler-combined"></i></div>
-            <div class="sa-empty-title">Antropometrias</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalAntro"><i class="fa-solid fa-ruler-combined" style="color:var(--sa-accent); margin-right:8px;"></i>Formulario Antropometría</h1>
+              <p class="sa-view-subtitle">Pliegues, perímetros, diámetros y Carta Antropométrica conectados a <code>Antropometria</code> y <code>SOMATOCARTAS</code>.</p>
+            </div>
           </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipo -> Deportistas -> Cod Evaluación) -->
+          <article class="card card-accent-accent dep-section-card">
+            <div class="dep-grid">
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="antFiltroEquipo"><i class="fa-solid fa-filter"></i> Equipo</label>
+                <select id="antFiltroEquipo" class="sa-select is-placeholder" onchange="onAntFiltroEquipoChange()">
+                  <option value="">Todos / Seleccionar equipo…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="antFiltroDeportista"><i class="fa-solid fa-user"></i> Deportistas (Dependiente)</label>
+                <select id="antFiltroDeportista" class="sa-select is-placeholder" onchange="onAntFiltroDeportistaChange()" disabled>
+                  <option value="">Selecciona un deportista…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="antFiltroCodigo"><i class="fa-solid fa-hashtag"></i> Cod Evaluación (Dependiente)</label>
+                <select id="antFiltroCodigo" class="sa-select is-placeholder" onchange="onAntFiltroCodigoChange()" disabled>
+                  <option value="">Selecciona Cod Evaluación…</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO ANTROPOMETRÍA (5 SECCIONES) -->
+          <form id="antropometriaForm" onsubmit="event.preventDefault();" novalidate>
+
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="card card-accent-primary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">1</span>
+                  <div>
+                    <h2>Sección 1. Datos Deportivos</h2>
+                    <p class="sa-help-text">Ingresa el NUIP para cargar foto y datos automáticos desde la tabla (campos no editables gestionados por fórmulas).</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="g-col-4">
+                  <div class="ant-photo-wrap">
+                    <div class="ant-photo-circle">
+                      <img id="antFotoPreview" alt="Foto del deportista">
+                    </div>
+                    <div>
+                      <div class="sa-label">Foto del Deportista</div>
+                      <p class="sa-help-text">Se consulta automáticamente por NUIP en <code>Deportistas</code>.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antCodigo">Cod Evaluación</label>
+                  <input type="text" id="antCodigo" name="Cod Evaluación" class="sa-input" value="ANT0001" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antNuip">NUIP (máx. 10 dígitos) <span class="sa-required">*</span></label>
+                  <input type="text" inputmode="numeric" id="antNuip" name="NUIP" class="sa-input sensitive-data" maxlength="10" placeholder="Ingresa NUIP y presiona Tab…" required>
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antDeportista">Deportistas</label>
+                  <input type="text" id="antDeportista" name="Deportistas" class="sa-input" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antEquipo">Equipo</label>
+                  <input type="text" id="antEquipo" name="Equipo" class="sa-input" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antPosicion">Posición</label>
+                  <input type="text" id="antPosicion" name="Posición" class="sa-input" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antFechaNacimiento">Fecha de Nacimiento</label>
+                  <input type="date" id="antFechaNacimiento" name="Fecha de Nacimiento" class="sa-input sensitive-data" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antEdad">Edad</label>
+                  <input type="text" id="antEdad" name="Edad" class="sa-input" placeholder="Automático (decimal)" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antSexo">Sexo</label>
+                  <input type="text" id="antSexo" name="Sexo" class="sa-input" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: DATOS EVALUACIÓN -->
+            <article class="card card-accent-secondary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">2</span>
+                  <div>
+                    <h2>Sección 2. Datos Evaluación</h2>
+                    <p class="sa-help-text">Parámetros generales de la sesión antropométrica.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antFechaValoracion">Fecha de Valoración <span class="sa-required">*</span></label>
+                  <input type="date" id="antFechaValoracion" name="Fecha de Valoración" class="sa-input" required>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="antEvaluador">Evaluador <span class="sa-required">*</span></label>
+                  <select id="antEvaluador" name="Evaluador" class="sa-select is-placeholder" required></select>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="antDiasActividad">Dias de Actividad <span class="sa-required">*</span></label>
+                  <select id="antDiasActividad" name="Dias de Actividad" class="sa-select is-placeholder" required></select>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="antPeriodo">Periodo Entrenamiento <span class="sa-required">*</span></label>
+                  <select id="antPeriodo" name="Periodo Entrenamiento" class="sa-select is-placeholder" required></select>
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antTallaCm">Talla(Cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="80" max="240" id="antTallaCm" name="Talla(Cm)" class="sa-input" placeholder="Ej. 172" required>
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antTallaMt">Talla (mt)</label>
+                  <input type="text" id="antTallaMt" name="Talla (mt)" class="sa-input" placeholder="Calculado por tabla" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antPesoKg">Peso (Kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="15" max="160" id="antPesoKg" name="Peso (Kg)" class="sa-input" placeholder="Ej. 58" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 3: PLIEGUES (mm) -->
+            <article class="card card-accent-accent dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">3</span>
+                  <div>
+                    <h2>Sección 3. Pliegues (mm)</h2>
+                    <p class="sa-help-text">Valores numéricos enteros obligatorios en milímetros.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antSubescapular">Subescapular (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antSubescapular" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antTricipital">Tricipital (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antTricipital" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antBicepsPliegue">Biceps (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antBicepsPliegue" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antSupraespinal">Supraespinal (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antSupraespinal" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antSuprailiaco">Suprailiaco (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antSuprailiaco" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antAbdominal">Abdominal (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antAbdominal" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antMusloPliegue">Muslo Medio(mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antMusloPliegue" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antPantorrillaPliegue">Pantorrilla (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antPantorrillaPliegue" class="sa-input" placeholder="0" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 4: PERÍMETROS (Cm) -->
+            <article class="card card-accent-success dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">4</span>
+                  <div>
+                    <h2>Sección 4. Perimetros (Cm)</h2>
+                    <p class="sa-help-text">Valores numéricos con 1 decimal obligatorios en centímetros.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antBicepsContraido">Biceps contraído (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="120" id="antBicepsContraido" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antBicepsRelajado">Biceps relajado (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="120" id="antBicepsRelajado" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antAntebrazo">Antebrazo (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="100" id="antAntebrazo" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antMuneca">Muñeca (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="50" id="antMuneca" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antPectoral">Pectoral (Cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="180" id="antPectoral" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antCintura">Cintura (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="180" id="antCintura" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antCadera">Cadera (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="180" id="antCadera" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antMusloPerim">Muslo medio (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="120" id="antMusloPerim" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antPantorrillaPerim">Pantorrilla (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="80" id="antPantorrillaPerim" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antTobillo">Tobillo (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="60" id="antTobillo" class="sa-input" placeholder="0.0" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 5: DIÁMETROS (Cm) -->
+            <article class="card card-accent-warning dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">5</span>
+                  <div>
+                    <h2>Sección 5. Diametros (Cm)</h2>
+                    <p class="sa-help-text">Valores numéricos con 1 decimal obligatorios en centímetros.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antBiepHumero">Biep, Humero (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="30" id="antBiepHumero" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antBiestiloideo">Biestiloideo (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="30" id="antBiestiloideo" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antBiepFemur">Biep, femur (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="30" id="antBiepFemur" class="sa-input" placeholder="0.0" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="dep-form-actions" role="toolbar" aria-label="Acciones del formulario Antropometría">
+              <button type="button" id="btnAntNuevo" class="btn btn-soft" onclick="antNuevo()">
+                <i class="fa-solid fa-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnAntGuardar" class="btn btn-primary" onclick="antGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnAntEditar" class="btn btn-outline" onclick="antEditar()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnAntGuardarEdicion" class="btn btn-accent" onclick="antGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnAntEliminar" class="btn btn-danger" onclick="antPedirConfirmacionEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnAntLimpiar" class="btn btn-outline" onclick="antLimpiar(true, true)">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnAntCarta" class="btn btn-accent" onclick="openCartaAntropometricaModal()" disabled style="margin-left:auto;">
+                <i class="fa-solid fa-file-pdf"></i> Carta Antropométrica
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE EVALUACIONES ANTROPOMÉTRICAS (Debajo del formulario) -->
+          <article class="card card-accent-secondary mt-24">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-table"></i></div>
+                <div>
+                  <h2>Evaluaciones Antropométricas</h2>
+                  <p class="sa-help-text">Haz clic en una fila para cargarla en el formulario. Solo muestra registros cuando hay un filtro activo.</p>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral" id="antTablaCount">0 resultados</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de evaluaciones antropométricas">
+                <thead>
+                  <tr>
+                    <th>Foto</th>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>Talla(Cm)</th>
+                    <th>Peso (Kg)</th>
+                    <th>Clasificación Somatotipo</th>
+                  </tr>
+                </thead>
+                <tbody id="antTablaTbody">
+                  <tr>
+                    <td colspan="8" style="text-align:center; padding:26px; color:var(--sa-muted);">
+                      <i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>
+                      Usa los filtros superiores (<strong>Equipo</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para listar evaluaciones antropométricas.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-peso-talla" class="view-pane" aria-labelledby="hEvalPesoTalla">
@@ -1570,6 +1910,132 @@
     </div>
   </dialog>
 
+  <!-- Modal de Confirmación de Eliminación (Antropometría) -->
+  <dialog id="antConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="antDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="antDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>Antropometria</strong>:</p>
+      <p id="antDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('antConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="antConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Subformulario Modal: Carta Antropométrica (Somatocarta PDF + WhatsApp / Correo) -->
+  <dialog id="antCartaModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="antCartaTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="antCartaTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-file-pdf" style="color:var(--sa-accent); margin-right:6px;"></i>Carta Antropométrica
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Exporta desde <code>🟢SOMATOCARTAS</code>, guarda en Drive y envía al alumno/acudiente.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeCartaModal()" aria-label="Cerrar Carta">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <!-- Datos prellenados enviados a B6:C6, B7:C7, B8:C8 -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="cartaEquipo">Equipo (B6:C6)</label>
+          <input type="text" id="cartaEquipo" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="cartaDeportista">Deportistas (B7:C7)</label>
+          <input type="text" id="cartaDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="cartaCodEval">Cod Evaluación (B8:C8)</label>
+          <input type="text" id="cartaCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <!-- Paso 1: Generar y descargar PDF -->
+      <div class="carta-channel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div id="cartaPdfStatus" style="flex:1; min-width:220px;">
+          <span class="sa-help-text">Pulsa <strong>Generar y Descargar PDF</strong> para enviar a Somatocarta, guardar en Drive y descargar en tu dispositivo.</span>
+        </div>
+        <button type="button" id="btnCartaGenerarPdf" class="btn btn-primary btn-sm" onclick="generarYDescargarCartaPdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Descargar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales de envío (Alumno y Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno</span>
+          </label>
+          <input type="tel" id="cartaWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="cartaEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente</span>
+          </label>
+          <input type="tel" id="cartaWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="cartaEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <!-- Configuración opcional WhatsApp Business API (PropertiesService) -->
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="cartaWabaBadge">WhatsApp del Usuario (wa.me)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="cartaWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="cartaWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="cartaWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="cartaWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdeCarta()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeCartaModal()">Cancelar</button>
+      <button type="button" id="btnCartaEnviar" class="btn btn-accent btn-sm" onclick="enviarCartaSeleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -1846,5 +2312,6 @@
 
   <?!= include('DeportistasScript'); ?>
   <?!= include('EvaluacionesScript'); ?>
+  <?!= include('AntropometriaScript'); ?>
 </body>
 </html>

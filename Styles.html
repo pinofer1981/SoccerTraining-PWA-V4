@@ -932,24 +932,25 @@ body.dark-mode .sa-nav-btn.active {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sa-accent) 18%, transparent);
 }
 
-/* Guía de llenado (placeholders) muy atenuada para no confundirse con datos ya diligenciados */
+/* Guía de llenado (placeholders) sutil y muy atenuada para no confundirse con datos ya diligenciados */
 .sa-input::placeholder,
 .sa-textarea::placeholder {
   color: var(--sa-muted);
-  opacity: 0.34;
+  opacity: 0.28;
   font-weight: 300;
   font-style: italic;
+  font-size: 0.9em;
 }
 
 html.dark-mode .sa-input::placeholder,
 body.dark-mode .sa-input::placeholder,
 html.dark-mode .sa-textarea::placeholder,
 body.dark-mode .sa-textarea::placeholder {
-  opacity: 0.30;
+  opacity: 0.24;
 }
 
 .sa-select.is-placeholder {
-  color: color-mix(in srgb, var(--sa-muted) 46%, transparent);
+  color: color-mix(in srgb, var(--sa-muted) 36%, transparent);
   font-weight: 300;
   font-style: italic;
 }
@@ -958,12 +959,13 @@ body.dark-mode .sa-textarea::placeholder {
   color: var(--sa-text);
   background: var(--sa-surface);
   font-style: normal;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .sa-help-text {
   font-size: 0.76rem;
   color: var(--sa-muted);
+  opacity: 0.74;
   line-height: 1.45;
 }
 
@@ -2103,5 +2105,74 @@ body.dark-mode .sa-subnav-btn.active {
 
 .eval-back-btn:hover i {
   transform: translateX(-3px);
+}
+
+/* --- Estilos Específicos Formulario Antropometría y Modal Carta --- */
+.ant-photo-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-border);
+  background: var(--sa-bg);
+}
+
+.ant-photo-circle {
+  width: 74px;
+  height: 74px;
+  min-width: 74px;
+  border-radius: 50%;
+  border: 3px solid var(--sa-accent);
+  overflow: hidden;
+  background: var(--sa-soft);
+  box-shadow: var(--sa-shadow);
+}
+
+.ant-photo-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.btn-danger {
+  background: var(--sa-danger-bg);
+  color: var(--sa-danger);
+  border-color: color-mix(in srgb, var(--sa-danger) 35%, transparent);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--sa-danger);
+  color: #FFFFFF;
+}
+
+dialog.ant-carta-modal {
+  width: min(94vw, 620px);
+}
+
+.carta-channel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-border);
+  background: var(--sa-bg);
+}
+
+.carta-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--sa-text);
+  cursor: pointer;
+}
+
+.carta-check-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--sa-accent);
 }
 </style>

@@ -974,24 +974,25 @@ body.dark-mode .sa-nav-btn.active {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sa-accent) 18%, transparent);
 }
 
-/* Guía de llenado (placeholders) muy atenuada para no confundirse con datos ya diligenciados */
+/* Guía de llenado (placeholders) sutil y muy atenuada para no confundirse con datos ya diligenciados */
 .sa-input::placeholder,
 .sa-textarea::placeholder {
   color: var(--sa-muted);
-  opacity: 0.34;
+  opacity: 0.28;
   font-weight: 300;
   font-style: italic;
+  font-size: 0.9em;
 }
 
 html.dark-mode .sa-input::placeholder,
 body.dark-mode .sa-input::placeholder,
 html.dark-mode .sa-textarea::placeholder,
 body.dark-mode .sa-textarea::placeholder {
-  opacity: 0.30;
+  opacity: 0.24;
 }
 
 .sa-select.is-placeholder {
-  color: color-mix(in srgb, var(--sa-muted) 46%, transparent);
+  color: color-mix(in srgb, var(--sa-muted) 36%, transparent);
   font-weight: 300;
   font-style: italic;
 }
@@ -1000,12 +1001,13 @@ body.dark-mode .sa-textarea::placeholder {
   color: var(--sa-text);
   background: var(--sa-surface);
   font-style: normal;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .sa-help-text {
   font-size: 0.76rem;
   color: var(--sa-muted);
+  opacity: 0.74;
   line-height: 1.45;
 }
 
@@ -2146,6 +2148,75 @@ body.dark-mode .sa-subnav-btn.active {
 .eval-back-btn:hover i {
   transform: translateX(-3px);
 }
+
+/* --- Estilos Específicos Formulario Antropometría y Modal Carta --- */
+.ant-photo-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-border);
+  background: var(--sa-bg);
+}
+
+.ant-photo-circle {
+  width: 74px;
+  height: 74px;
+  min-width: 74px;
+  border-radius: 50%;
+  border: 3px solid var(--sa-accent);
+  overflow: hidden;
+  background: var(--sa-soft);
+  box-shadow: var(--sa-shadow);
+}
+
+.ant-photo-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.btn-danger {
+  background: var(--sa-danger-bg);
+  color: var(--sa-danger);
+  border-color: color-mix(in srgb, var(--sa-danger) 35%, transparent);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--sa-danger);
+  color: #FFFFFF;
+}
+
+dialog.ant-carta-modal {
+  width: min(94vw, 620px);
+}
+
+.carta-channel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-border);
+  background: var(--sa-bg);
+}
+
+.carta-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--sa-text);
+  cursor: pointer;
+}
+
+.carta-check-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--sa-accent);
+}
 </style>
 
 </head>
@@ -3248,19 +3319,359 @@ body.dark-mode .sa-subnav-btn.active {
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 01 / 09</span>
-          </div>
-          <div class="sa-view-header">
-            <div>
-              <h1 id="hEvalAntro"><i class="fa-solid fa-ruler-combined" style="color:var(--sa-accent); margin-right:8px;"></i>Antropometrias</h1>
-              <p class="sa-view-subtitle">Pliegues, perímetros, diámetros y composición corporal.</p>
+            <div class="sa-badge-row">
+              <span class="sa-badge sa-badge-accent" id="antModeBadge">Modo: Nueva Evaluación</span>
+              <span class="sa-badge sa-badge-neutral" id="antConnBadge">Evaluación 01 / 09</span>
             </div>
           </div>
-          <div id="form-container-antropometrias" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-ruler-combined"></i></div>
-            <div class="sa-empty-title">Antropometrias</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalAntro"><i class="fa-solid fa-ruler-combined" style="color:var(--sa-accent); margin-right:8px;"></i>Formulario Antropometría</h1>
+              <p class="sa-view-subtitle">Pliegues, perímetros, diámetros y Carta Antropométrica conectados a <code>Antropometria</code> y <code>SOMATOCARTAS</code>.</p>
+            </div>
           </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipo -> Deportistas -> Cod Evaluación) -->
+          <article class="card card-accent-accent dep-section-card">
+            <div class="dep-grid">
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="antFiltroEquipo"><i class="fa-solid fa-filter"></i> Equipo</label>
+                <select id="antFiltroEquipo" class="sa-select is-placeholder" onchange="onAntFiltroEquipoChange()">
+                  <option value="">Todos / Seleccionar equipo…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="antFiltroDeportista"><i class="fa-solid fa-user"></i> Deportistas (Dependiente)</label>
+                <select id="antFiltroDeportista" class="sa-select is-placeholder" onchange="onAntFiltroDeportistaChange()" disabled>
+                  <option value="">Selecciona un deportista…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="antFiltroCodigo"><i class="fa-solid fa-hashtag"></i> Cod Evaluación (Dependiente)</label>
+                <select id="antFiltroCodigo" class="sa-select is-placeholder" onchange="onAntFiltroCodigoChange()" disabled>
+                  <option value="">Selecciona Cod Evaluación…</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO ANTROPOMETRÍA (5 SECCIONES) -->
+          <form id="antropometriaForm" onsubmit="event.preventDefault();" novalidate>
+
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="card card-accent-primary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">1</span>
+                  <div>
+                    <h2>Sección 1. Datos Deportivos</h2>
+                    <p class="sa-help-text">Ingresa el NUIP para cargar foto y datos automáticos desde la tabla (campos no editables gestionados por fórmulas).</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="g-col-4">
+                  <div class="ant-photo-wrap">
+                    <div class="ant-photo-circle">
+                      <img id="antFotoPreview" alt="Foto del deportista">
+                    </div>
+                    <div>
+                      <div class="sa-label">Foto del Deportista</div>
+                      <p class="sa-help-text">Se consulta automáticamente por NUIP en <code>Deportistas</code>.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antCodigo">Cod Evaluación</label>
+                  <input type="text" id="antCodigo" name="Cod Evaluación" class="sa-input" value="ANT0001" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antNuip">NUIP (máx. 10 dígitos) <span class="sa-required">*</span></label>
+                  <input type="text" inputmode="numeric" id="antNuip" name="NUIP" class="sa-input sensitive-data" maxlength="10" placeholder="Ingresa NUIP y presiona Tab…" required>
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antDeportista">Deportistas</label>
+                  <input type="text" id="antDeportista" name="Deportistas" class="sa-input" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antEquipo">Equipo</label>
+                  <input type="text" id="antEquipo" name="Equipo" class="sa-input" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antPosicion">Posición</label>
+                  <input type="text" id="antPosicion" name="Posición" class="sa-input" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antFechaNacimiento">Fecha de Nacimiento</label>
+                  <input type="date" id="antFechaNacimiento" name="Fecha de Nacimiento" class="sa-input sensitive-data" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antEdad">Edad</label>
+                  <input type="text" id="antEdad" name="Edad" class="sa-input" placeholder="Automático (decimal)" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antSexo">Sexo</label>
+                  <input type="text" id="antSexo" name="Sexo" class="sa-input" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: DATOS EVALUACIÓN -->
+            <article class="card card-accent-secondary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">2</span>
+                  <div>
+                    <h2>Sección 2. Datos Evaluación</h2>
+                    <p class="sa-help-text">Parámetros generales de la sesión antropométrica.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antFechaValoracion">Fecha de Valoración <span class="sa-required">*</span></label>
+                  <input type="date" id="antFechaValoracion" name="Fecha de Valoración" class="sa-input" required>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="antEvaluador">Evaluador <span class="sa-required">*</span></label>
+                  <select id="antEvaluador" name="Evaluador" class="sa-select is-placeholder" required></select>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="antDiasActividad">Dias de Actividad <span class="sa-required">*</span></label>
+                  <select id="antDiasActividad" name="Dias de Actividad" class="sa-select is-placeholder" required></select>
+                </div>
+
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="antPeriodo">Periodo Entrenamiento <span class="sa-required">*</span></label>
+                  <select id="antPeriodo" name="Periodo Entrenamiento" class="sa-select is-placeholder" required></select>
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antTallaCm">Talla(Cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="80" max="240" id="antTallaCm" name="Talla(Cm)" class="sa-input" placeholder="Ej. 172" required>
+                </div>
+
+                <div class="sa-field g-col-4 g-mb-1">
+                  <label class="sa-label" for="antTallaMt">Talla (mt)</label>
+                  <input type="text" id="antTallaMt" name="Talla (mt)" class="sa-input" placeholder="Calculado por tabla" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antPesoKg">Peso (Kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="15" max="160" id="antPesoKg" name="Peso (Kg)" class="sa-input" placeholder="Ej. 58" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 3: PLIEGUES (mm) -->
+            <article class="card card-accent-accent dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">3</span>
+                  <div>
+                    <h2>Sección 3. Pliegues (mm)</h2>
+                    <p class="sa-help-text">Valores numéricos enteros obligatorios en milímetros.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antSubescapular">Subescapular (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antSubescapular" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antTricipital">Tricipital (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antTricipital" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antBicepsPliegue">Biceps (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antBicepsPliegue" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antSupraespinal">Supraespinal (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antSupraespinal" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antSuprailiaco">Suprailiaco (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antSuprailiaco" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antAbdominal">Abdominal (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antAbdominal" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antMusloPliegue">Muslo Medio(mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antMusloPliegue" class="sa-input" placeholder="0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antPantorrillaPliegue">Pantorrilla (mm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="0" max="80" id="antPantorrillaPliegue" class="sa-input" placeholder="0" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 4: PERÍMETROS (Cm) -->
+            <article class="card card-accent-success dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">4</span>
+                  <div>
+                    <h2>Sección 4. Perimetros (Cm)</h2>
+                    <p class="sa-help-text">Valores numéricos con 1 decimal obligatorios en centímetros.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antBicepsContraido">Biceps contraído (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="120" id="antBicepsContraido" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antBicepsRelajado">Biceps relajado (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="120" id="antBicepsRelajado" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antAntebrazo">Antebrazo (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="100" id="antAntebrazo" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antMuneca">Muñeca (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="50" id="antMuneca" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antPectoral">Pectoral (Cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="180" id="antPectoral" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antCintura">Cintura (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="180" id="antCintura" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antCadera">Cadera (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="180" id="antCadera" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antMusloPerim">Muslo medio (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="120" id="antMusloPerim" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antPantorrillaPerim">Pantorrilla (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="80" id="antPantorrillaPerim" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-3 g-mb-1">
+                  <label class="sa-label" for="antTobillo">Tobillo (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="60" id="antTobillo" class="sa-input" placeholder="0.0" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 5: DIÁMETROS (Cm) -->
+            <article class="card card-accent-warning dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">5</span>
+                  <div>
+                    <h2>Sección 5. Diametros (Cm)</h2>
+                    <p class="sa-help-text">Valores numéricos con 1 decimal obligatorios en centímetros.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antBiepHumero">Biep, Humero (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="30" id="antBiepHumero" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antBiestiloideo">Biestiloideo (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="30" id="antBiestiloideo" class="sa-input" placeholder="0.0" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="antBiepFemur">Biep, femur (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.1" min="0" max="30" id="antBiepFemur" class="sa-input" placeholder="0.0" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="dep-form-actions" role="toolbar" aria-label="Acciones del formulario Antropometría">
+              <button type="button" id="btnAntNuevo" class="btn btn-soft" onclick="antNuevo()">
+                <i class="fa-solid fa-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnAntGuardar" class="btn btn-primary" onclick="antGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnAntEditar" class="btn btn-outline" onclick="antEditar()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnAntGuardarEdicion" class="btn btn-accent" onclick="antGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnAntEliminar" class="btn btn-danger" onclick="antPedirConfirmacionEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnAntLimpiar" class="btn btn-outline" onclick="antLimpiar(true, true)">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnAntCarta" class="btn btn-accent" onclick="openCartaAntropometricaModal()" disabled style="margin-left:auto;">
+                <i class="fa-solid fa-file-pdf"></i> Carta Antropométrica
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE EVALUACIONES ANTROPOMÉTRICAS (Debajo del formulario) -->
+          <article class="card card-accent-secondary mt-24">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-table"></i></div>
+                <div>
+                  <h2>Evaluaciones Antropométricas</h2>
+                  <p class="sa-help-text">Haz clic en una fila para cargarla en el formulario. Solo muestra registros cuando hay un filtro activo.</p>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral" id="antTablaCount">0 resultados</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de evaluaciones antropométricas">
+                <thead>
+                  <tr>
+                    <th>Foto</th>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>Talla(Cm)</th>
+                    <th>Peso (Kg)</th>
+                    <th>Clasificación Somatotipo</th>
+                  </tr>
+                </thead>
+                <tbody id="antTablaTbody">
+                  <tr>
+                    <td colspan="8" style="text-align:center; padding:26px; color:var(--sa-muted);">
+                      <i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>
+                      Usa los filtros superiores (<strong>Equipo</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para listar evaluaciones antropométricas.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-peso-talla" class="view-pane" aria-labelledby="hEvalPesoTalla">
@@ -3674,6 +4085,132 @@ body.dark-mode .sa-subnav-btn.active {
       <h1 id="depStatusTitle" style="font-size: 1.12rem;">Procesando Datos</h1>
       <p id="depStatusSub" class="sa-help-text"></p>
       <button type="button" id="depStatusCloseBtn" class="btn btn-primary btn-sm mt-12" onclick="closeDepStatusModal()">Aceptar</button>
+    </div>
+  </dialog>
+
+  <!-- Modal de Confirmación de Eliminación (Antropometría) -->
+  <dialog id="antConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="antDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="antDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>Antropometria</strong>:</p>
+      <p id="antDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('antConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="antConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Subformulario Modal: Carta Antropométrica (Somatocarta PDF + WhatsApp / Correo) -->
+  <dialog id="antCartaModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="antCartaTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="antCartaTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-file-pdf" style="color:var(--sa-accent); margin-right:6px;"></i>Carta Antropométrica
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Exporta desde <code>🟢SOMATOCARTAS</code>, guarda en Drive y envía al alumno/acudiente.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeCartaModal()" aria-label="Cerrar Carta">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <!-- Datos prellenados enviados a B6:C6, B7:C7, B8:C8 -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="cartaEquipo">Equipo (B6:C6)</label>
+          <input type="text" id="cartaEquipo" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="cartaDeportista">Deportistas (B7:C7)</label>
+          <input type="text" id="cartaDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="cartaCodEval">Cod Evaluación (B8:C8)</label>
+          <input type="text" id="cartaCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <!-- Paso 1: Generar y descargar PDF -->
+      <div class="carta-channel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div id="cartaPdfStatus" style="flex:1; min-width:220px;">
+          <span class="sa-help-text">Pulsa <strong>Generar y Descargar PDF</strong> para enviar a Somatocarta, guardar en Drive y descargar en tu dispositivo.</span>
+        </div>
+        <button type="button" id="btnCartaGenerarPdf" class="btn btn-primary btn-sm" onclick="generarYDescargarCartaPdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Descargar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales de envío (Alumno y Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno</span>
+          </label>
+          <input type="tel" id="cartaWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="cartaEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente</span>
+          </label>
+          <input type="tel" id="cartaWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="cartaEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <!-- Configuración opcional WhatsApp Business API (PropertiesService) -->
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="cartaWabaBadge">WhatsApp del Usuario (wa.me)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="cartaWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="cartaWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="cartaWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="cartaWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdeCarta()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeCartaModal()">Cancelar</button>
+      <button type="button" id="btnCartaEnviar" class="btn btn-accent btn-sm" onclick="enviarCartaSeleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
     </div>
   </dialog>
 
@@ -5275,6 +5812,912 @@ body.dark-mode .sa-subnav-btn.active {
   document.addEventListener('st:view-shown', function (e) {
     if (e && e.detail && e.detail.viewId) {
       syncEvaluacionesNavState(e.detail.viewId);
+    }
+  });
+})();
+</script>
+
+  <script>
+/* ============================================================================
+   FASE 2: FORMULARIO ANTROPOMETRÍA — LÓGICA CLIENTE (AntropometriaScript.html)
+   Mapeo dinámico · Filtros en cascada · Modal Carta PDF + WhatsApp/Email
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  const ANT_AVATAR_SVG =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' +
+        '<rect width="128" height="128" rx="64" fill="#EFF6FF"/>' +
+        '<circle cx="64" cy="48" r="22" fill="#153E7E"/>' +
+        '<path d="M24 114c4-22 20-34 40-34s36 12 40 34" fill="#0B2249"/>' +
+      '</svg>'
+    );
+
+  const ANT_STATE = {
+    initialized: false,
+    mode: 'new', // 'new' | 'view' | 'edit'
+    selectedCodigo: '',
+    nextCodigo: 'ANT0001',
+    wabaConfigured: false,
+    deportistasByNuip: {},
+    evaluaciones: [],
+    catalogs: {
+      equipos: ['U17 A', 'U17 B', 'U15 A', 'U15 B', '2012 Evolución', '2013 Evolución', '2014 Desarrollo'],
+      evaluadores: ['Luis Fernando Pastrana', 'Manuel Simón Mora', 'Oswaldo Vergara', 'Santiago Velasquez', 'Aldair Vargas'],
+      diasActividad: ['Poco o ningún ejercicio', 'Ejercicio 1-3 días/semana', 'Ejercicio 3-5 días/semana', 'Ejercicio 6-7 días/semana', 'Entrenamiento alto rendimiento'],
+      periodos: ['Competitivo', 'Preparatorio', 'Transitorio', 'Control']
+    },
+    cartaPdf: null // { fileName, fileId, driveUrl, pdfBase64 }
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function isGAS() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function getGasUrl() {
+    return (localStorage.getItem('st_gas_webapp_url') || '').trim();
+  }
+
+  function normNuip(v) {
+    var d = String(v || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.length < 10 ? d.padStart(10, '0') : d.slice(0, 10);
+  }
+
+  function showCenterModal(type, title, sub, allowClose) {
+    var dlg = $('depStatusModal');
+    if (!dlg) { showToast(title, type); return; }
+    var iconWrap = $('depStatusIcon');
+    $('depStatusTitle').textContent = title;
+    $('depStatusSub').textContent = sub || '';
+    $('depStatusCloseBtn').style.display = allowClose === false ? 'none' : 'inline-flex';
+    iconWrap.className = 'dep-status-icon is-' + type;
+    if (type === 'loading') {
+      iconWrap.innerHTML = '<div class="dep-spinner-ring" aria-hidden="true"></div>';
+      dlg.setAttribute('closedby', 'none');
+    } else if (type === 'success') {
+      iconWrap.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      dlg.setAttribute('closedby', 'any');
+    } else if (type === 'warning') {
+      iconWrap.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+      dlg.setAttribute('closedby', 'any');
+    } else {
+      iconWrap.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+      dlg.setAttribute('closedby', 'any');
+    }
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function setImgWithFallback(imgEl, url, fileId) {
+    if (!imgEl) return;
+    imgEl.onerror = function () {
+      if (fileId && imgEl.dataset.triedThumb !== '1') {
+        imgEl.dataset.triedThumb = '1';
+        imgEl.src = 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w400';
+      } else {
+        imgEl.onerror = null;
+        imgEl.src = ANT_AVATAR_SVG;
+      }
+    };
+    imgEl.dataset.triedThumb = '0';
+    imgEl.src = url || ANT_AVATAR_SVG;
+  }
+
+  function fillAntSelect(id, items, placeholder) {
+    var sel = $(id);
+    if (!sel) return;
+    var cur = sel.value;
+    sel.innerHTML = '';
+    var o0 = document.createElement('option');
+    o0.value = '';
+    o0.textContent = placeholder || 'Seleccionar…';
+    sel.appendChild(o0);
+    (items || []).forEach(function (it) {
+      var o = document.createElement('option');
+      o.value = it;
+      o.textContent = it;
+      sel.appendChild(o);
+    });
+    if (cur) sel.value = cur;
+    sel.classList.toggle('is-placeholder', !sel.value);
+  }
+
+  function setAntSelectTolerant(id, rawVal) {
+    var sel = $(id);
+    if (!sel) return;
+    var t = String(rawVal || '').trim().toLowerCase();
+    if (!t) { sel.value = ''; sel.classList.add('is-placeholder'); return; }
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value.trim().toLowerCase() === t) {
+        sel.selectedIndex = i;
+        sel.classList.remove('is-placeholder');
+        return;
+      }
+    }
+    sel.value = rawVal;
+    sel.classList.toggle('is-placeholder', !sel.value);
+  }
+
+  /* ==========================================================================
+     INICIALIZACIÓN Y CARGA DESDE HOJA Antropometria
+     ========================================================================== */
+  function initAntropometriaModule() {
+    if (ANT_STATE.initialized) return;
+    ANT_STATE.initialized = true;
+    $('antFotoPreview').src = ANT_AVATAR_SVG;
+    bindAntEvents();
+    loadAntropometriaData();
+  }
+
+  function applyAntBootstrap(resp) {
+    if (!resp || resp.status !== 'ok' || !resp.data) {
+      showToast((resp && resp.message) || 'No se pudieron cargar los datos de Antropometría.', 'warning');
+      return;
+    }
+    var d = resp.data;
+    ANT_STATE.nextCodigo = d.nextCodigo || 'ANT0001';
+    ANT_STATE.wabaConfigured = Boolean(d.wabaConfigured);
+    ANT_STATE.catalogs = d.catalogs || ANT_STATE.catalogs;
+    ANT_STATE.deportistasByNuip = d.deportistasByNuip || {};
+    ANT_STATE.evaluaciones = d.evaluaciones || [];
+
+    hydrateAntControls();
+    setAntMode('new');
+    renderAntTable();
+
+    var badge = $('antConnBadge');
+    if (badge) {
+      badge.className = 'sa-badge sa-badge-success';
+      badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + ANT_STATE.evaluaciones.length + ' evaluaciones';
+    }
+  }
+
+  function loadAntropometriaData() {
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(applyAntBootstrap)
+        .withFailureHandler(function (err) {
+          showToast('Error cargando Antropometría: ' + (err.message || err), 'danger');
+        })
+        .getAntropometriaBootstrap();
+    } else if (getGasUrl()) {
+      var u = getGasUrl();
+      fetch(u + (u.indexOf('?') === -1 ? '?' : '&') + 'action=antBootstrap')
+        .then(function (r) { return r.json(); })
+        .then(applyAntBootstrap)
+        .catch(function () {
+          hydrateAntControls();
+          setAntMode('new');
+          renderAntTable();
+        });
+    } else {
+      hydrateAntControls();
+      setAntMode('new');
+      renderAntTable();
+    }
+  }
+
+  function hydrateAntControls() {
+    fillAntSelect('antFiltroEquipo', ANT_STATE.catalogs.equipos, 'Todos / Seleccionar equipo…');
+    fillAntSelect('antEvaluador', ANT_STATE.catalogs.evaluadores, 'Seleccionar evaluador…');
+    fillAntSelect('antDiasActividad', ANT_STATE.catalogs.diasActividad, 'Seleccionar días de actividad…');
+    fillAntSelect('antPeriodo', ANT_STATE.catalogs.periodos, 'Seleccionar periodo…');
+  }
+
+  /* ==========================================================================
+     FILTROS EN CASCADA: Equipo -> Deportistas -> Cod Evaluación
+     ========================================================================== */
+  window.onAntFiltroEquipoChange = function () {
+    var selEq = $('antFiltroEquipo');
+    var selDep = $('antFiltroDeportista');
+    var selCod = $('antFiltroCodigo');
+    selEq.classList.toggle('is-placeholder', !selEq.value);
+
+    var eq = selEq.value.trim().toLowerCase();
+    selDep.innerHTML = '<option value="">Selecciona un deportista…</option>';
+    selCod.innerHTML = '<option value="">Selecciona Cod Evaluación…</option>';
+    selCod.disabled = true;
+    selCod.classList.add('is-placeholder');
+
+    if (!eq) {
+      selDep.disabled = true;
+      selDep.classList.add('is-placeholder');
+      renderAntTable();
+      return;
+    }
+
+    var seen = {};
+    var names = [];
+    ANT_STATE.evaluaciones.forEach(function (ev) {
+      if (String(ev['Equipo'] || '').trim().toLowerCase() === eq && ev['Deportistas'] && !seen[ev['Deportistas']]) {
+        seen[ev['Deportistas']] = true;
+        names.push(ev['Deportistas']);
+      }
+    });
+    names.sort(function (a, b) { return a.localeCompare(b, 'es'); });
+
+    selDep.disabled = names.length === 0;
+    names.forEach(function (n) {
+      var o = document.createElement('option');
+      o.value = n;
+      o.textContent = n;
+      selDep.appendChild(o);
+    });
+    selDep.classList.add('is-placeholder');
+    renderAntTable();
+  };
+
+  window.onAntFiltroDeportistaChange = function () {
+    var selEq = $('antFiltroEquipo');
+    var selDep = $('antFiltroDeportista');
+    var selCod = $('antFiltroCodigo');
+    selDep.classList.toggle('is-placeholder', !selDep.value);
+
+    var eq = selEq.value.trim().toLowerCase();
+    var dep = selDep.value.trim().toLowerCase();
+    selCod.innerHTML = '<option value="">Selecciona Cod Evaluación…</option>';
+
+    if (!dep) {
+      selCod.disabled = true;
+      selCod.classList.add('is-placeholder');
+      renderAntTable();
+      return;
+    }
+
+    var cods = ANT_STATE.evaluaciones.filter(function (ev) {
+      return (!eq || String(ev['Equipo'] || '').trim().toLowerCase() === eq) &&
+             String(ev['Deportistas'] || '').trim().toLowerCase() === dep;
+    });
+
+    selCod.disabled = cods.length === 0;
+    cods.forEach(function (ev) {
+      var o = document.createElement('option');
+      o.value = ev['Cod Evaluación'];
+      o.textContent = ev['Cod Evaluación'] + (ev['Fecha de Valoración Display'] ? ' · ' + ev['Fecha de Valoración Display'] : '');
+      selCod.appendChild(o);
+    });
+    selCod.classList.add('is-placeholder');
+    renderAntTable();
+  };
+
+  window.onAntFiltroCodigoChange = function () {
+    var selCod = $('antFiltroCodigo');
+    selCod.classList.toggle('is-placeholder', !selCod.value);
+    var cod = selCod.value.trim();
+    renderAntTable();
+    if (cod) {
+      var ev = ANT_STATE.evaluaciones.find(function (x) { return x['Cod Evaluación'] === cod; });
+      if (ev) loadAntIntoForm(ev);
+    }
+  };
+
+  /* ==========================================================================
+     TABLA DE EVALUACIONES ANTROPOMÉTRICAS (Vacía sin filtros)
+     ========================================================================== */
+  function renderAntTable() {
+    var tbody = $('antTablaTbody');
+    var countBadge = $('antTablaCount');
+    if (!tbody) return;
+
+    var eq = ($('antFiltroEquipo').value || '').trim().toLowerCase();
+    var dep = ($('antFiltroDeportista').value || '').trim().toLowerCase();
+    var cod = ($('antFiltroCodigo').value || '').trim().toLowerCase();
+
+    if (!eq && !dep && !cod) {
+      tbody.innerHTML =
+        '<tr><td colspan="8" style="text-align:center; padding:26px; color:var(--sa-muted);">' +
+        '<i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>' +
+        'Usa los filtros superiores (<strong>Equipo</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para listar evaluaciones antropométricas.' +
+        '</td></tr>';
+      if (countBadge) countBadge.textContent = '0 resultados';
+      return;
+    }
+
+    var rows = ANT_STATE.evaluaciones.filter(function (ev) {
+      var okEq = !eq || String(ev['Equipo'] || '').trim().toLowerCase() === eq;
+      var okDep = !dep || String(ev['Deportistas'] || '').trim().toLowerCase() === dep;
+      var okCod = !cod || String(ev['Cod Evaluación'] || '').trim().toLowerCase() === cod;
+      return okEq && okDep && okCod;
+    });
+
+    if (countBadge) countBadge.textContent = rows.length + ' evaluación' + (rows.length === 1 ? '' : 'es');
+
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:22px; color:var(--sa-muted);">No se encontraron evaluaciones con ese filtro.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    rows.forEach(function (ev) {
+      var tr = document.createElement('tr');
+      if (ANT_STATE.selectedCodigo && ANT_STATE.selectedCodigo === ev['Cod Evaluación']) {
+        tr.classList.add('selected-row');
+      }
+      tr.innerHTML =
+        '<td><img class="dep-table-avatar" alt="Foto"></td>' +
+        '<td><strong></strong></td>' +
+        '<td></td>' +
+        '<td></td>' +
+        '<td><span class="sa-badge sa-badge-accent"></span></td>' +
+        '<td></td>' +
+        '<td></td>' +
+        '<td><span class="sa-badge sa-badge-neutral"></span></td>';
+
+      setImgWithFallback(tr.children[0].querySelector('img'), ev.fotoPreviewUrl, ev.fotoFileId);
+      tr.children[1].querySelector('strong').textContent = ev['Equipo'] || '—';
+      tr.children[2].textContent = ev['Deportistas'] || '—';
+      tr.children[3].textContent = ev['Fecha de Valoración Display'] || ev['Fecha de Valoración'] || '—';
+      tr.children[4].querySelector('span').textContent = ev['Posición'] || 'Sin asignar';
+      tr.children[5].textContent = ev['Talla(Cm)'] ? ev['Talla(Cm)'] + ' cm' : '—';
+      tr.children[6].textContent = ev['Peso (Kg)'] ? ev['Peso (Kg)'] + ' kg' : '—';
+      tr.children[7].querySelector('span').textContent = ev['Clasificación Somatotipo'] || 'Pendiente';
+
+      tr.addEventListener('click', function () {
+        loadAntIntoForm(ev);
+        document.querySelectorAll('#antTablaTbody tr').forEach(function (r) { r.classList.remove('selected-row'); });
+        tr.classList.add('selected-row');
+        $('antropometriaForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* ==========================================================================
+     CARGA EN FORMULARIO, BÚSQUEDA POR NUIP Y MODOS
+     ========================================================================== */
+  function fillSection1FromDep(dep) {
+    if (!dep) return;
+    $('antDeportista').value = dep.deportista || '';
+    $('antEquipo').value = dep.equipo || '';
+    $('antPosicion').value = dep.posicion || '';
+    $('antFechaNacimiento').value = dep.fechaNacimiento || '';
+    $('antEdad').value = dep.edadDecimal || '';
+    $('antSexo').value = dep.sexo || '';
+    setImgWithFallback($('antFotoPreview'), dep.fotoPreviewUrl, dep.fotoFileId);
+  }
+
+  function lookupNuipInAntropometria(nuipNorm) {
+    var dep = ANT_STATE.deportistasByNuip[nuipNorm];
+    if (dep) {
+      fillSection1FromDep(dep);
+      showToast('Deportista encontrado: ' + dep.deportista, 'success');
+      return;
+    }
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.status === 'ok' && res.data && res.data.found) {
+            ANT_STATE.deportistasByNuip[nuipNorm] = res.data;
+            fillSection1FromDep(res.data);
+          } else {
+            clearSection1Readonly();
+            showCenterModal('warning', 'No se Encuentra Registrado', 'El NUIP ' + nuipNorm + ' no existe en la tabla Deportistas.');
+          }
+        })
+        .buscarDeportistaAntropometriaPorNuip(nuipNorm);
+    } else {
+      clearSection1Readonly();
+      showCenterModal('warning', 'No se Encuentra Registrado', 'El NUIP ' + nuipNorm + ' no se encontró en los datos cargados.');
+    }
+  }
+
+  function clearSection1Readonly() {
+    ['antDeportista', 'antEquipo', 'antPosicion', 'antFechaNacimiento', 'antEdad', 'antSexo'].forEach(function (id) {
+      if ($(id)) $(id).value = '';
+    });
+    $('antFotoPreview').src = ANT_AVATAR_SVG;
+  }
+
+  function loadAntIntoForm(ev) {
+    ANT_STATE.selectedCodigo = ev['Cod Evaluación'] || '';
+    $('antCodigo').value = ev['Cod Evaluación'] || '';
+    $('antNuip').value = ev['NUIP'] || '';
+    $('antDeportista').value = ev['Deportistas'] || '';
+    $('antEquipo').value = ev['Equipo'] || '';
+    $('antPosicion').value = ev['Posición'] || '';
+    $('antFechaNacimiento').value = ev['Fecha de Nacimiento'] || '';
+    $('antEdad').value = ev['Edad'] || '';
+    $('antSexo').value = ev['Sexo'] || '';
+    setImgWithFallback($('antFotoPreview'), ev.fotoPreviewUrl, ev.fotoFileId);
+
+    $('antFechaValoracion').value = ev['Fecha de Valoración'] || '';
+    setAntSelectTolerant('antEvaluador', ev['Evaluador']);
+    setAntSelectTolerant('antDiasActividad', ev['Dias de Actividad']);
+    setAntSelectTolerant('antPeriodo', ev['Periodo Entrenamiento']);
+    $('antTallaCm').value = String(ev['Talla(Cm)'] || '').replace(',', '.');
+    $('antTallaMt').value = ev['Talla (mt)'] || '';
+    $('antPesoKg').value = String(ev['Peso (Kg)'] || '').replace(',', '.');
+
+    var mapIds = {
+      'antSubescapular': 'Subescapular (mm)', 'antTricipital': 'Tricipital (mm)',
+      'antBicepsPliegue': 'Biceps (mm)', 'antSupraespinal': 'Supraespinal (mm)',
+      'antSuprailiaco': 'Suprailiaco (mm)', 'antAbdominal': 'Abdominal (mm)',
+      'antMusloPliegue': 'Muslo Medio(mm)', 'antPantorrillaPliegue': 'Pantorrilla (mm)',
+      'antBicepsContraido': 'Biceps contraído (cm)', 'antBicepsRelajado': 'Biceps relajado (cm)',
+      'antAntebrazo': 'Antebrazo (cm)', 'antMuneca': 'Muñeca (cm)',
+      'antPectoral': 'Pectoral (Cm)', 'antCintura': 'Cintura (cm)',
+      'antCadera': 'Cadera (cm)', 'antMusloPerim': 'Muslo medio (cm)',
+      'antPantorrillaPerim': 'Pantorrilla (cm)', 'antTobillo': 'Tobillo (cm)',
+      'antBiepHumero': 'Biep, Humero (cm)', 'antBiestiloideo': 'Biestiloideo (cm)',
+      'antBiepFemur': 'Biep, femur (cm)'
+    };
+    Object.keys(mapIds).forEach(function (id) {
+      if ($(id)) $(id).value = String(ev[mapIds[id]] || '').replace(',', '.');
+    });
+
+    setAntMode('view');
+    showToast('Evaluación cargada: ' + ev['Cod Evaluación'] + ' (' + ev['Deportistas'] + ').', 'info');
+  }
+
+  function setAntInputsDisabled(disabled) {
+    var form = $('antropometriaForm');
+    if (!form) return;
+    var readonlyIds = {
+      antCodigo: 1, antDeportista: 1, antEquipo: 1, antPosicion: 1,
+      antFechaNacimiento: 1, antEdad: 1, antSexo: 1, antTallaMt: 1
+    };
+    form.querySelectorAll('input, select').forEach(function (el) {
+      if (readonlyIds[el.id]) {
+        el.readOnly = true;
+        el.tabIndex = -1;
+        return;
+      }
+      el.disabled = disabled;
+    });
+  }
+
+  function setAntMode(mode) {
+    ANT_STATE.mode = mode;
+    var badge = $('antModeBadge');
+    var bGuardar = $('btnAntGuardar');
+    var bEditar = $('btnAntEditar');
+    var bGuardarEd = $('btnAntGuardarEdicion');
+    var bEliminar = $('btnAntEliminar');
+    var bCarta = $('btnAntCarta');
+
+    if (mode === 'new') {
+      setAntInputsDisabled(false);
+      $('antCodigo').value = ANT_STATE.nextCodigo;
+      if (badge) badge.textContent = 'Modo: Nueva Evaluación';
+      if (bGuardar) bGuardar.disabled = false;
+      if (bEditar) bEditar.disabled = true;
+      if (bGuardarEd) bGuardarEd.disabled = true;
+      if (bEliminar) bEliminar.disabled = true;
+      if (bCarta) bCarta.disabled = true;
+    } else if (mode === 'view') {
+      setAntInputsDisabled(true);
+      if (badge) badge.textContent = 'Modo: Consulta (' + ANT_STATE.selectedCodigo + ')';
+      if (bGuardar) bGuardar.disabled = true;
+      if (bEditar) bEditar.disabled = false;
+      if (bGuardarEd) bGuardarEd.disabled = true;
+      if (bEliminar) bEliminar.disabled = false;
+      if (bCarta) bCarta.disabled = false;
+    } else if (mode === 'edit') {
+      setAntInputsDisabled(false);
+      if (badge) badge.textContent = 'Modo: Editando (' + ANT_STATE.selectedCodigo + ')';
+      if (bGuardar) bGuardar.disabled = true;
+      if (bEditar) bEditar.disabled = true;
+      if (bGuardarEd) bGuardarEd.disabled = false;
+      if (bEliminar) bEliminar.disabled = false;
+      if (bCarta) bCarta.disabled = false;
+    }
+  }
+
+  function bindAntEvents() {
+    document.querySelectorAll('#view-eval-antropometrias select.sa-select').forEach(function (sel) {
+      sel.addEventListener('change', function () { sel.classList.toggle('is-placeholder', !sel.value); });
+    });
+
+    var nuipEl = $('antNuip');
+    if (nuipEl) {
+      nuipEl.addEventListener('input', function () {
+        nuipEl.value = nuipEl.value.replace(/\D/g, '').slice(0, 10);
+      });
+      nuipEl.addEventListener('blur', function () {
+        if (!nuipEl.value) return;
+        var norm = normNuip(nuipEl.value);
+        nuipEl.value = norm;
+        lookupNuipInAntropometria(norm);
+      });
+    }
+  }
+
+  /* ==========================================================================
+     RECOLECCIÓN Y BOTONES CRUD (Nuevo, Guardar, Editar, Guardar Edición, Eliminar, Limpiar)
+     ========================================================================== */
+  function collectAntPayload() {
+    var form = $('antropometriaForm');
+    if (!form.reportValidity()) return null;
+
+    var nuip = normNuip($('antNuip').value);
+    $('antNuip').value = nuip;
+    if (!nuip) {
+      showCenterModal('warning', 'No se Encuentra Registrado', 'Ingresa un NUIP válido de hasta 10 dígitos.');
+      return null;
+    }
+
+    return {
+      'Cod Evaluación': $('antCodigo').value.trim(),
+      'NUIP': nuip,
+      'Fecha de Valoración': $('antFechaValoracion').value,
+      'Evaluador': $('antEvaluador').value,
+      'Dias de Actividad': $('antDiasActividad').value,
+      'Periodo Entrenamiento': $('antPeriodo').value,
+      'Talla(Cm)': $('antTallaCm').value,
+      'Peso (Kg)': $('antPesoKg').value,
+      'Subescapular (mm)': $('antSubescapular').value,
+      'Tricipital (mm)': $('antTricipital').value,
+      'Biceps (mm)': $('antBicepsPliegue').value,
+      'Supraespinal (mm)': $('antSupraespinal').value,
+      'Suprailiaco (mm)': $('antSuprailiaco').value,
+      'Abdominal (mm)': $('antAbdominal').value,
+      'Muslo Medio(mm)': $('antMusloPliegue').value,
+      'Pantorrilla (mm)': $('antPantorrillaPliegue').value,
+      'Biceps contraído (cm)': $('antBicepsContraido').value,
+      'Biceps relajado (cm)': $('antBicepsRelajado').value,
+      'Antebrazo (cm)': $('antAntebrazo').value,
+      'Muñeca (cm)': $('antMuneca').value,
+      'Pectoral (Cm)': $('antPectoral').value,
+      'Cintura (cm)': $('antCintura').value,
+      'Cadera (cm)': $('antCadera').value,
+      'Muslo medio (cm)': $('antMusloPerim').value,
+      'Pantorrilla (cm)': $('antPantorrillaPerim').value,
+      'Tobillo (cm)': $('antTobillo').value,
+      'Biep, Humero (cm)': $('antBiepHumero').value,
+      'Biestiloideo (cm)': $('antBiestiloideo').value,
+      'Biep, femur (cm)': $('antBiepFemur').value
+    };
+  }
+
+  window.antNuevo = function () {
+    antLimpiar(false, false);
+    setAntMode('new');
+    $('antNuip').focus();
+    showToast('Formulario listo para nueva evaluación (' + ANT_STATE.nextCodigo + ').', 'info');
+  };
+
+  window.antLimpiar = function (clearFilters, announce) {
+    var form = $('antropometriaForm');
+    if (form) form.reset();
+    ANT_STATE.selectedCodigo = '';
+    clearSection1Readonly();
+    $('antCodigo').value = ANT_STATE.nextCodigo;
+    $('antTallaMt').value = '';
+    document.querySelectorAll('#antropometriaForm select.sa-select').forEach(function (s) {
+      s.classList.toggle('is-placeholder', !s.value);
+    });
+
+    if (clearFilters !== false) {
+      $('antFiltroEquipo').value = '';
+      $('antFiltroEquipo').classList.add('is-placeholder');
+      $('antFiltroDeportista').innerHTML = '<option value="">Selecciona un deportista…</option>';
+      $('antFiltroDeportista').disabled = true;
+      $('antFiltroDeportista').classList.add('is-placeholder');
+      $('antFiltroCodigo').innerHTML = '<option value="">Selecciona Cod Evaluación…</option>';
+      $('antFiltroCodigo').disabled = true;
+      $('antFiltroCodigo').classList.add('is-placeholder');
+      renderAntTable();
+    }
+    setAntMode('new');
+    if (announce !== false) showToast('Formulario y filtros limpiados.', 'info');
+  };
+
+  window.antEditar = function () {
+    if (!ANT_STATE.selectedCodigo) {
+      showToast('Selecciona primero una evaluación para editar.', 'warning');
+      return;
+    }
+    setAntMode('edit');
+    showToast('Edición habilitada para ' + ANT_STATE.selectedCodigo + '.', 'info');
+  };
+
+  window.antGuardar = function () {
+    var payload = collectAntPayload();
+    if (!payload) return;
+    if (!isGAS() && !getGasUrl()) {
+      showCenterModal('warning', 'Conecta tu Google Apps Script', 'Abre tu aplicación en Google Apps Script o conecta su URL para guardar en Antropometria.');
+      return;
+    }
+
+    showCenterModal('loading', 'Procesando Datos', 'Guardando evaluación en 🟢SoccerTraining → Antropometria…', false);
+
+    var onOk = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('warning', (res && res.message) || 'No se pudo guardar', '');
+        return;
+      }
+      antLimpiar(false, false);
+      loadAntropometriaData();
+      showCenterModal('success', 'Guardado con Éxito', 'Código asignado: ' + (res.data && res.data.codigo ? res.data.codigo : ''));
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al guardar', err.message || String(err)); })
+        .guardarAntropometria(payload);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'antGuardar', payload: payload })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) { showCenterModal('danger', 'Error al guardar', err.message || String(err)); });
+    }
+  };
+
+  window.antGuardarEdicion = function () {
+    if (!ANT_STATE.selectedCodigo) return;
+    var payload = collectAntPayload();
+    if (!payload) return;
+    if (!isGAS() && !getGasUrl()) {
+      showCenterModal('warning', 'Conecta tu Google Apps Script', 'Conecta tu Web App de Apps Script para guardar cambios.');
+      return;
+    }
+
+    showCenterModal('loading', 'Procesando Datos', 'Actualizando ' + ANT_STATE.selectedCodigo + ' en Antropometria…', false);
+
+    var onOk = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('danger', 'No se pudo actualizar', (res && res.message) || 'Error desconocido.');
+        return;
+      }
+      antLimpiar(false, false);
+      loadAntropometriaData();
+      showCenterModal('success', 'Editado y guardado Exitosamente', 'Evaluación ' + ANT_STATE.selectedCodigo + ' actualizada.');
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al editar', err.message || String(err)); })
+        .editarAntropometriaPorCodigo(payload);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'antEditar', payload: payload })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) { showCenterModal('danger', 'Error al editar', err.message || String(err)); });
+    }
+  };
+
+  /* Confirmación de Eliminación centrada en pantalla */
+  window.antPedirConfirmacionEliminar = function () {
+    if (!ANT_STATE.selectedCodigo) return;
+    $('antDeleteTargetLabel').textContent = ANT_STATE.selectedCodigo + ' — ' + ($('antDeportista').value || '');
+    $('antConfirmDeleteModal').showModal();
+  };
+
+  window.antConfirmarEliminar = function () {
+    var dlg = $('antConfirmDeleteModal');
+    if (dlg && dlg.open) dlg.close();
+    var cod = ANT_STATE.selectedCodigo;
+    if (!cod) return;
+
+    showCenterModal('loading', 'Procesando Datos', 'Eliminando evaluación ' + cod + '…', false);
+
+    var onOk = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('danger', 'No se pudo eliminar', (res && res.message) || 'Error desconocido.');
+        return;
+      }
+      antLimpiar(true, false);
+      loadAntropometriaData();
+      showCenterModal('success', 'Eliminado Correctamente', 'La evaluación ' + cod + ' fue eliminada de Antropometria.');
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al eliminar', err.message || String(err)); })
+        .eliminarAntropometriaPorCodigo(cod);
+    } else if (getGasUrl()) {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'antEliminar', payload: { codEvaluacion: cod } })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) { showCenterModal('danger', 'Error al eliminar', err.message || String(err)); });
+    }
+  };
+
+  /* ==========================================================================
+     SUBFORMULARIO MODAL "CARTA ANTROPOMÉTRICA" (Somatocarta PDF + WhatsApp/Email)
+     ========================================================================== */
+  window.openCartaAntropometricaModal = function () {
+    var cod = ANT_STATE.selectedCodigo || $('antCodigo').value.trim();
+    var eq = $('antEquipo').value.trim();
+    var depName = $('antDeportista').value.trim();
+    var nuip = normNuip($('antNuip').value);
+
+    if (!cod || !eq || !depName) {
+      showToast('Selecciona una evaluación existente para generar la Carta Antropométrica.', 'warning');
+      return;
+    }
+
+    var depInfo = ANT_STATE.deportistasByNuip[nuip] || {};
+    ANT_STATE.cartaPdf = null;
+
+    $('cartaEquipo').value = eq;
+    $('cartaDeportista').value = depName;
+    $('cartaCodEval').value = cod;
+    $('cartaWaAlumno').value = depInfo.whatsappAlumno || '';
+    $('cartaEmailAlumno').value = depInfo.correoAlumno || '';
+    $('cartaWaAcudiente').value = depInfo.whatsappAcudiente || '';
+    $('cartaEmailAcudiente').value = depInfo.correoAcudiente || '';
+    $('cartaPdfStatus').innerHTML = '<span class="sa-help-text">Pulsa <strong>Generar y Descargar PDF</strong> para enviar a Somatocarta, guardar en Drive y descargar en tu dispositivo.</span>';
+    $('btnCartaEnviar').disabled = true;
+    $('cartaWabaBadge').textContent = ANT_STATE.wabaConfigured ? 'WhatsApp Business Activo' : 'WhatsApp del Usuario (wa.me)';
+
+    $('antCartaModal').showModal();
+  };
+
+  window.closeCartaModal = function () {
+    var dlg = $('antCartaModal');
+    if (dlg && dlg.open) dlg.close();
+  };
+
+  function triggerBrowserPdfDownload(base64, fileName) {
+    var byteChars = atob(base64);
+    var byteNumbers = new Array(byteChars.length);
+    for (var i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+    var blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+  }
+
+  window.generarYDescargarCartaPdf = function () {
+    var params = {
+      equipo: $('cartaEquipo').value.trim(),
+      deportista: $('cartaDeportista').value.trim(),
+      codEvaluacion: $('cartaCodEval').value.trim()
+    };
+    if (!isGAS() && !getGasUrl()) {
+      showToast('Conecta Google Apps Script para exportar el PDF desde Somatocarta.', 'warning');
+      return;
+    }
+
+    $('cartaPdfStatus').innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Enviando a Somatocarta y generando PDF…';
+    $('btnCartaGenerarPdf').disabled = true;
+
+    var onOk = function (res) {
+      $('btnCartaGenerarPdf').disabled = false;
+      if (!res || res.status !== 'ok' || !res.data) {
+        $('cartaPdfStatus').innerHTML = '<span style="color:var(--sa-danger);">' + ((res && res.message) || 'Error generando PDF') + '</span>';
+        return;
+      }
+      ANT_STATE.cartaPdf = res.data;
+      if (res.data.pdfBase64) {
+        triggerBrowserPdfDownload(res.data.pdfBase64, res.data.fileName);
+      }
+      $('cartaPdfStatus').innerHTML =
+        '<span class="sa-badge sa-badge-success"><i class="fa-solid fa-file-pdf"></i> ' + res.data.fileName + ' guardado en Drive y descargado</span>';
+      $('btnCartaEnviar').disabled = false;
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) {
+          $('btnCartaGenerarPdf').disabled = false;
+          $('cartaPdfStatus').innerHTML = '<span style="color:var(--sa-danger);">' + (err.message || err) + '</span>';
+        })
+        .generarCartaAntropometricaPdf(params);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'antGenerarCarta', payload: params })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) {
+          $('btnCartaGenerarPdf').disabled = false;
+          $('cartaPdfStatus').innerHTML = '<span style="color:var(--sa-danger);">' + err.message + '</span>';
+        });
+    }
+  };
+
+  window.guardarWabaConfigDesdeCarta = function () {
+    var phoneId = $('cartaWabaPhoneId').value.trim();
+    var token = $('cartaWabaToken').value.trim();
+    if (!isGAS()) {
+      showToast('Configura WhatsApp Business desde la Web App de Apps Script para guardarlo en PropertiesService.', 'warning');
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (res && res.status === 'ok') {
+          ANT_STATE.wabaConfigured = Boolean(res.data && res.data.wabaConfigured);
+          $('cartaWabaBadge').textContent = ANT_STATE.wabaConfigured ? 'WhatsApp Business Activo' : 'WhatsApp del Usuario (wa.me)';
+          $('cartaWabaToken').value = '';
+          showToast('Configuración de WhatsApp Business actualizada.', 'success');
+        }
+      })
+      .guardarConfigWhatsAppBusiness(phoneId, token);
+  };
+
+  window.enviarCartaSeleccionados = function () {
+    if (!ANT_STATE.cartaPdf) {
+      showToast('Primero genera y descarga el PDF de la Carta Antropométrica.', 'warning');
+      return;
+    }
+    var club = {};
+    try { club = JSON.parse(localStorage.getItem('st_club_profile') || '{}'); } catch (e) {}
+
+    var req = {
+      fileId: ANT_STATE.cartaPdf.fileId,
+      driveUrl: ANT_STATE.cartaPdf.driveUrl,
+      deportista: $('cartaDeportista').value.trim(),
+      codEvaluacion: $('cartaCodEval').value.trim(),
+      clubNombre: club.nombre || 'SoccerTraining',
+      sendWaAlumno: $('chkWaAlumno').checked,
+      whatsappAlumno: $('cartaWaAlumno').value.trim(),
+      sendEmailAlumno: $('chkEmailAlumno').checked,
+      correoAlumno: $('cartaEmailAlumno').value.trim(),
+      sendWaAcudiente: $('chkWaAcudiente').checked,
+      whatsappAcudiente: $('cartaWaAcudiente').value.trim(),
+      sendEmailAcudiente: $('chkEmailAcudiente').checked,
+      correoAcudiente: $('cartaEmailAcudiente').value.trim()
+    };
+
+    if (!req.sendWaAlumno && !req.sendEmailAlumno && !req.sendWaAcudiente && !req.sendEmailAcudiente) {
+      showToast('Selecciona al menos un canal de envío (WhatsApp o Correo).', 'warning');
+      return;
+    }
+
+    window.closeCartaModal();
+    showCenterModal('loading', 'Procesando Datos', 'Enviando Carta Antropométrica…', false);
+
+    var onDone = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('danger', 'Error al enviar', (res && res.message) || 'No se pudo completar el envío.');
+        return;
+      }
+      if (res.data && res.data.whatsappLinks && res.data.whatsappLinks.length) {
+        res.data.whatsappLinks.forEach(function (item) {
+          window.open(item.url, '_blank', 'noopener,noreferrer');
+        });
+      }
+      showCenterModal('success', 'Enviado Correctamente', 'La Carta Antropométrica fue procesada y enviada.');
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onDone)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al enviar', err.message || String(err)); })
+        .enviarCartaAntropometrica(req);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'antEnviarCarta', payload: req })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onDone)
+        .catch(function (err) { showCenterModal('danger', 'Error al enviar', err.message || String(err)); });
+    }
+  };
+
+  document.addEventListener('st:view-shown', function (e) {
+    if (e && e.detail && e.detail.viewId === 'eval-antropometrias') {
+      initAntropometriaModule();
     }
   });
 })();
