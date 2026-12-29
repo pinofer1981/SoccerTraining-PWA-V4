@@ -562,9 +562,70 @@ function eliminarAntropometriaPorCodigo(codEvaluacion) {
 }
 
 /**
+ * Calcula el número serial de fecha/hora del sistema 1900 de Google Sheets
+ * en la zona horaria del libro (requerido por printdate=true y printtime=true).
+ */
+function antComputeSheetsSerialTimestamp_(timeZone) {
+  var tz = timeZone || 'America/Bogota';
+  var parts = Utilities.formatDate(new Date(), tz, 'yyyy,MM,dd,HH,mm,ss').split(',');
+  var localAsUtcMs = Date.UTC(
+    Number(parts[0]),
+    Number(parts[1]) - 1,
+    Number(parts[2]),
+    Number(parts[3]),
+    Number(parts[4]),
+    Number(parts[5])
+  );
+  var epoch1900Ms = Date.UTC(1899, 11, 30, 0, 0, 0);
+  return ((localAsUtcMs - epoch1900Ms) / 86400000).toFixed(6);
+}
+
+/**
+ * Construye la URL de exportación PDF de la hoja Somatocarta con la configuración oficial:
+ * - Hoja actual (gid) · A4 (21,0 cm x 29,7 cm) · Orientación Vertical
+ * - Escala: Ajustar a saltos de página personalizados (scale=4) · Márgenes Estrechos (0.25 in)
+ * - Formato: Sin líneas de cuadrícula · Sin notas · Orden: Hacia abajo, luego a la derecha (pageorder=1)
+ * - Alineación: Horizontal Centro · Vertical Arriba
+ * - Encabezados y pies: Números de página, Título del libro, Nombre de hoja, Fecha y Hora actual
+ * - Encabezados de fila/columna: Repetir filas inmovilizadas (fzr=true), NO columnas (fzc=false)
+ */
+function antBuildSomatocartaPdfExportUrl_(somId, somGid, timeZone, includeDateTime) {
+  var params = [
+    'format=pdf',
+    'gid=' + encodeURIComponent(somGid),
+    'size=A4',
+    'portrait=true',
+    'scale=4',
+    'top_margin=0.25',
+    'bottom_margin=0.25',
+    'left_margin=0.25',
+    'right_margin=0.25',
+    'gridlines=false',
+    'printnotes=false',
+    'pageorder=1',
+    'horizontal_alignment=CENTER',
+    'vertical_alignment=TOP',
+    'pagenum=CENTER',
+    'printtitle=true',
+    'sheetnames=true',
+    'fzr=true',
+    'fzc=false'
+  ];
+
+  if (includeDateTime !== false) {
+    params.push('printdate=true');
+    params.push('printtime=true');
+    params.push('timestamp=' + antComputeSheetsSerialTimestamp_(timeZone));
+  }
+
+  return 'https://docs.google.com/spreadsheets/d/' + somId + '/export?' + params.join('&');
+}
+
+/**
  * CARTA ANTROPOMÉTRICA:
  * 1. Escribe Equipo (B6:C6), Deportistas (B7:C7) y Cod Evaluación (B8:C8) en 🟢SOMATOCARTAS → Somatocarta.
- * 2. Exporta la hoja Somatocarta en PDF con nombre "<Cod Evaluación> - <Deportistas>.pdf".
+ * 2. Exporta la hoja Somatocarta en PDF A4 Vertical (configuración oficial de impresión)
+ *    con nombre "<Cod Evaluación> - <Deportistas>.pdf".
  * 3. Guarda copia en la carpeta Drive "Descarga Antropometria" y devuelve Base64 + enlace Drive.
  */
 function generarCartaAntropometricaPdf(params) {
@@ -591,15 +652,24 @@ function generarCartaAntropometricaPdf(params) {
     SpreadsheetApp.flush();
     Utilities.sleep(1200); // Permite recalcular gráficos y fórmulas en Somatocarta
 
-    var exportUrl =
-      'https://docs.google.com/spreadsheets/d/' + somId + '/export?' +
-      'format=pdf&size=letter&portrait=true&fitw=true&sheetnames=false&printtitle=false' +
-      '&pagenumbers=false&gridlines=false&fzr=false&gid=' + somGid;
+    var tz = somSs.getSpreadsheetTimeZone() || 'America/Bogota';
+    var token = ScriptApp.getOAuthToken();
+    var exportUrl = antBuildSomatocartaPdfExportUrl_(somId, somGid, tz, true);
 
     var resp = UrlFetchApp.fetch(exportUrl, {
-      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+      headers: { Authorization: 'Bearer ' + token },
       muteHttpExceptions: true
     });
+
+    // Respaldo automático si Google rechaza printdate/printtime/timestamp en alguna cuenta
+    if (resp.getResponseCode() !== 200) {
+      var fallbackUrl = antBuildSomatocartaPdfExportUrl_(somId, somGid, tz, false);
+      resp = UrlFetchApp.fetch(fallbackUrl, {
+        headers: { Authorization: 'Bearer ' + token },
+        muteHttpExceptions: true
+      });
+    }
+
     if (resp.getResponseCode() !== 200) {
       throw new Error('Error exportando PDF de Somatocarta (HTTP ' + resp.getResponseCode() + ').');
     }
@@ -617,7 +687,7 @@ function generarCartaAntropometricaPdf(params) {
 
     return {
       status: 'ok',
-      message: 'Carta Antropométrica generada y guardada en Drive.',
+      message: 'Carta Antropométrica generada (A4 Vertical · Márgenes estrechos) y guardada en Drive.',
       data: {
         fileName: safeFileName,
         fileId: driveFile.getId(),
