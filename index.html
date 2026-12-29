@@ -1778,6 +1778,390 @@ body.privacy-mode select.sensitive-data {
 body.privacy-mode input.sensitive-data:focus {
   filter: blur(4px);
 }
+
+/* ==========================================================================
+   FASE 2 (PARTE 1): MÓDULO DE EVALUACIONES — SUBMENÚ SIDEBAR + HUB 9 TARJETAS
+   100% Variables CSS Dinámicas · 60 FPS (transform & opacity)
+   ========================================================================== */
+
+/* --- Submenú Desplegable en Sidebar --- */
+.sa-nav-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.sa-nav-btn-expandable {
+  justify-content: space-between;
+}
+
+.sa-nav-btn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sa-nav-chevron {
+  font-size: 0.72rem;
+  opacity: 0.8;
+  transition: transform 200ms var(--sa-ease);
+  flex-shrink: 0;
+}
+
+.sa-nav-group.open .sa-nav-chevron {
+  transform: rotate(180deg);
+}
+
+.sa-submenu {
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  margin: 4px 0 6px 14px;
+  padding-left: 10px;
+  border-left: 1.5px solid rgba(255, 255, 255, 0.18);
+  animation: saFadeSlide 180ms var(--sa-ease);
+}
+
+.sa-nav-group.open .sa-submenu {
+  display: flex;
+}
+
+.sa-subnav-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: var(--sa-radius-sm);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--sa-t-fast), color var(--sa-t-fast), transform var(--sa-t-fast);
+}
+
+.sa-subnav-btn i {
+  width: 16px;
+  text-align: center;
+  font-size: 0.82rem;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.sa-subnav-btn span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sa-subnav-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--sa-on-primary);
+}
+
+.sa-subnav-btn:active {
+  transform: scale(0.98);
+}
+
+.sa-subnav-btn.active {
+  background: var(--sa-soft);
+  color: var(--sa-primary);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--sa-accent);
+}
+
+.sa-subnav-btn.active i {
+  color: var(--sa-accent);
+  opacity: 1;
+}
+
+html.dark-mode .sa-subnav-btn.active,
+body.dark-mode .sa-subnav-btn.active {
+  color: var(--sa-text);
+  border: 1px solid var(--sa-accent);
+}
+
+/* Ocultar limpiamente el submenú y chevron cuando el Sidebar está colapsado (70px) */
+.app-shell.sidebar-collapsed .sa-submenu,
+.app-shell.sidebar-collapsed .sa-nav-chevron {
+  display: none !important;
+}
+
+.app-shell.sidebar-collapsed .sa-nav-btn-expandable {
+  justify-content: center;
+}
+
+/* --- Barra de Búsqueda Rápida del Hub de Evaluaciones --- */
+.eval-hub-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.eval-search-box {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 440px;
+}
+
+.eval-search-box .eval-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sa-muted);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.eval-search-box .sa-input {
+  padding-left: 40px;
+  padding-right: 38px;
+  background: var(--sa-surface);
+  border-radius: var(--sa-radius-pill);
+}
+
+.eval-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sa-muted);
+  cursor: pointer;
+  display: none;
+  place-items: center;
+  transition: background-color var(--sa-t-fast), color var(--sa-t-fast);
+}
+
+.eval-search-clear.visible {
+  display: grid;
+}
+
+.eval-search-clear:hover {
+  background: var(--sa-soft);
+  color: var(--sa-accent);
+}
+
+/* --- Grid Responsivo del Hub de Evaluaciones (3x3 Desktop / 2 Tablet / 1-2 Móvil) --- */
+.eval-hub-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 420px) and (max-width: 767px) {
+  .eval-hub-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (min-width: 768px) {
+  .eval-hub-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .eval-hub-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+/* --- Tarjeta Interactiva Premium de Evaluación --- */
+.eval-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: var(--sa-radius);
+  border: 1px solid var(--sa-border);
+  background: var(--sa-surface);
+  box-shadow: var(--sa-shadow);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  color: var(--sa-text);
+  transition: transform 190ms var(--sa-ease), border-color 190ms var(--sa-ease), box-shadow 190ms var(--sa-ease);
+}
+
+.eval-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--sa-accent);
+  box-shadow: var(--sa-shadow-md);
+}
+
+.eval-card:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+.eval-card:focus-visible {
+  outline: 2px solid var(--sa-accent);
+  outline-offset: 2px;
+}
+
+.eval-card-hero {
+  position: relative;
+  height: 112px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    135deg,
+    var(--sa-soft) 0%,
+    color-mix(in srgb, var(--sa-accent) 14%, var(--sa-soft)) 100%
+  );
+  border-bottom: 1px solid var(--sa-border);
+  overflow: hidden;
+}
+
+.eval-card-index {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--sa-accent);
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius-pill);
+  padding: 2px 8px;
+}
+
+.eval-card-svg {
+  width: 68px;
+  height: 68px;
+  color: var(--sa-accent);
+  transition: transform 200ms var(--sa-ease);
+}
+
+.eval-card:hover .eval-card-svg {
+  transform: scale(1.08) translateY(-2px);
+}
+
+.eval-card-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.eval-card-title {
+  font-size: clamp(0.96rem, 1.25vw, 1.06rem);
+  font-weight: 800;
+  color: var(--sa-text);
+  line-height: 1.25;
+}
+
+.eval-card-desc {
+  font-size: 0.82rem;
+  color: var(--sa-muted);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+
+.eval-card-progress {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-bg);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.eval-card-progress-bar {
+  height: 100%;
+  width: 34%;
+  border-radius: var(--sa-radius-pill);
+  background: linear-gradient(90deg, var(--sa-secondary), var(--sa-accent));
+  transition: transform 220ms var(--sa-ease);
+  transform-origin: left center;
+}
+
+.eval-card:hover .eval-card-progress-bar {
+  transform: scaleX(1.35);
+}
+
+.eval-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sa-border);
+}
+
+.eval-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--sa-accent);
+  white-space: nowrap;
+}
+
+.eval-card-cta i {
+  font-size: 0.74rem;
+  transition: transform 180ms var(--sa-ease);
+}
+
+.eval-card:hover .eval-card-cta i {
+  transform: translateX(4px);
+}
+
+/* Ajuste compacto para celulares de 2 columnas (420px - 767px) */
+@media (min-width: 420px) and (max-width: 767px) {
+  .eval-card-hero { height: 92px; padding: 12px; }
+  .eval-card-svg { width: 54px; height: 54px; }
+  .eval-card-body { padding: 12px 13px 14px; }
+  .eval-card-foot { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
+
+/* --- Cabecera de Vistas Placeholder de Evaluación --- */
+.eval-subview-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.eval-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eval-back-btn i {
+  transition: transform 170ms var(--sa-ease);
+}
+
+.eval-back-btn:hover i {
+  transform: translateX(-3px);
+}
 </style>
 
 </head>
@@ -1816,10 +2200,62 @@ body.privacy-mode input.sensitive-data:focus {
           <span>Entrenamientos</span>
         </button>
 
-        <button type="button" class="sa-nav-btn" data-view="evaluaciones" onclick="switchView('evaluaciones')">
-          <i class="fa-solid fa-heart-pulse"></i>
-          <span>Evaluaciones</span>
-        </button>
+        <div id="navGroupEvaluaciones" class="sa-nav-group">
+          <button
+            type="button"
+            id="btnNavEvaluaciones"
+            class="sa-nav-btn sa-nav-btn-expandable"
+            data-view="evaluaciones"
+            aria-expanded="false"
+            aria-controls="evalSubmenu"
+            onclick="toggleEvaluacionesMenu()"
+          >
+            <span class="sa-nav-btn-label">
+              <i class="fa-solid fa-heart-pulse"></i>
+              <span>Evaluaciones</span>
+            </span>
+            <i id="evalChevron" class="fa-solid fa-chevron-down sa-nav-chevron" aria-hidden="true"></i>
+          </button>
+
+          <div id="evalSubmenu" class="sa-submenu" role="group" aria-label="Formularios de Evaluaciones">
+            <button type="button" class="sa-subnav-btn" data-view="eval-antropometrias" onclick="openEvaluacionView('eval-antropometrias')">
+              <i class="fa-solid fa-ruler-combined"></i>
+              <span>Antropometrias</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="eval-peso-talla" onclick="openEvaluacionView('eval-peso-talla')">
+              <i class="fa-solid fa-weight-scale"></i>
+              <span>Control Peso / Talla</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="eval-saltos" onclick="openEvaluacionView('eval-saltos')">
+              <i class="fa-solid fa-arrows-up-to-line"></i>
+              <span>Saltos (SJ, CMJ, RSI Mod)</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="eval-fuerza-rm1" onclick="openEvaluacionView('eval-fuerza-rm1')">
+              <i class="fa-solid fa-dumbbell"></i>
+              <span>Fuerza RM1</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="eval-agilidad-505" onclick="openEvaluacionView('eval-agilidad-505')">
+              <i class="fa-solid fa-shuffle"></i>
+              <span>Agilidad 505</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="eval-yoyo-r1" onclick="openEvaluacionView('eval-yoyo-r1')">
+              <i class="fa-solid fa-person-running"></i>
+              <span>Resistencia (Yoyo Test R1)</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="eval-velocidad-30m" onclick="openEvaluacionView('eval-velocidad-30m')">
+              <i class="fa-solid fa-stopwatch"></i>
+              <span>Velocidad 30 Mt</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="eval-res-velocidad" onclick="openEvaluacionView('eval-res-velocidad')">
+              <i class="fa-solid fa-bolt"></i>
+              <span>Resistencia a la Velocidad</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="eval-flexibilidad" onclick="openEvaluacionView('eval-flexibilidad')">
+              <i class="fa-solid fa-child-reaching"></i>
+              <span>Flexibilidad</span>
+            </button>
+          </div>
+        </div>
 
         <button type="button" class="sa-nav-btn" data-view="somatocarta" onclick="switchView('somatocarta')">
           <i class="fa-solid fa-draw-polygon"></i>
@@ -2553,17 +2989,436 @@ body.privacy-mode input.sensitive-data:focus {
           </div>
         </section>
 
+        <!-- ================================================================
+             FASE 2 (PARTE 1): HUB DE EVALUACIONES (9 TARJETAS INTERACTIVAS)
+             ================================================================ -->
         <section id="view-evaluaciones" class="view-pane" aria-labelledby="evalHeading">
           <div class="sa-view-header">
             <div>
-              <h1 id="evalHeading">Evaluaciones Físicas y Tests</h1>
-              <p class="sa-view-subtitle">Conectado a <code>Vel 30M</code>, <code>ResVelocidad</code>, <code>Agilidad</code>, <code>Saltos</code>, <code>Yoyo TestR1</code>, <code>Flexibilidad</code> y <code>Tests</code>.</p>
+              <h1 id="evalHeading">Evaluaciones</h1>
+              <p class="sa-view-subtitle">Selecciona una prueba para abrir su formulario independiente de registro y seguimiento.</p>
+            </div>
+            <span id="evalHubCountBadge" class="sa-badge sa-badge-accent">9 de 9 pruebas</span>
+          </div>
+
+          <!-- Barra de búsqueda rápida minimalista -->
+          <div class="eval-hub-toolbar">
+            <div class="eval-search-box">
+              <i class="fa-solid fa-magnifying-glass eval-search-icon" aria-hidden="true"></i>
+              <input
+                type="search"
+                id="evalHubSearch"
+                class="sa-input"
+                placeholder="Buscar evaluación (ej. Saltos, Velocidad, Yoyo)…"
+                oninput="filterEvaluacionesHub()"
+                autocomplete="off"
+              >
+              <button
+                type="button"
+                id="btnClearEvalSearch"
+                class="eval-search-clear"
+                aria-label="Limpiar búsqueda"
+                onclick="clearEvaluacionesSearch()"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <span class="sa-badge sa-badge-neutral"><i class="fa-solid fa-layer-group"></i> 9 formularios independientes</span>
+          </div>
+
+          <!-- Grid 3x3 Desktop / 2 Tablet / 1-2 Móvil -->
+          <div id="evalHubGrid" class="eval-hub-grid">
+
+            <!-- 1. Antropometrias -->
+            <button type="button" class="eval-card" data-search="antropometrias pliegues perimetros diametros somatotipo medidas corporales plicometro" onclick="openEvaluacionView('eval-antropometrias')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">01</span>
+                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="32" cy="14" r="6" fill="currentColor" fill-opacity="0.14"/>
+                  <path d="M22 28c0-4 4.5-6 10-6s10 2 10 6v14H22V28z" fill="currentColor" fill-opacity="0.1"/>
+                  <path d="M26 42v12M38 42v12M14 28h6M44 28h6"/>
+                  <path d="M12 18v28M10 18h4M10 25h3M10 32h4M10 39h3M10 46h4" stroke="var(--sa-secondary)"/>
+                  <path d="M50 22l5-4-2 8 3 4" stroke="var(--sa-primary)"/>
+                </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Antropometrias</div>
+                <p class="eval-card-desc">Pliegues, perímetros, diámetros y composición corporal.</p>
+                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
+                <div class="eval-card-foot">
+                  <span class="sa-badge sa-badge-accent">Formulario independiente</span>
+                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </button>
+
+            <!-- 2. Control Peso / Talla -->
+            <button type="button" class="eval-card" data-search="control peso talla bascula tallimetro crecimiento estatura masa imc" onclick="openEvaluacionView('eval-peso-talla')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">02</span>
+                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="12" y="28" width="32" height="24" rx="5" fill="currentColor" fill-opacity="0.12"/>
+                  <path d="M20 38a8 8 0 0 1 16 0" stroke="var(--sa-primary)"/>
+                  <path d="M28 38l4-5" stroke="var(--sa-accent)"/>
+                  <path d="M50 12v40M46 16h4M47 22h3M46 28h4M47 34h3M46 40h4M47 46h3" stroke="var(--sa-secondary)"/>
+                  <path d="M44 12h8" stroke="var(--sa-primary)"/>
+                </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Control Peso / Talla</div>
+                <p class="eval-card-desc">Báscula, tallímetro y seguimiento periódico de crecimiento.</p>
+                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
+                <div class="eval-card-foot">
+                  <span class="sa-badge sa-badge-accent">Listo para evaluar</span>
+                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </button>
+
+            <!-- 3. Saltos (SJ, CMJ, RSI Mod) -->
+            <button type="button" class="eval-card" data-search="saltos sj cmj rsi mod salto vertical explosividad potencia reactiva" onclick="openEvaluacionView('eval-saltos')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">03</span>
+                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="28" cy="15" r="4.5" fill="currentColor" fill-opacity="0.18"/>
+                  <path d="M28 20v13l-7 8M28 33l7 7M20 26l8-3 9-6"/>
+                  <path d="M48 44V16M43 21l5-5 5 5" stroke="var(--sa-primary)"/>
+                  <path d="M12 52h40" stroke="var(--sa-secondary)" stroke-dasharray="4 3"/>
+                </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Saltos (SJ, CMJ, RSI Mod)</div>
+                <p class="eval-card-desc">Altura de salto vertical, fuerza reactiva y explosividad.</p>
+                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
+                <div class="eval-card-foot">
+                  <span class="sa-badge sa-badge-accent">Formulario independiente</span>
+                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </button>
+
+            <!-- 4. Fuerza RM1 -->
+            <button type="button" class="eval-card" data-search="fuerza rm1 barra mancuerna potencia muscular repeticion maxima" onclick="openEvaluacionView('eval-fuerza-rm1')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">04</span>
+                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="8" y1="32" x2="56" y2="32" stroke="var(--sa-primary)" stroke-width="2.6"/>
+                  <rect x="12" y="20" width="6" height="24" rx="2" fill="currentColor" fill-opacity="0.18"/>
+                  <rect x="19" y="24" width="4" height="16" rx="1.5" fill="currentColor" fill-opacity="0.12"/>
+                  <rect x="46" y="20" width="6" height="24" rx="2" fill="currentColor" fill-opacity="0.18"/>
+                  <rect x="41" y="24" width="4" height="16" rx="1.5" fill="currentColor" fill-opacity="0.12"/>
+                  <path d="M28 16l4-4 4 4M28 48l4 4 4-4" stroke="var(--sa-secondary)"/>
+                </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Fuerza RM1</div>
+                <p class="eval-card-desc">Estimación de 1RM, cargas óptimas y potencia muscular.</p>
+                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
+                <div class="eval-card-foot">
+                  <span class="sa-badge sa-badge-accent">Listo para evaluar</span>
+                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </button>
+
+            <!-- 5. Agilidad 505 -->
+            <button type="button" class="eval-card" data-search="agilidad 505 conos cambio direccion flechas frenado cod" onclick="openEvaluacionView('eval-agilidad-505')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">05</span>
+                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 48l4-14h4l4 14H14z" fill="currentColor" fill-opacity="0.16"/>
+                  <path d="M40 48l4-14h4l4 14H40z" fill="currentColor" fill-opacity="0.16"/>
+                  <path d="M18 24h26a6 6 0 0 1 0 12H24" stroke="var(--sa-primary)"/>
+                  <path d="M29 31l-5 5 5 5" stroke="var(--sa-accent)"/>
+                  <path d="M39 19l5 5-5 5" stroke="var(--sa-secondary)"/>
+                </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Agilidad 505</div>
+                <p class="eval-card-desc">Cambio de dirección 180°, desaceleración y asimetría.</p>
+                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
+                <div class="eval-card-foot">
+                  <span class="sa-badge sa-badge-accent">Formulario independiente</span>
+                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </button>
+
+            <!-- 6. Resistencia (Yoyo Test R1) -->
+            <button type="button" class="eval-card" data-search="resistencia yoyo test r1 corriendo corazon vo2max aerobica" onclick="openEvaluacionView('eval-yoyo-r1')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">06</span>
+                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M32 50S14 39 14 25a9 9 0 0 1 16-5.6A9 9 0 0 1 46 25c0 14-14 25-14 25z" fill="currentColor" fill-opacity="0.12"/>
+                  <polyline points="18,30 25,30 28,22 33,38 36,30 44,30" stroke="var(--sa-primary)" stroke-width="2.4"/>
+                </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Resistencia (Yoyo Test R1)</div>
+                <p class="eval-card-desc">Nivel, distancia intermitente acumulada y VO2máx.</p>
+                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
+                <div class="eval-card-foot">
+                  <span class="sa-badge sa-badge-accent">Listo para evaluar</span>
+                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </button>
+
+            <!-- 7. Velocidad 30 Mt -->
+            <button type="button" class="eval-card" data-search="velocidad 30 mt cronometro sprint lineal 10m 20m 30m aceleracion" onclick="openEvaluacionView('eval-velocidad-30m')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">07</span>
+                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="34" cy="35" r="16" fill="currentColor" fill-opacity="0.12"/>
+                  <path d="M29 13h10M34 13v6M46 23l3-3" stroke="var(--sa-primary)"/>
+                  <path d="M34 35l7-7" stroke="var(--sa-accent)" stroke-width="2.6"/>
+                  <path d="M8 28h10M11 35h7M8 42h10" stroke="var(--sa-secondary)"/>
+                </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Velocidad 30 Mt</div>
+                <p class="eval-card-desc">Parciales 10m, 20m y 30m con velocidad máxima lineal.</p>
+                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
+                <div class="eval-card-foot">
+                  <span class="sa-badge sa-badge-accent">Formulario independiente</span>
+                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </button>
+
+            <!-- 8. Resistencia a la Velocidad -->
+            <button type="button" class="eval-card" data-search="resistencia a la velocidad rayo sprints repetidos rsa indice fatiga" onclick="openEvaluacionView('eval-res-velocidad')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">08</span>
+                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="34,10 18,35 30,35 27,54 46,27 34,27" fill="currentColor" fill-opacity="0.16" stroke="var(--sa-accent)"/>
+                  <path d="M10 20h10M8 28h8M48 38h8M44 46h10" stroke="var(--sa-secondary)"/>
+                </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Resistencia a la Velocidad</div>
+                <p class="eval-card-desc">Sprints repetidos (RSA), mejor tiempo e índice de fatiga.</p>
+                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
+                <div class="eval-card-foot">
+                  <span class="sa-badge sa-badge-accent">Listo para evaluar</span>
+                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </button>
+
+            <!-- 9. Flexibilidad -->
+            <button type="button" class="eval-card" data-search="flexibilidad estiramiento sit and reach movilidad articular" onclick="openEvaluacionView('eval-flexibilidad')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">09</span>
+                <svg class="eval-card-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="26" cy="20" r="4.5" fill="currentColor" fill-opacity="0.16"/>
+                  <path d="M16 44h28" stroke="var(--sa-primary)" stroke-width="2.6"/>
+                  <path d="M18 44l6-14 14 4 8 2" stroke="var(--sa-accent)"/>
+                  <rect x="44" y="34" width="10" height="14" rx="2" fill="currentColor" fill-opacity="0.12" stroke="var(--sa-secondary)"/>
+                  <path d="M40 34h14" stroke="var(--sa-secondary)"/>
+                </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Flexibilidad</div>
+                <p class="eval-card-desc">Test Sit &amp; Reach, movilidad posterior y percentiles.</p>
+                <div class="eval-card-progress"><div class="eval-card-progress-bar"></div></div>
+                <div class="eval-card-foot">
+                  <span class="sa-badge sa-badge-accent">Formulario independiente</span>
+                  <span class="eval-card-cta">Abrir evaluación <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Estado vacío si la búsqueda no encuentra coincidencias -->
+          <div id="evalHubEmptySearch" class="sa-empty-state mt-18" style="display:none;">
+            <div class="sa-empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+            <div class="sa-empty-title">No se encontraron evaluaciones</div>
+            <p class="sa-empty-desc">Intenta con otro término o limpia el filtro para ver las 9 pruebas disponibles.</p>
+            <button type="button" class="btn btn-soft btn-sm" onclick="clearEvaluacionesSearch()">Mostrar todas las evaluaciones</button>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             9 CONTENEDORES PLACEHOLDER INDEPENDIENTES PARA EVALUACIONES
+             ================================================================ -->
+        <section id="view-eval-antropometrias" class="view-pane" aria-labelledby="hEvalAntro">
+          <div class="eval-subview-back-row">
+            <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
+            </button>
+            <span class="sa-badge sa-badge-neutral">Evaluación 01 / 09</span>
+          </div>
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalAntro"><i class="fa-solid fa-ruler-combined" style="color:var(--sa-accent); margin-right:8px;"></i>Antropometrias</h1>
+              <p class="sa-view-subtitle">Pliegues, perímetros, diámetros y composición corporal.</p>
             </div>
           </div>
-          <div id="evaluacionesContainer" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-heart-pulse"></i></div>
-            <div class="sa-empty-title">Módulo de Evaluaciones listo para construir</div>
-            <p class="sa-empty-desc">Gráficos lazy-rendered con Chart.js 4.4.1, marcas personales y reportes PDF por deportista.</p>
+          <div id="form-container-antropometrias" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-ruler-combined"></i></div>
+            <div class="sa-empty-title">Antropometrias</div>
+            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+          </div>
+        </section>
+
+        <section id="view-eval-peso-talla" class="view-pane" aria-labelledby="hEvalPesoTalla">
+          <div class="eval-subview-back-row">
+            <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
+            </button>
+            <span class="sa-badge sa-badge-neutral">Evaluación 02 / 09</span>
+          </div>
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalPesoTalla"><i class="fa-solid fa-weight-scale" style="color:var(--sa-accent); margin-right:8px;"></i>Control Peso / Talla</h1>
+              <p class="sa-view-subtitle">Báscula, tallímetro y seguimiento periódico de crecimiento.</p>
+            </div>
+          </div>
+          <div id="form-container-peso-talla" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-weight-scale"></i></div>
+            <div class="sa-empty-title">Control Peso / Talla</div>
+            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+          </div>
+        </section>
+
+        <section id="view-eval-saltos" class="view-pane" aria-labelledby="hEvalSaltos">
+          <div class="eval-subview-back-row">
+            <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
+            </button>
+            <span class="sa-badge sa-badge-neutral">Evaluación 03 / 09</span>
+          </div>
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalSaltos"><i class="fa-solid fa-arrows-up-to-line" style="color:var(--sa-accent); margin-right:8px;"></i>Saltos (SJ, CMJ, RSI Mod)</h1>
+              <p class="sa-view-subtitle">Altura de salto vertical, fuerza reactiva y explosividad.</p>
+            </div>
+          </div>
+          <div id="form-container-saltos" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-arrows-up-to-line"></i></div>
+            <div class="sa-empty-title">Saltos (SJ, CMJ, RSI Mod)</div>
+            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+          </div>
+        </section>
+
+        <section id="view-eval-fuerza-rm1" class="view-pane" aria-labelledby="hEvalFuerza">
+          <div class="eval-subview-back-row">
+            <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
+            </button>
+            <span class="sa-badge sa-badge-neutral">Evaluación 04 / 09</span>
+          </div>
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalFuerza"><i class="fa-solid fa-dumbbell" style="color:var(--sa-accent); margin-right:8px;"></i>Fuerza RM1</h1>
+              <p class="sa-view-subtitle">Estimación de 1RM, cargas óptimas y potencia muscular.</p>
+            </div>
+          </div>
+          <div id="form-container-fuerza-rm1" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-dumbbell"></i></div>
+            <div class="sa-empty-title">Fuerza RM1</div>
+            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+          </div>
+        </section>
+
+        <section id="view-eval-agilidad-505" class="view-pane" aria-labelledby="hEvalAgilidad">
+          <div class="eval-subview-back-row">
+            <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
+            </button>
+            <span class="sa-badge sa-badge-neutral">Evaluación 05 / 09</span>
+          </div>
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalAgilidad"><i class="fa-solid fa-shuffle" style="color:var(--sa-accent); margin-right:8px;"></i>Agilidad 505</h1>
+              <p class="sa-view-subtitle">Cambio de dirección 180°, desaceleración y asimetría.</p>
+            </div>
+          </div>
+          <div id="form-container-agilidad-505" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-shuffle"></i></div>
+            <div class="sa-empty-title">Agilidad 505</div>
+            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+          </div>
+        </section>
+
+        <section id="view-eval-yoyo-r1" class="view-pane" aria-labelledby="hEvalYoyo">
+          <div class="eval-subview-back-row">
+            <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
+            </button>
+            <span class="sa-badge sa-badge-neutral">Evaluación 06 / 09</span>
+          </div>
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalYoyo"><i class="fa-solid fa-person-running" style="color:var(--sa-accent); margin-right:8px;"></i>Resistencia (Yoyo Test R1)</h1>
+              <p class="sa-view-subtitle">Nivel, distancia intermitente acumulada y VO2máx.</p>
+            </div>
+          </div>
+          <div id="form-container-yoyo-r1" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-person-running"></i></div>
+            <div class="sa-empty-title">Resistencia (Yoyo Test R1)</div>
+            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+          </div>
+        </section>
+
+        <section id="view-eval-velocidad-30m" class="view-pane" aria-labelledby="hEvalVel30">
+          <div class="eval-subview-back-row">
+            <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
+            </button>
+            <span class="sa-badge sa-badge-neutral">Evaluación 07 / 09</span>
+          </div>
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalVel30"><i class="fa-solid fa-stopwatch" style="color:var(--sa-accent); margin-right:8px;"></i>Velocidad 30 Mt</h1>
+              <p class="sa-view-subtitle">Parciales 10m, 20m y 30m con velocidad máxima lineal.</p>
+            </div>
+          </div>
+          <div id="form-container-velocidad-30m" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-stopwatch"></i></div>
+            <div class="sa-empty-title">Velocidad 30 Mt</div>
+            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+          </div>
+        </section>
+
+        <section id="view-eval-res-velocidad" class="view-pane" aria-labelledby="hEvalResVel">
+          <div class="eval-subview-back-row">
+            <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
+            </button>
+            <span class="sa-badge sa-badge-neutral">Evaluación 08 / 09</span>
+          </div>
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalResVel"><i class="fa-solid fa-bolt" style="color:var(--sa-accent); margin-right:8px;"></i>Resistencia a la Velocidad</h1>
+              <p class="sa-view-subtitle">Sprints repetidos (RSA), mejor tiempo e índice de fatiga.</p>
+            </div>
+          </div>
+          <div id="form-container-res-velocidad" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-bolt"></i></div>
+            <div class="sa-empty-title">Resistencia a la Velocidad</div>
+            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+          </div>
+        </section>
+
+        <section id="view-eval-flexibilidad" class="view-pane" aria-labelledby="hEvalFlex">
+          <div class="eval-subview-back-row">
+            <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
+            </button>
+            <span class="sa-badge sa-badge-neutral">Evaluación 09 / 09</span>
+          </div>
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalFlex"><i class="fa-solid fa-child-reaching" style="color:var(--sa-accent); margin-right:8px;"></i>Flexibilidad</h1>
+              <p class="sa-view-subtitle">Test Sit &amp; Reach, movilidad posterior y percentiles.</p>
+            </div>
+          </div>
+          <div id="form-container-flexibilidad" class="sa-empty-state">
+            <div class="sa-empty-icon"><i class="fa-solid fa-child-reaching"></i></div>
+            <div class="sa-empty-title">Flexibilidad</div>
+            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
           </div>
         </section>
 
@@ -4289,6 +5144,136 @@ body.privacy-mode input.sensitive-data:focus {
       themeBtn.addEventListener('click', function () {
         setTimeout(function () { if (STATE.radarChart) renderRadarChart(); }, 60);
       });
+    }
+  });
+})();
+</script>
+
+  <script>
+/* ============================================================================
+   FASE 2 (PARTE 1): MÓDULO DE EVALUACIONES — NAVEGACIÓN, SUBMENÚ Y HUB
+   Archivo: EvaluacionesScript.html
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  /**
+   * Abre la vista Hub de Evaluaciones y alterna el despliegue del submenú lateral.
+   */
+  window.toggleEvaluacionesMenu = function () {
+    var group = document.getElementById('navGroupEvaluaciones');
+    var trigger = document.getElementById('btnNavEvaluaciones');
+    var shell = document.getElementById('appShell');
+
+    // Siempre navega al Hub principal de las 9 tarjetas
+    if (typeof window.switchView === 'function') {
+      window.switchView('evaluaciones');
+    }
+
+    if (!group) return;
+    // Si el sidebar está colapsado (70px), no expande submenú oculto
+    if (shell && shell.classList.contains('sidebar-collapsed')) {
+      group.classList.remove('open');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      return;
+    }
+
+    var isOpen = group.classList.toggle('open');
+    if (trigger) trigger.setAttribute('aria-expanded', String(isOpen));
+  };
+
+  /**
+   * Navega a una de las 9 evaluaciones independientes, abre el submenú en desktop
+   * y sincroniza el estado activo en el submenú lateral y la barra móvil.
+   */
+  window.openEvaluacionView = function (evalViewId) {
+    if (typeof window.switchView === 'function') {
+      window.switchView(evalViewId);
+    }
+
+    // Mantiene el submenú desplegado si el sidebar está expandido
+    var group = document.getElementById('navGroupEvaluaciones');
+    var trigger = document.getElementById('btnNavEvaluaciones');
+    var shell = document.getElementById('appShell');
+    if (group && (!shell || !shell.classList.contains('sidebar-collapsed'))) {
+      group.classList.add('open');
+      if (trigger) trigger.setAttribute('aria-expanded', 'true');
+    }
+  };
+
+  /**
+   * Sincroniza los estados activos del Sidebar, Submenú y Bottom Bar al cambiar de vista.
+   */
+  function syncEvaluacionesNavState(viewId) {
+    var isEvalSub = typeof viewId === 'string' && viewId.indexOf('eval-') === 0;
+    var isEvalAny = viewId === 'evaluaciones' || isEvalSub;
+
+    // Resalta la pestaña "Tests" en la Bottom App Bar móvil cuando está en cualquier evaluación
+    var mobileTestsBtn = document.querySelector('#saBottomBar [data-view="evaluaciones"]');
+    if (mobileTestsBtn) {
+      mobileTestsBtn.classList.toggle('active', isEvalAny);
+    }
+
+    // Resalta el botón padre "Evaluaciones" en el Sidebar solo cuando está en el Hub,
+    // o marca su estado padre activo sutilmente al navegar a una sub-evaluación
+    var parentBtn = document.getElementById('btnNavEvaluaciones');
+    if (parentBtn) {
+      parentBtn.classList.toggle('active', viewId === 'evaluaciones');
+    }
+
+    // Sincroniza el ítem activo dentro del submenú desplegable
+    document.querySelectorAll('#evalSubmenu .sa-subnav-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === viewId);
+    });
+  }
+
+  /**
+   * Filtro instantáneo de tarjetas en el Hub de Evaluaciones.
+   */
+  window.filterEvaluacionesHub = function () {
+    var input = document.getElementById('evalHubSearch');
+    var clearBtn = document.getElementById('btnClearEvalSearch');
+    var emptyBox = document.getElementById('evalHubEmptySearch');
+    var countBadge = document.getElementById('evalHubCountBadge');
+    if (!input) return;
+
+    var raw = input.value.trim();
+    var query = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    if (clearBtn) clearBtn.classList.toggle('visible', raw.length > 0);
+
+    var cards = document.querySelectorAll('#evalHubGrid .eval-card');
+    var visibleCount = 0;
+
+    cards.forEach(function (card) {
+      var text = (card.getAttribute('data-search') || card.textContent || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      var match = !query || text.indexOf(query) !== -1;
+      card.style.display = match ? '' : 'none';
+      if (match) visibleCount++;
+    });
+
+    if (countBadge) {
+      countBadge.textContent = visibleCount + ' de ' + cards.length + ' pruebas';
+    }
+    if (emptyBox) {
+      emptyBox.style.display = visibleCount === 0 ? 'flex' : 'none';
+    }
+  };
+
+  window.clearEvaluacionesSearch = function () {
+    var input = document.getElementById('evalHubSearch');
+    if (!input) return;
+    input.value = '';
+    window.filterEvaluacionesHub();
+    input.focus();
+  };
+
+  document.addEventListener('st:view-shown', function (e) {
+    if (e && e.detail && e.detail.viewId) {
+      syncEvaluacionesNavState(e.detail.viewId);
     }
   });
 })();

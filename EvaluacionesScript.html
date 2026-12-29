@@ -1,0 +1,129 @@
+<script>
+/* ============================================================================
+   FASE 2 (PARTE 1): MÓDULO DE EVALUACIONES — NAVEGACIÓN, SUBMENÚ Y HUB
+   Archivo: EvaluacionesScript.html
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  /**
+   * Abre la vista Hub de Evaluaciones y alterna el despliegue del submenú lateral.
+   */
+  window.toggleEvaluacionesMenu = function () {
+    var group = document.getElementById('navGroupEvaluaciones');
+    var trigger = document.getElementById('btnNavEvaluaciones');
+    var shell = document.getElementById('appShell');
+
+    // Siempre navega al Hub principal de las 9 tarjetas
+    if (typeof window.switchView === 'function') {
+      window.switchView('evaluaciones');
+    }
+
+    if (!group) return;
+    // Si el sidebar está colapsado (70px), no expande submenú oculto
+    if (shell && shell.classList.contains('sidebar-collapsed')) {
+      group.classList.remove('open');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      return;
+    }
+
+    var isOpen = group.classList.toggle('open');
+    if (trigger) trigger.setAttribute('aria-expanded', String(isOpen));
+  };
+
+  /**
+   * Navega a una de las 9 evaluaciones independientes, abre el submenú en desktop
+   * y sincroniza el estado activo en el submenú lateral y la barra móvil.
+   */
+  window.openEvaluacionView = function (evalViewId) {
+    if (typeof window.switchView === 'function') {
+      window.switchView(evalViewId);
+    }
+
+    // Mantiene el submenú desplegado si el sidebar está expandido
+    var group = document.getElementById('navGroupEvaluaciones');
+    var trigger = document.getElementById('btnNavEvaluaciones');
+    var shell = document.getElementById('appShell');
+    if (group && (!shell || !shell.classList.contains('sidebar-collapsed'))) {
+      group.classList.add('open');
+      if (trigger) trigger.setAttribute('aria-expanded', 'true');
+    }
+  };
+
+  /**
+   * Sincroniza los estados activos del Sidebar, Submenú y Bottom Bar al cambiar de vista.
+   */
+  function syncEvaluacionesNavState(viewId) {
+    var isEvalSub = typeof viewId === 'string' && viewId.indexOf('eval-') === 0;
+    var isEvalAny = viewId === 'evaluaciones' || isEvalSub;
+
+    // Resalta la pestaña "Tests" en la Bottom App Bar móvil cuando está en cualquier evaluación
+    var mobileTestsBtn = document.querySelector('#saBottomBar [data-view="evaluaciones"]');
+    if (mobileTestsBtn) {
+      mobileTestsBtn.classList.toggle('active', isEvalAny);
+    }
+
+    // Resalta el botón padre "Evaluaciones" en el Sidebar solo cuando está en el Hub,
+    // o marca su estado padre activo sutilmente al navegar a una sub-evaluación
+    var parentBtn = document.getElementById('btnNavEvaluaciones');
+    if (parentBtn) {
+      parentBtn.classList.toggle('active', viewId === 'evaluaciones');
+    }
+
+    // Sincroniza el ítem activo dentro del submenú desplegable
+    document.querySelectorAll('#evalSubmenu .sa-subnav-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === viewId);
+    });
+  }
+
+  /**
+   * Filtro instantáneo de tarjetas en el Hub de Evaluaciones.
+   */
+  window.filterEvaluacionesHub = function () {
+    var input = document.getElementById('evalHubSearch');
+    var clearBtn = document.getElementById('btnClearEvalSearch');
+    var emptyBox = document.getElementById('evalHubEmptySearch');
+    var countBadge = document.getElementById('evalHubCountBadge');
+    if (!input) return;
+
+    var raw = input.value.trim();
+    var query = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    if (clearBtn) clearBtn.classList.toggle('visible', raw.length > 0);
+
+    var cards = document.querySelectorAll('#evalHubGrid .eval-card');
+    var visibleCount = 0;
+
+    cards.forEach(function (card) {
+      var text = (card.getAttribute('data-search') || card.textContent || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      var match = !query || text.indexOf(query) !== -1;
+      card.style.display = match ? '' : 'none';
+      if (match) visibleCount++;
+    });
+
+    if (countBadge) {
+      countBadge.textContent = visibleCount + ' de ' + cards.length + ' pruebas';
+    }
+    if (emptyBox) {
+      emptyBox.style.display = visibleCount === 0 ? 'flex' : 'none';
+    }
+  };
+
+  window.clearEvaluacionesSearch = function () {
+    var input = document.getElementById('evalHubSearch');
+    if (!input) return;
+    input.value = '';
+    window.filterEvaluacionesHub();
+    input.focus();
+  };
+
+  document.addEventListener('st:view-shown', function (e) {
+    if (e && e.detail && e.detail.viewId) {
+      syncEvaluacionesNavState(e.detail.viewId);
+    }
+  });
+})();
+</script>
