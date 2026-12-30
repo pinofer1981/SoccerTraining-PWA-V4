@@ -70,6 +70,14 @@
   --sa-info: #0369A1;
   --sa-info-bg: #E0F2FE;
 
+  /* Formato Condicional Exacto — Clasificación IMC Actual (Tabla Pesos) */
+  --sa-imc-normo-bg: #B2FFB2;
+  --sa-imc-normo-text: #009900;
+  --sa-imc-bajo-bg: #FFF2B2;
+  --sa-imc-bajo-text: #CC9900;
+  --sa-imc-sobre-bg: #FFB2B2;
+  --sa-imc-sobre-text: #FF0000;
+
   /* Contraste sobre fondos primarios/acento */
   --sa-on-primary: #FFFFFF;
   --sa-on-accent: #FFFFFF;
@@ -132,6 +140,13 @@ body.dark-mode {
   --sa-danger-bg: rgba(185, 28, 28, 0.28);
   --sa-info: #38BDF8;
   --sa-info-bg: rgba(3, 105, 161, 0.28);
+
+  --sa-imc-normo-bg: rgba(0, 153, 0, 0.24);
+  --sa-imc-normo-text: #86EFAC;
+  --sa-imc-bajo-bg: rgba(204, 153, 0, 0.26);
+  --sa-imc-bajo-text: #FDE047;
+  --sa-imc-sobre-bg: rgba(255, 0, 0, 0.24);
+  --sa-imc-sobre-text: #FCA5A5;
 
   --sa-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
   --sa-shadow-md: 0 12px 30px rgba(0, 0, 0, 0.45);
@@ -2217,6 +2232,28 @@ dialog.ant-carta-modal {
   height: 17px;
   accent-color: var(--sa-accent);
 }
+
+/* Formato Condicional — Clasificación IMC Actual (idéntico a columna K de Tabla Pesos) */
+.sa-input.cpt-imc-normopeso {
+  background: var(--sa-imc-normo-bg);
+  color: var(--sa-imc-normo-text);
+  border-color: var(--sa-imc-normo-text);
+  font-weight: 700;
+}
+
+.sa-input.cpt-imc-bajopeso {
+  background: var(--sa-imc-bajo-bg);
+  color: var(--sa-imc-bajo-text);
+  border-color: var(--sa-imc-bajo-text);
+  font-weight: 700;
+}
+
+.sa-input.cpt-imc-sobrepeso {
+  background: var(--sa-imc-sobre-bg);
+  color: var(--sa-imc-sobre-text);
+  border-color: var(--sa-imc-sobre-text);
+  font-weight: 700;
+}
 </style>
 
 </head>
@@ -3679,19 +3716,214 @@ dialog.ant-carta-modal {
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 02 / 09</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="sa-badge sa-badge-accent" id="cptModeBadge">Modo: Nuevo Control</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 02 / 09</span>
+            </div>
           </div>
+
           <div class="sa-view-header">
             <div>
               <h1 id="hEvalPesoTalla"><i class="fa-solid fa-weight-scale" style="color:var(--sa-accent); margin-right:8px;"></i>Control Peso / Talla</h1>
-              <p class="sa-view-subtitle">Báscula, tallímetro y seguimiento periódico de crecimiento.</p>
+              <p class="sa-view-subtitle">Seguimiento de peso, estatura e IMC conectado a <code>🟢SoccerTraining → Control Peso</code> (Tabla Pesos).</p>
             </div>
           </div>
-          <div id="form-container-peso-talla" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-weight-scale"></i></div>
-            <div class="sa-empty-title">Control Peso / Talla</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
-          </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
+          <article class="card card-accent-primary mb-18">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-filter"></i></div>
+                <div>
+                  <h2>Filtros de Búsqueda</h2>
+                  <p class="sa-help-text">Selecciona Equipo, luego Deportista y Cod Evaluación para consultar o editar controles previos.</p>
+                </div>
+              </div>
+            </div>
+            <div class="dep-grid">
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="cptFiltroEquipo">Equipos</label>
+                <select id="cptFiltroEquipo" class="sa-select is-placeholder" onchange="onCptFiltroEquipoChange()">
+                  <option value="">Todos / Selecciona Equipo…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="cptFiltroDeportista">Deportistas</label>
+                <select id="cptFiltroDeportista" class="sa-select is-placeholder" onchange="onCptFiltroDeportistaChange()" disabled>
+                  <option value="">Selecciona un deportista…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="cptFiltroCodigo">Cod Evaluación</label>
+                <select id="cptFiltroCodigo" class="sa-select is-placeholder" onchange="onCptFiltroCodigoChange()" disabled>
+                  <option value="">Selecciona Cod Evaluación…</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO CONTROL PESO / TALLA (2 SECCIONES) -->
+          <form id="pesoTallaForm" class="sa-grid" onsubmit="return false;" novalidate>
+
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="card card-accent-primary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">1</span>
+                  <div>
+                    <h2>Sección 1. Datos Deportivos</h2>
+                    <p class="sa-help-text">Ingresa el NUIP para cargar automáticamente foto y perfil desde la base de datos.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ant-photo-wrap mb-18">
+                <img id="cptFotoPreview" class="ant-photo-circle" alt="Foto del Deportista" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%23EFF6FF'/%3E%3Ccircle cx='64' cy='48' r='22' fill='%23153E7E'/%3E%3Cpath d='M24 114c4-22 20-34 40-34s36 12 40 34' fill='%230B2249'/%3E%3C/svg%3E">
+                <div>
+                  <strong style="font-size:0.9rem; color:var(--sa-text);">Foto del Deportista</strong>
+                  <p class="sa-help-text">Se consulta automáticamente en <code>Deportistas → Link de foto</code> mediante el NUIP (solo lectura).</p>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptNuip">NUIP <span class="sa-required">*</span></label>
+                  <input type="text" inputmode="numeric" maxlength="10" id="cptNuip" class="sa-input sensitive-data" placeholder="Hasta 10 dígitos" required>
+                </div>
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="cptDeportista">Deportistas</label>
+                  <input type="text" id="cptDeportista" class="sa-input dep-readonly" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptEquipo">Equipo</label>
+                  <input type="text" id="cptEquipo" class="sa-input dep-readonly" placeholder="Automático" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptPosicion">Posición</label>
+                  <input type="text" id="cptPosicion" class="sa-input dep-readonly" placeholder="Automático" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptFechaNacimiento">Fecha de Nacimiento</label>
+                  <input type="date" id="cptFechaNacimiento" class="sa-input dep-readonly" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptEdad">Edad</label>
+                  <input type="text" id="cptEdad" class="sa-input dep-readonly" placeholder="0.00" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptSexo">Sexo</label>
+                  <input type="text" id="cptSexo" class="sa-input dep-readonly" placeholder="Automático" readonly tabindex="-1">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: DATOS EVALUACIÓN -->
+            <article class="card card-accent-secondary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">2</span>
+                  <div>
+                    <h2>Sección 2. Datos Evaluación</h2>
+                    <p class="sa-help-text">IMC y Clasificación IMC Actual se calculan automáticamente desde las fórmulas de la tabla Pesos.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptCodigo">Cod Evaluación</label>
+                  <input type="text" id="cptCodigo" class="sa-input dep-readonly" value="CPT0001" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptFechaEvaluacion">Fecha de Evaluación</label>
+                  <input type="date" id="cptFechaEvaluacion" class="sa-input">
+                </div>
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="cptPesoKg">Peso (kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" min="15" max="150" id="cptPesoKg" class="sa-input" placeholder="Ej. 52.80" required>
+                </div>
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="cptTallaCm">Talla (Cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="80" max="230" id="cptTallaCm" class="sa-input" placeholder="Ej. 169" required>
+                </div>
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="cptTallaMt">Talla (Mt) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" min="0.80" max="2.30" id="cptTallaMt" class="sa-input" placeholder="Ej. 1.69" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="cptImc">IMC</label>
+                  <input type="text" id="cptImc" class="sa-input dep-readonly" placeholder="Calculado por tabla" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-8">
+                  <label class="sa-label" for="cptClasificacionImc">Clasificación IMC Actual</label>
+                  <input type="text" id="cptClasificacionImc" class="sa-input dep-readonly" placeholder="Calculado por tabla Pesos" readonly tabindex="-1">
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="dep-form-actions" role="toolbar" aria-label="Acciones del formulario Control Peso / Talla">
+              <button type="button" id="btnCptNuevo" class="btn btn-soft" onclick="cptNuevo()">
+                <i class="fa-solid fa-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnCptGuardar" class="btn btn-primary" onclick="cptGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnCptEditar" class="btn btn-outline" onclick="cptEditar()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnCptGuardarEdicion" class="btn btn-accent" onclick="cptGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnCptEliminar" class="btn btn-danger" onclick="cptPedirConfirmacionEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnCptLimpiar" class="btn btn-outline" onclick="cptLimpiar(true, true)">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnCptEnviar" class="btn btn-accent" onclick="openEnviarPesosModal()" style="margin-left:auto;">
+                <i class="fa-solid fa-paper-plane"></i> Enviar Pesos
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE CONTROL DE PESOS (Debajo del formulario) -->
+          <article class="card card-accent-secondary mt-24">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-table"></i></div>
+                <div>
+                  <h2>Tabla de Control de Pesos</h2>
+                  <p class="sa-help-text">Haz clic en una fila para cargarla en el formulario. Permanece vacía sin filtros activos.</p>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral" id="cptTablaCount">0 resultados</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de control de pesos">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>Talla(Cm)</th>
+                    <th>Peso (Kg)</th>
+                    <th>Clasificación Somatotipo</th>
+                  </tr>
+                </thead>
+                <tbody id="cptTablaTbody">
+                  <tr>
+                    <td colspan="7" style="text-align:center; padding:26px; color:var(--sa-muted);">
+                      <i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>
+                      Usa los filtros superiores (<strong>Equipos</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para listar registros de Control Peso / Talla.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-saltos" class="view-pane" aria-labelledby="hEvalSaltos">
@@ -4209,6 +4441,119 @@ dialog.ant-carta-modal {
     <div class="sa-modal-foot">
       <button type="button" class="btn btn-outline btn-sm" onclick="closeCartaModal()">Cancelar</button>
       <button type="button" id="btnCartaEnviar" class="btn btn-accent btn-sm" onclick="enviarCartaSeleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Modal de Confirmación de Eliminación (Control Peso / Talla) -->
+  <dialog id="cptConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="cptDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="cptDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Control de Peso?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>Pesos</strong>:</p>
+      <p id="cptDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('cptConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="cptConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe de Control Peso / Talla (WhatsApp / Correo Alumno y Acudiente) -->
+  <dialog id="cptEnviarModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="cptEnviarTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="cptEnviarTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-paper-plane" style="color:var(--sa-accent); margin-right:6px;"></i>Enviar Informe Control Peso / Talla
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Escoge los canales de envío por separado para el Alumno y/o el Acudiente.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeEnviarPesosModal()" aria-label="Cerrar Enviar Pesos">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="cptEnvCodEval">Cod Evaluación</label>
+          <input type="text" id="cptEnvCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="cptEnvDeportista">Deportista</label>
+          <input type="text" id="cptEnvDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="cptEnvResumen">Resumen Control</label>
+          <input type="text" id="cptEnvResumen" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkCptWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="cptEnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkCptEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="cptEnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkCptWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="cptEnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkCptEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="cptEnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="cptWabaBadge">WhatsApp del Usuario (wa.me +57)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="cptWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="cptWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="cptWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="cptWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdePesos()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarPesosModal()">Cancelar</button>
+      <button type="button" id="btnCptEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarPesosSeleccionados()">
         <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
       </button>
     </div>
@@ -6718,6 +7063,828 @@ dialog.ant-carta-modal {
   document.addEventListener('st:view-shown', function (e) {
     if (e && e.detail && e.detail.viewId === 'eval-antropometrias') {
       initAntropometriaModule();
+    }
+  });
+})();
+</script>
+
+  <script>
+/* ============================================================================
+   FASE 2 (EVALUACIÓN 02/09): CONTROL PESO / TALLA — LÓGICA CLIENTE
+   Archivo: PesoTallaScript.html
+   Filtros en cascada · Búsqueda NUIP · CRUD · Modal Enviar Pesos (WA/Correo)
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  const CPT_AVATAR_SVG =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' +
+        '<rect width="128" height="128" rx="64" fill="#EFF6FF"/>' +
+        '<circle cx="64" cy="48" r="22" fill="#153E7E"/>' +
+        '<path d="M24 114c4-22 20-34 40-34s36 12 40 34" fill="#0B2249"/>' +
+      '</svg>'
+    );
+
+  const CPT_STATE = {
+    initialized: false,
+    mode: 'new', // 'new' | 'view' | 'edit'
+    selectedCodigo: '',
+    nextCodigo: 'CPT0001',
+    wabaConfigured: false,
+    deportistasByNuip: {},
+    evaluaciones: [],
+    catalogs: {
+      equipos: ['2012 Evolución', '2014 Desarrollo', 'U17 A', 'U15 A']
+    }
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function isGAS() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function getGasUrl() {
+    return (localStorage.getItem('st_gas_webapp_url') || '').trim();
+  }
+
+  function normNuip(v) {
+    var d = String(v || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.length < 10 ? d.padStart(10, '0') : d.slice(0, 10);
+  }
+
+  function escHtml(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function showCenterModal(type, title, sub, allowClose) {
+    var dlg = $('depStatusModal');
+    if (!dlg) { showToast(title, type); return; }
+    var iconWrap = $('depStatusIcon');
+    $('depStatusTitle').textContent = title;
+    $('depStatusSub').textContent = sub || '';
+    $('depStatusCloseBtn').style.display = allowClose === false ? 'none' : 'inline-flex';
+    iconWrap.className = 'dep-status-icon is-' + type;
+    if (type === 'loading') {
+      iconWrap.innerHTML = '<div class="dep-spinner-ring" aria-hidden="true"></div>';
+      dlg.setAttribute('closedby', 'none');
+    } else if (type === 'success') {
+      iconWrap.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      dlg.setAttribute('closedby', 'any');
+    } else if (type === 'warning') {
+      iconWrap.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+      dlg.setAttribute('closedby', 'any');
+    } else {
+      iconWrap.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+      dlg.setAttribute('closedby', 'any');
+    }
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function setImgWithFallback(imgEl, url, fileId) {
+    if (!imgEl) return;
+    imgEl.onerror = function () {
+      if (fileId && imgEl.dataset.triedThumb !== '1') {
+        imgEl.dataset.triedThumb = '1';
+        imgEl.src = 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w400';
+      } else {
+        imgEl.onerror = null;
+        imgEl.src = CPT_AVATAR_SVG;
+      }
+    };
+    imgEl.dataset.triedThumb = '0';
+    imgEl.src = url || CPT_AVATAR_SVG;
+  }
+
+  function fillCptSelect(id, items, placeholder) {
+    var sel = $(id);
+    if (!sel) return;
+    var cur = sel.value;
+    sel.innerHTML = '';
+    var o0 = document.createElement('option');
+    o0.value = '';
+    o0.textContent = placeholder || 'Seleccionar…';
+    sel.appendChild(o0);
+    (items || []).forEach(function (it) {
+      var o = document.createElement('option');
+      o.value = it;
+      o.textContent = it;
+      sel.appendChild(o);
+    });
+    if (cur) sel.value = cur;
+    sel.classList.toggle('is-placeholder', !sel.value);
+  }
+
+  /* ==========================================================================
+     INICIALIZACIÓN Y CARGA DE DATOS DESDE "Control Peso" (TABLA PESOS)
+     ========================================================================== */
+  function initPesoTallaModule() {
+    if (CPT_STATE.initialized) return;
+    CPT_STATE.initialized = true;
+    bindCptEvents();
+    setCptMode('new');
+    loadPesoTallaData();
+  }
+
+  function applyCptBootstrap(res) {
+    if (!res || res.status !== 'ok' || !res.data) {
+      applyCptDemoFallback();
+      return;
+    }
+    var d = res.data;
+    CPT_STATE.nextCodigo = d.nextCodigo || 'CPT0001';
+    CPT_STATE.wabaConfigured = Boolean(d.wabaConfigured);
+    CPT_STATE.deportistasByNuip = d.deportistasByNuip || {};
+    CPT_STATE.evaluaciones = d.evaluaciones || [];
+    CPT_STATE.catalogs = d.catalogs || CPT_STATE.catalogs;
+
+    populateCptFilters();
+    if (CPT_STATE.mode === 'new' && $('cptCodigo')) {
+      $('cptCodigo').value = CPT_STATE.nextCodigo;
+    }
+    renderCptTable();
+  }
+
+  function applyCptDemoFallback() {
+    CPT_STATE.nextCodigo = 'CPT0003';
+    CPT_STATE.deportistasByNuip = {
+      '1063166900': {
+        nuip: '1063166900', deportista: 'Willian Andres Fuentes Negrete', equipo: '2012 Evolución',
+        posicion: 'Mediocentro', fechaNacimiento: '2012-04-12', edad: '14.70', sexo: 'Masculino',
+        fotoFileId: '', fotoPreviewUrl: '',
+        whatsappAlumno: '573001112233', correoAlumno: 'willian@club.com',
+        whatsappAcudiente: '573104445566', correoAcudiente: 'acudiente.willian@correo.com'
+      },
+      '1062979493': {
+        nuip: '1062979493', deportista: 'Juan Andres Navarro Martinez', equipo: '2014 Desarrollo',
+        posicion: 'Extremo Derecho', fechaNacimiento: '2014-08-20', edad: '12.35', sexo: 'Masculino',
+        fotoFileId: '', fotoPreviewUrl: '',
+        whatsappAlumno: '573015556677', correoAlumno: 'juan.navarro@club.com',
+        whatsappAcudiente: '573118889900', correoAcudiente: 'acudiente.juan@correo.com'
+      }
+    };
+    CPT_STATE.evaluaciones = [
+      {
+        'Cod Evaluación': 'CPT0001', 'NUIP': '1063166900', 'Deportistas': 'Willian Andres Fuentes Negrete',
+        'Equipo': '2012 Evolución', 'Posición': 'Mediocentro', 'Fecha de Nacimiento': '2012-04-12',
+        'Edad': '14.70', 'Sexo': 'Masculino', 'Fecha de Evaluación': '2026-10-17',
+        'Peso (kg)': '52.80', 'Talla (Cm)': '169', 'Talla (Mt)': '1.69',
+        'IMC': '18.5', 'Clasificación IMC Actual': 'Normopeso',
+        'Clasificación Somatotipo': 'Ecto-Mesomorfo', fotoFileId: '', fotoPreviewUrl: ''
+      },
+      {
+        'Cod Evaluación': 'CPT0002', 'NUIP': '1062979493', 'Deportistas': 'Juan Andres Navarro Martinez',
+        'Equipo': '2014 Desarrollo', 'Posición': 'Extremo Derecho', 'Fecha de Nacimiento': '2014-08-20',
+        'Edad': '12.35', 'Sexo': 'Masculino', 'Fecha de Evaluación': '2026-10-17',
+        'Peso (kg)': '59.85', 'Talla (Cm)': '170', 'Talla (Mt)': '1.70',
+        'IMC': '20.7', 'Clasificación IMC Actual': 'Normopeso',
+        'Clasificación Somatotipo': 'Mesomorfo Balanceado', fotoFileId: '', fotoPreviewUrl: ''
+      }
+    ];
+    populateCptFilters();
+    if ($('cptCodigo')) $('cptCodigo').value = CPT_STATE.nextCodigo;
+    renderCptTable();
+  }
+
+  function loadPesoTallaData() {
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(applyCptBootstrap)
+        .withFailureHandler(function () { applyCptDemoFallback(); })
+        .getPesoTallaBootstrap();
+    } else if (getGasUrl()) {
+      fetch(getGasUrl() + '?action=cptBootstrap')
+        .then(function (r) { return r.json(); })
+        .then(applyCptBootstrap)
+        .catch(function () { applyCptDemoFallback(); });
+    } else {
+      applyCptDemoFallback();
+    }
+  }
+
+  /* ==========================================================================
+     FILTROS EN CASCADA (Equipos → Deportistas → Cod Evaluación)
+     ========================================================================== */
+  function populateCptFilters() {
+    var equiposSet = {};
+    (CPT_STATE.catalogs.equipos || []).forEach(function (e) { if (e) equiposSet[e] = true; });
+    CPT_STATE.evaluaciones.forEach(function (ev) { if (ev['Equipo']) equiposSet[ev['Equipo']] = true; });
+    fillCptSelect('cptFiltroEquipo', Object.keys(equiposSet).sort(), 'Todos / Selecciona Equipo…');
+  }
+
+  window.onCptFiltroEquipoChange = function () {
+    var eq = $('cptFiltroEquipo').value;
+    $('cptFiltroEquipo').classList.toggle('is-placeholder', !eq);
+
+    var depSel = $('cptFiltroDeportista');
+    var codSel = $('cptFiltroCodigo');
+    codSel.innerHTML = '<option value="">Selecciona Cod Evaluación…</option>';
+    codSel.disabled = true;
+    codSel.classList.add('is-placeholder');
+
+    if (!eq) {
+      depSel.innerHTML = '<option value="">Selecciona un deportista…</option>';
+      depSel.disabled = true;
+      depSel.classList.add('is-placeholder');
+      renderCptTable();
+      return;
+    }
+
+    var depsSet = {};
+    CPT_STATE.evaluaciones.forEach(function (ev) {
+      if (ev['Equipo'] === eq && ev['Deportistas']) depsSet[ev['Deportistas']] = true;
+    });
+    var deps = Object.keys(depsSet).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+    fillCptSelect('cptFiltroDeportista', deps, deps.length ? 'Selecciona Deportista (' + deps.length + ')…' : 'Sin controles en este equipo');
+    depSel.disabled = !deps.length;
+    renderCptTable();
+  };
+
+  window.onCptFiltroDeportistaChange = function () {
+    var eq = $('cptFiltroEquipo').value;
+    var dep = $('cptFiltroDeportista').value;
+    $('cptFiltroDeportista').classList.toggle('is-placeholder', !dep);
+
+    var codSel = $('cptFiltroCodigo');
+    if (!dep) {
+      codSel.innerHTML = '<option value="">Selecciona Cod Evaluación…</option>';
+      codSel.disabled = true;
+      codSel.classList.add('is-placeholder');
+      renderCptTable();
+      return;
+    }
+
+    var cods = CPT_STATE.evaluaciones
+      .filter(function (ev) { return (!eq || ev['Equipo'] === eq) && ev['Deportistas'] === dep; })
+      .map(function (ev) { return ev['Cod Evaluación']; })
+      .filter(Boolean);
+
+    fillCptSelect('cptFiltroCodigo', cods, cods.length ? 'Selecciona Cod Evaluación (' + cods.length + ')…' : 'Sin códigos');
+    codSel.disabled = !cods.length;
+    renderCptTable();
+  };
+
+  window.onCptFiltroCodigoChange = function () {
+    var cod = $('cptFiltroCodigo').value;
+    $('cptFiltroCodigo').classList.toggle('is-placeholder', !cod);
+    if (cod) {
+      var ev = CPT_STATE.evaluaciones.find(function (x) { return x['Cod Evaluación'] === cod; });
+      if (ev) loadCptRecordIntoForm(ev);
+    }
+    renderCptTable();
+  };
+
+  /* ==========================================================================
+     TABLA INFERIOR DE CONTROL DE PESOS (Vacía si no hay filtros activos)
+     ========================================================================== */
+  function renderCptTable() {
+    var tbody = $('cptTablaTbody');
+    var countBadge = $('cptTablaCount');
+    if (!tbody) return;
+
+    var eq = $('cptFiltroEquipo') ? $('cptFiltroEquipo').value : '';
+    var dep = $('cptFiltroDeportista') ? $('cptFiltroDeportista').value : '';
+    var cod = $('cptFiltroCodigo') ? $('cptFiltroCodigo').value : '';
+
+    if (!eq && !dep && !cod) {
+      if (countBadge) countBadge.textContent = '0 resultados';
+      tbody.innerHTML =
+        '<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--sa-muted);">' +
+          '<i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>' +
+          'Usa los filtros superiores (<strong>Equipos</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para listar registros de Control Peso / Talla.' +
+        '</td></tr>';
+      return;
+    }
+
+    var filtered = CPT_STATE.evaluaciones.filter(function (ev) {
+      if (eq && ev['Equipo'] !== eq) return false;
+      if (dep && ev['Deportistas'] !== dep) return false;
+      if (cod && ev['Cod Evaluación'] !== cod) return false;
+      return true;
+    });
+
+    if (countBadge) countBadge.textContent = filtered.length + ' resultado(s)';
+
+    if (!filtered.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="7" style="text-align:center; padding:22px; color:var(--sa-muted);">' +
+          'No se encontraron registros de Control Peso / Talla con los filtros seleccionados.' +
+        '</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    filtered.forEach(function (ev) {
+      var tr = document.createElement('tr');
+      tr.className = 'dep-table-row-clickable';
+      tr.onclick = function () { loadCptRecordIntoForm(ev); };
+      tr.innerHTML =
+        '<td><strong>' + escHtml(ev['Equipo']) + '</strong></td>' +
+        '<td>' + escHtml(ev['Deportistas']) + '<br><span class="sa-help-text">' + escHtml(ev['Cod Evaluación']) + '</span></td>' +
+        '<td>' + escHtml(ev['Fecha de Evaluación'] || '—') + '</td>' +
+        '<td>' + escHtml(ev['Posición'] || '—') + '</td>' +
+        '<td>' + escHtml(ev['Talla (Cm)'] || '—') + '</td>' +
+        '<td>' + escHtml(ev['Peso (kg)'] || '—') + '</td>' +
+        '<td><span class="sa-badge sa-badge-accent">' + escHtml(ev['Clasificación Somatotipo'] || 'Sin somatotipo') + '</span></td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* ==========================================================================
+     BÚSQUEDA POR NUIP Y CARGA DE REGISTRO EN EL FORMULARIO
+     ========================================================================== */
+  function applyImcConditionalStyle(el, rawVal) {
+    if (!el) return;
+    el.classList.remove('cpt-imc-normopeso', 'cpt-imc-bajopeso', 'cpt-imc-sobrepeso');
+    var v = String(rawVal || '').trim().toLowerCase();
+    if (!v) return;
+    if (v.indexOf('normo') !== -1) {
+      el.classList.add('cpt-imc-normopeso');
+    } else if (v.indexOf('bajo') !== -1) {
+      el.classList.add('cpt-imc-bajopeso');
+    } else if (v.indexOf('sobre') !== -1 || v.indexOf('obes') !== -1) {
+      el.classList.add('cpt-imc-sobrepeso');
+    }
+  }
+
+  function clearCptSection1Readonly() {
+    ['cptDeportista', 'cptEquipo', 'cptPosicion', 'cptFechaNacimiento', 'cptEdad', 'cptSexo'].forEach(function (id) {
+      if ($(id)) $(id).value = '';
+    });
+    setImgWithFallback($('cptFotoPreview'), '', '');
+  }
+
+  function lookupNuipInPesoTalla(nuipVal) {
+    var norm = normNuip(nuipVal);
+    if (!norm) { clearCptSection1Readonly(); return; }
+
+    var depInfo = CPT_STATE.deportistasByNuip[norm];
+    if (!depInfo) {
+      clearCptSection1Readonly();
+      showCenterModal('warning', 'No se Encuentra Registrado', 'El NUIP ' + norm + ' no existe en la tabla Deportistas.');
+      return;
+    }
+
+    $('cptDeportista').value = depInfo.deportista || '';
+    $('cptEquipo').value = depInfo.equipo || '';
+    $('cptPosicion').value = depInfo.posicion || '';
+    $('cptFechaNacimiento').value = depInfo.fechaNacimiento || '';
+    $('cptEdad').value = depInfo.edad || '';
+    $('cptSexo').value = depInfo.sexo || '';
+    setImgWithFallback($('cptFotoPreview'), depInfo.fotoPreviewUrl, depInfo.fotoFileId);
+
+    // Si el jugador tiene una evaluación previa en Pesos, pre-muestra su último IMC referencial con formato condicional
+    var latest = null;
+    for (var i = CPT_STATE.evaluaciones.length - 1; i >= 0; i--) {
+      if (CPT_STATE.evaluaciones[i]['NUIP'] === norm) { latest = CPT_STATE.evaluaciones[i]; break; }
+    }
+    if (latest && CPT_STATE.mode === 'new') {
+      $('cptImc').value = latest['IMC'] || '';
+      $('cptClasificacionImc').value = latest['Clasificación IMC Actual'] || '';
+      applyImcConditionalStyle($('cptClasificacionImc'), latest['Clasificación IMC Actual']);
+    } else if (CPT_STATE.mode === 'new') {
+      $('cptImc').value = '';
+      $('cptClasificacionImc').value = '';
+      applyImcConditionalStyle($('cptClasificacionImc'), '');
+    }
+  }
+
+  function loadCptRecordIntoForm(ev) {
+    CPT_STATE.selectedCodigo = ev['Cod Evaluación'] || '';
+    $('cptCodigo').value = CPT_STATE.selectedCodigo;
+    $('cptNuip').value = ev['NUIP'] || '';
+    $('cptDeportista').value = ev['Deportistas'] || '';
+    $('cptEquipo').value = ev['Equipo'] || '';
+    $('cptPosicion').value = ev['Posición'] || '';
+    $('cptFechaNacimiento').value = ev['Fecha de Nacimiento'] || '';
+    $('cptEdad').value = ev['Edad'] || '';
+    $('cptSexo').value = ev['Sexo'] || '';
+    setImgWithFallback($('cptFotoPreview'), ev.fotoPreviewUrl, ev.fotoFileId);
+
+    $('cptFechaEvaluacion').value = ev['Fecha de Evaluación'] || '';
+    $('cptPesoKg').value = String(ev['Peso (kg)'] || '').replace(',', '.');
+    $('cptTallaCm').value = String(ev['Talla (Cm)'] || '').replace(',', '.');
+    $('cptTallaMt').value = String(ev['Talla (Mt)'] || '').replace(',', '.');
+    $('cptImc').value = ev['IMC'] || '';
+    $('cptClasificacionImc').value = ev['Clasificación IMC Actual'] || '';
+    applyImcConditionalStyle($('cptClasificacionImc'), ev['Clasificación IMC Actual']);
+
+    setCptMode('view');
+    showToast('Control cargado: ' + ev['Cod Evaluación'] + ' (' + ev['Deportistas'] + ').', 'info');
+  }
+
+  function setCptInputsDisabled(disabled) {
+    var form = $('pesoTallaForm');
+    if (!form) return;
+    var readonlyIds = {
+      cptCodigo: 1, cptDeportista: 1, cptEquipo: 1, cptPosicion: 1,
+      cptFechaNacimiento: 1, cptEdad: 1, cptSexo: 1, cptImc: 1, cptClasificacionImc: 1
+    };
+    form.querySelectorAll('input, select').forEach(function (el) {
+      if (readonlyIds[el.id]) {
+        el.readOnly = true;
+        el.tabIndex = -1;
+        return;
+      }
+      el.disabled = disabled;
+    });
+  }
+
+  function setCptMode(mode) {
+    CPT_STATE.mode = mode;
+    var badge = $('cptModeBadge');
+    var bGuardar = $('btnCptGuardar');
+    var bEditar = $('btnCptEditar');
+    var bGuardarEd = $('btnCptGuardarEdicion');
+    var bEliminar = $('btnCptEliminar');
+    var bEnviar = $('btnCptEnviar');
+
+    if (mode === 'new') {
+      setCptInputsDisabled(false);
+      if ($('cptCodigo')) $('cptCodigo').value = CPT_STATE.nextCodigo;
+      if (badge) badge.textContent = 'Modo: Nuevo Control';
+      if (bGuardar) bGuardar.disabled = false;
+      if (bEditar) bEditar.disabled = true;
+      if (bGuardarEd) bGuardarEd.disabled = true;
+      if (bEliminar) bEliminar.disabled = true;
+      if (bEnviar) bEnviar.disabled = false;
+    } else if (mode === 'view') {
+      setCptInputsDisabled(true);
+      if (badge) badge.textContent = 'Modo: Consulta (' + CPT_STATE.selectedCodigo + ')';
+      if (bGuardar) bGuardar.disabled = true;
+      if (bEditar) bEditar.disabled = false;
+      if (bGuardarEd) bGuardarEd.disabled = true;
+      if (bEliminar) bEliminar.disabled = false;
+      if (bEnviar) bEnviar.disabled = false;
+    } else if (mode === 'edit') {
+      setCptInputsDisabled(false);
+      if (badge) badge.textContent = 'Modo: Editando (' + CPT_STATE.selectedCodigo + ')';
+      if (bGuardar) bGuardar.disabled = true;
+      if (bEditar) bEditar.disabled = true;
+      if (bGuardarEd) bGuardarEd.disabled = false;
+      if (bEliminar) bEliminar.disabled = false;
+      if (bEnviar) bEnviar.disabled = false;
+    }
+  }
+
+  function bindCptEvents() {
+    var nuipEl = $('cptNuip');
+    if (nuipEl) {
+      nuipEl.addEventListener('input', function () {
+        nuipEl.value = nuipEl.value.replace(/\D/g, '').slice(0, 10);
+      });
+      nuipEl.addEventListener('blur', function () {
+        if (!nuipEl.value) return;
+        var norm = normNuip(nuipEl.value);
+        nuipEl.value = norm;
+        lookupNuipInPesoTalla(norm);
+      });
+    }
+
+    // Autocompleta sugerencia de Talla (Mt) al ingresar Talla (Cm), manteniendo Talla (Mt) editable
+    var tallaCmEl = $('cptTallaCm');
+    if (tallaCmEl) {
+      tallaCmEl.addEventListener('input', function () {
+        var cm = parseFloat(tallaCmEl.value);
+        if (!isNaN(cm) && cm > 0 && $('cptTallaMt')) {
+          $('cptTallaMt').value = (cm / 100).toFixed(2);
+        }
+      });
+    }
+  }
+
+  /* ==========================================================================
+     RECOLECCIÓN Y BOTONES CRUD
+     ========================================================================== */
+  function collectCptPayload() {
+    var form = $('pesoTallaForm');
+    if (!form.reportValidity()) return null;
+
+    var nuip = normNuip($('cptNuip').value);
+    $('cptNuip').value = nuip;
+    if (!nuip) {
+      showCenterModal('warning', 'No se Encuentra Registrado', 'Ingresa un NUIP válido de hasta 10 dígitos.');
+      return null;
+    }
+
+    return {
+      'Cod Evaluación': $('cptCodigo').value.trim(),
+      'NUIP': nuip,
+      'Fecha de Evaluación': $('cptFechaEvaluacion').value,
+      'Peso (kg)': $('cptPesoKg').value,
+      'Talla (Cm)': $('cptTallaCm').value,
+      'Talla (Mt)': $('cptTallaMt').value
+    };
+  }
+
+  window.cptNuevo = function () {
+    cptLimpiar(false, false);
+    setCptMode('new');
+    if ($('cptNuip')) $('cptNuip').focus();
+    showToast('Formulario listo para nuevo control (' + CPT_STATE.nextCodigo + ').', 'info');
+  };
+
+  window.cptLimpiar = function (clearFilters, announce) {
+    var form = $('pesoTallaForm');
+    if (form) form.reset();
+    CPT_STATE.selectedCodigo = '';
+    clearCptSection1Readonly();
+    if ($('cptCodigo')) $('cptCodigo').value = CPT_STATE.nextCodigo;
+    if ($('cptImc')) $('cptImc').value = '';
+    if ($('cptClasificacionImc')) {
+      $('cptClasificacionImc').value = '';
+      applyImcConditionalStyle($('cptClasificacionImc'), '');
+    }
+
+    if (clearFilters !== false) {
+      if ($('cptFiltroEquipo')) {
+        $('cptFiltroEquipo').value = '';
+        $('cptFiltroEquipo').classList.add('is-placeholder');
+      }
+      if ($('cptFiltroDeportista')) {
+        $('cptFiltroDeportista').innerHTML = '<option value="">Selecciona un deportista…</option>';
+        $('cptFiltroDeportista').disabled = true;
+        $('cptFiltroDeportista').classList.add('is-placeholder');
+      }
+      if ($('cptFiltroCodigo')) {
+        $('cptFiltroCodigo').innerHTML = '<option value="">Selecciona Cod Evaluación…</option>';
+        $('cptFiltroCodigo').disabled = true;
+        $('cptFiltroCodigo').classList.add('is-placeholder');
+      }
+      renderCptTable();
+    }
+    setCptMode('new');
+    if (announce !== false) showToast('Formulario y filtros limpiados.', 'info');
+  };
+
+  window.cptEditar = function () {
+    if (!CPT_STATE.selectedCodigo) {
+      showToast('Selecciona primero un registro para editar.', 'warning');
+      return;
+    }
+    setCptMode('edit');
+    showToast('Edición habilitada para ' + CPT_STATE.selectedCodigo + '.', 'info');
+  };
+
+  window.cptGuardar = function () {
+    var payload = collectCptPayload();
+    if (!payload) return;
+    if (!isGAS() && !getGasUrl()) {
+      showCenterModal('warning', 'Conecta tu Google Apps Script', 'Abre tu aplicación en Google Apps Script o conecta su URL para guardar en Control Peso.');
+      return;
+    }
+
+    showCenterModal('loading', 'Procesando Datos', 'Guardando registro en 🟢SoccerTraining → Control Peso…', false);
+
+    var onOk = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('warning', (res && res.message) || 'No se pudo guardar', '');
+        return;
+      }
+      cptLimpiar(false, false);
+      loadPesoTallaData();
+      showCenterModal('success', 'Guardado con Éxito', 'Código asignado: ' + (res.data && res.data.codigo ? res.data.codigo : ''));
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al guardar', err.message || String(err)); })
+        .guardarPesoTalla(payload);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'cptGuardar', payload: payload })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) { showCenterModal('danger', 'Error al guardar', err.message || String(err)); });
+    }
+  };
+
+  window.cptGuardarEdicion = function () {
+    if (!CPT_STATE.selectedCodigo) return;
+    var payload = collectCptPayload();
+    if (!payload) return;
+    if (!isGAS() && !getGasUrl()) {
+      showCenterModal('warning', 'Conecta tu Google Apps Script', 'Conecta tu Web App de Apps Script para guardar cambios.');
+      return;
+    }
+
+    showCenterModal('loading', 'Procesando Datos', 'Actualizando ' + CPT_STATE.selectedCodigo + ' en Control Peso…', false);
+
+    var onOk = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('danger', 'No se pudo actualizar', (res && res.message) || 'Error desconocido.');
+        return;
+      }
+      var editedCod = CPT_STATE.selectedCodigo;
+      cptLimpiar(false, false);
+      loadPesoTallaData();
+      showCenterModal('success', 'Editado y guardado Exitosamente', 'Registro ' + editedCod + ' actualizado.');
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al editar', err.message || String(err)); })
+        .editarPesoTallaPorCodigo(payload);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'cptEditar', payload: payload })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) { showCenterModal('danger', 'Error al editar', err.message || String(err)); });
+    }
+  };
+
+  /* Confirmación de Eliminación centrada */
+  window.cptPedirConfirmacionEliminar = function () {
+    if (!CPT_STATE.selectedCodigo) return;
+    $('cptDeleteTargetLabel').textContent = CPT_STATE.selectedCodigo + ' — ' + ($('cptDeportista').value || '');
+    $('cptConfirmDeleteModal').showModal();
+  };
+
+  window.cptConfirmarEliminar = function () {
+    var dlg = $('cptConfirmDeleteModal');
+    if (dlg && dlg.open) dlg.close();
+    var cod = CPT_STATE.selectedCodigo;
+    if (!cod) return;
+
+    showCenterModal('loading', 'Procesando Datos', 'Eliminando registro ' + cod + '…', false);
+
+    var onOk = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('danger', 'No se pudo eliminar', (res && res.message) || 'Error desconocido.');
+        return;
+      }
+      cptLimpiar(true, false);
+      loadPesoTallaData();
+      showCenterModal('success', 'Eliminado Correctamente', 'El registro ' + cod + ' fue eliminado de Control Peso.');
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al eliminar', err.message || String(err)); })
+        .eliminarPesoTallaPorCodigo(cod);
+    } else if (getGasUrl()) {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'cptEliminar', payload: { codEvaluacion: cod } })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) { showCenterModal('danger', 'Error al eliminar', err.message || String(err)); });
+    }
+  };
+
+  /* ==========================================================================
+     MODAL "ENVIAR PESOS" (WhatsApp Business / wa.me +57 y Correo Electrónico)
+     ========================================================================== */
+  window.openEnviarPesosModal = function () {
+    var depName = $('cptDeportista').value.trim();
+    var eq = $('cptEquipo').value.trim();
+    var peso = $('cptPesoKg').value.trim();
+    var tallaCm = $('cptTallaCm').value.trim();
+    var nuip = normNuip($('cptNuip').value);
+
+    if (!depName || !peso || !tallaCm) {
+      showToast('Selecciona un control o ingresa NUIP, Peso y Talla antes de enviar el informe.', 'warning');
+      return;
+    }
+
+    var depInfo = CPT_STATE.deportistasByNuip[nuip] || {};
+    $('cptEnvCodEval').value = $('cptCodigo').value.trim();
+    $('cptEnvDeportista').value = depName;
+    $('cptEnvResumen').value = peso + ' kg · ' + tallaCm + ' cm · IMC ' + ($('cptImc').value || '—') + ' (' + ($('cptClasificacionImc').value || 'Pendiente') + ')';
+    $('cptEnvWaAlumno').value = depInfo.whatsappAlumno || '';
+    $('cptEnvEmailAlumno').value = depInfo.correoAlumno || '';
+    $('cptEnvWaAcudiente').value = depInfo.whatsappAcudiente || '';
+    $('cptEnvEmailAcudiente').value = depInfo.correoAcudiente || '';
+    $('cptWabaBadge').textContent = CPT_STATE.wabaConfigured ? 'WhatsApp Business Activo' : 'WhatsApp del Usuario (wa.me +57)';
+
+    $('cptEnviarModal').showModal();
+  };
+
+  window.closeEnviarPesosModal = function () {
+    var dlg = $('cptEnviarModal');
+    if (dlg && dlg.open) dlg.close();
+  };
+
+  window.guardarWabaConfigDesdePesos = function () {
+    var phoneId = $('cptWabaPhoneId').value.trim();
+    var token = $('cptWabaToken').value.trim();
+    if (!isGAS()) {
+      showToast('Configura WhatsApp Business desde la Web App de Apps Script para guardarlo en PropertiesService.', 'warning');
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (res && res.status === 'ok') {
+          CPT_STATE.wabaConfigured = Boolean(res.data && res.data.wabaConfigured);
+          $('cptWabaBadge').textContent = CPT_STATE.wabaConfigured ? 'WhatsApp Business Activo' : 'WhatsApp del Usuario (wa.me +57)';
+          $('cptWabaToken').value = '';
+          showToast('Configuración de WhatsApp Business actualizada.', 'success');
+        }
+      })
+      .guardarConfigWhatsAppBusiness(phoneId, token);
+  };
+
+  window.enviarPesosSeleccionados = function () {
+    var club = {};
+    try { club = JSON.parse(localStorage.getItem('st_club_profile') || '{}'); } catch (e) {}
+
+    var req = {
+      clubNombre: club.nombre || 'SoccerTraining',
+      codEvaluacion: $('cptCodigo').value.trim(),
+      deportista: $('cptDeportista').value.trim(),
+      equipo: $('cptEquipo').value.trim(),
+      fechaEvaluacion: $('cptFechaEvaluacion').value,
+      pesoKg: $('cptPesoKg').value.trim(),
+      tallaCm: $('cptTallaCm').value.trim(),
+      tallaMt: $('cptTallaMt').value.trim(),
+      imc: $('cptImc').value.trim(),
+      clasificacionImc: $('cptClasificacionImc').value.trim(),
+      sendWaAlumno: $('chkCptWaAlumno').checked,
+      whatsappAlumno: $('cptEnvWaAlumno').value.trim(),
+      sendEmailAlumno: $('chkCptEmailAlumno').checked,
+      correoAlumno: $('cptEnvEmailAlumno').value.trim(),
+      sendWaAcudiente: $('chkCptWaAcudiente').checked,
+      whatsappAcudiente: $('cptEnvWaAcudiente').value.trim(),
+      sendEmailAcudiente: $('chkCptEmailAcudiente').checked,
+      correoAcudiente: $('cptEnvEmailAcudiente').value.trim()
+    };
+
+    if (!req.sendWaAlumno && !req.sendEmailAlumno && !req.sendWaAcudiente && !req.sendEmailAcudiente) {
+      showToast('Selecciona al menos un canal de envío (WhatsApp o Correo).', 'warning');
+      return;
+    }
+
+    window.closeEnviarPesosModal();
+
+    // Si se abre en vista estática sin GAS pero se marcaron canales WhatsApp, abre wa.me directamente
+    if (!isGAS() && !getGasUrl()) {
+      var msg =
+        'Hola! Informe de Control Peso / Talla de ' + req.deportista + ' (' + req.equipo + '): ' +
+        'Peso ' + req.pesoKg + ' kg · Talla ' + req.tallaCm + ' cm (' + req.tallaMt + ' m) · IMC ' + (req.imc || '—') +
+        ' (' + (req.clasificacionImc || '—') + ').';
+      var openWa = function (raw) {
+        var d = String(raw || '').replace(/\D/g, '');
+        if (!d) return;
+        if (d.length === 10) d = '57' + d;
+        window.open('https://wa.me/' + d + '?text=' + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
+      };
+      if (req.sendWaAlumno) openWa(req.whatsappAlumno);
+      if (req.sendWaAcudiente) openWa(req.whatsappAcudiente);
+      showCenterModal('success', 'Enviado Correctamente', 'Informe de Control Peso / Talla procesado.');
+      return;
+    }
+
+    showCenterModal('loading', 'Procesando Datos', 'Enviando informe de Control Peso / Talla…', false);
+
+    var onDone = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('danger', 'Error al enviar', (res && res.message) || 'No se pudo completar el envío.');
+        return;
+      }
+      if (res.data && res.data.whatsappLinks && res.data.whatsappLinks.length) {
+        res.data.whatsappLinks.forEach(function (item) {
+          window.open(item.url, '_blank', 'noopener,noreferrer');
+        });
+      }
+      showCenterModal('success', 'Enviado Correctamente', 'El informe de Control Peso / Talla fue enviado correctamente.');
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onDone)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al enviar', err.message || String(err)); })
+        .enviarInformePesoTalla(req);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'cptEnviarPesos', payload: req })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onDone)
+        .catch(function (err) { showCenterModal('danger', 'Error al enviar', err.message || String(err)); });
+    }
+  };
+
+  document.addEventListener('st:view-shown', function (e) {
+    if (e && e.detail && e.detail.viewId === 'eval-peso-talla') {
+      initPesoTallaModule();
     }
   });
 })();

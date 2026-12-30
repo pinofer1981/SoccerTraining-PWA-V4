@@ -1501,19 +1501,214 @@
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 02 / 09</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="sa-badge sa-badge-accent" id="cptModeBadge">Modo: Nuevo Control</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 02 / 09</span>
+            </div>
           </div>
+
           <div class="sa-view-header">
             <div>
               <h1 id="hEvalPesoTalla"><i class="fa-solid fa-weight-scale" style="color:var(--sa-accent); margin-right:8px;"></i>Control Peso / Talla</h1>
-              <p class="sa-view-subtitle">Báscula, tallímetro y seguimiento periódico de crecimiento.</p>
+              <p class="sa-view-subtitle">Seguimiento de peso, estatura e IMC conectado a <code>🟢SoccerTraining → Control Peso</code> (Tabla Pesos).</p>
             </div>
           </div>
-          <div id="form-container-peso-talla" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-weight-scale"></i></div>
-            <div class="sa-empty-title">Control Peso / Talla</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
-          </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
+          <article class="card card-accent-primary mb-18">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-filter"></i></div>
+                <div>
+                  <h2>Filtros de Búsqueda</h2>
+                  <p class="sa-help-text">Selecciona Equipo, luego Deportista y Cod Evaluación para consultar o editar controles previos.</p>
+                </div>
+              </div>
+            </div>
+            <div class="dep-grid">
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="cptFiltroEquipo">Equipos</label>
+                <select id="cptFiltroEquipo" class="sa-select is-placeholder" onchange="onCptFiltroEquipoChange()">
+                  <option value="">Todos / Selecciona Equipo…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="cptFiltroDeportista">Deportistas</label>
+                <select id="cptFiltroDeportista" class="sa-select is-placeholder" onchange="onCptFiltroDeportistaChange()" disabled>
+                  <option value="">Selecciona un deportista…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="cptFiltroCodigo">Cod Evaluación</label>
+                <select id="cptFiltroCodigo" class="sa-select is-placeholder" onchange="onCptFiltroCodigoChange()" disabled>
+                  <option value="">Selecciona Cod Evaluación…</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO CONTROL PESO / TALLA (2 SECCIONES) -->
+          <form id="pesoTallaForm" class="sa-grid" onsubmit="return false;" novalidate>
+
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="card card-accent-primary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">1</span>
+                  <div>
+                    <h2>Sección 1. Datos Deportivos</h2>
+                    <p class="sa-help-text">Ingresa el NUIP para cargar automáticamente foto y perfil desde la base de datos.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ant-photo-wrap mb-18">
+                <img id="cptFotoPreview" class="ant-photo-circle" alt="Foto del Deportista" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%23EFF6FF'/%3E%3Ccircle cx='64' cy='48' r='22' fill='%23153E7E'/%3E%3Cpath d='M24 114c4-22 20-34 40-34s36 12 40 34' fill='%230B2249'/%3E%3C/svg%3E">
+                <div>
+                  <strong style="font-size:0.9rem; color:var(--sa-text);">Foto del Deportista</strong>
+                  <p class="sa-help-text">Se consulta automáticamente en <code>Deportistas → Link de foto</code> mediante el NUIP (solo lectura).</p>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptNuip">NUIP <span class="sa-required">*</span></label>
+                  <input type="text" inputmode="numeric" maxlength="10" id="cptNuip" class="sa-input sensitive-data" placeholder="Hasta 10 dígitos" required>
+                </div>
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="cptDeportista">Deportistas</label>
+                  <input type="text" id="cptDeportista" class="sa-input dep-readonly" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptEquipo">Equipo</label>
+                  <input type="text" id="cptEquipo" class="sa-input dep-readonly" placeholder="Automático" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptPosicion">Posición</label>
+                  <input type="text" id="cptPosicion" class="sa-input dep-readonly" placeholder="Automático" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptFechaNacimiento">Fecha de Nacimiento</label>
+                  <input type="date" id="cptFechaNacimiento" class="sa-input dep-readonly" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptEdad">Edad</label>
+                  <input type="text" id="cptEdad" class="sa-input dep-readonly" placeholder="0.00" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptSexo">Sexo</label>
+                  <input type="text" id="cptSexo" class="sa-input dep-readonly" placeholder="Automático" readonly tabindex="-1">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: DATOS EVALUACIÓN -->
+            <article class="card card-accent-secondary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">2</span>
+                  <div>
+                    <h2>Sección 2. Datos Evaluación</h2>
+                    <p class="sa-help-text">IMC y Clasificación IMC Actual se calculan automáticamente desde las fórmulas de la tabla Pesos.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptCodigo">Cod Evaluación</label>
+                  <input type="text" id="cptCodigo" class="sa-input dep-readonly" value="CPT0001" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="cptFechaEvaluacion">Fecha de Evaluación</label>
+                  <input type="date" id="cptFechaEvaluacion" class="sa-input">
+                </div>
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="cptPesoKg">Peso (kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" min="15" max="150" id="cptPesoKg" class="sa-input" placeholder="Ej. 52.80" required>
+                </div>
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="cptTallaCm">Talla (Cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="1" min="80" max="230" id="cptTallaCm" class="sa-input" placeholder="Ej. 169" required>
+                </div>
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="cptTallaMt">Talla (Mt) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" min="0.80" max="2.30" id="cptTallaMt" class="sa-input" placeholder="Ej. 1.69" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="cptImc">IMC</label>
+                  <input type="text" id="cptImc" class="sa-input dep-readonly" placeholder="Calculado por tabla" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-8">
+                  <label class="sa-label" for="cptClasificacionImc">Clasificación IMC Actual</label>
+                  <input type="text" id="cptClasificacionImc" class="sa-input dep-readonly" placeholder="Calculado por tabla Pesos" readonly tabindex="-1">
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="dep-form-actions" role="toolbar" aria-label="Acciones del formulario Control Peso / Talla">
+              <button type="button" id="btnCptNuevo" class="btn btn-soft" onclick="cptNuevo()">
+                <i class="fa-solid fa-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnCptGuardar" class="btn btn-primary" onclick="cptGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnCptEditar" class="btn btn-outline" onclick="cptEditar()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnCptGuardarEdicion" class="btn btn-accent" onclick="cptGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnCptEliminar" class="btn btn-danger" onclick="cptPedirConfirmacionEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnCptLimpiar" class="btn btn-outline" onclick="cptLimpiar(true, true)">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnCptEnviar" class="btn btn-accent" onclick="openEnviarPesosModal()" style="margin-left:auto;">
+                <i class="fa-solid fa-paper-plane"></i> Enviar Pesos
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE CONTROL DE PESOS (Debajo del formulario) -->
+          <article class="card card-accent-secondary mt-24">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-table"></i></div>
+                <div>
+                  <h2>Tabla de Control de Pesos</h2>
+                  <p class="sa-help-text">Haz clic en una fila para cargarla en el formulario. Permanece vacía sin filtros activos.</p>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral" id="cptTablaCount">0 resultados</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de control de pesos">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>Talla(Cm)</th>
+                    <th>Peso (Kg)</th>
+                    <th>Clasificación Somatotipo</th>
+                  </tr>
+                </thead>
+                <tbody id="cptTablaTbody">
+                  <tr>
+                    <td colspan="7" style="text-align:center; padding:26px; color:var(--sa-muted);">
+                      <i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>
+                      Usa los filtros superiores (<strong>Equipos</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para listar registros de Control Peso / Talla.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-saltos" class="view-pane" aria-labelledby="hEvalSaltos">
@@ -2036,6 +2231,119 @@
     </div>
   </dialog>
 
+  <!-- Modal de Confirmación de Eliminación (Control Peso / Talla) -->
+  <dialog id="cptConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="cptDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="cptDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Control de Peso?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>Pesos</strong>:</p>
+      <p id="cptDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('cptConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="cptConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe de Control Peso / Talla (WhatsApp / Correo Alumno y Acudiente) -->
+  <dialog id="cptEnviarModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="cptEnviarTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="cptEnviarTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-paper-plane" style="color:var(--sa-accent); margin-right:6px;"></i>Enviar Informe Control Peso / Talla
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Escoge los canales de envío por separado para el Alumno y/o el Acudiente.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeEnviarPesosModal()" aria-label="Cerrar Enviar Pesos">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="cptEnvCodEval">Cod Evaluación</label>
+          <input type="text" id="cptEnvCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="cptEnvDeportista">Deportista</label>
+          <input type="text" id="cptEnvDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="cptEnvResumen">Resumen Control</label>
+          <input type="text" id="cptEnvResumen" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkCptWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="cptEnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkCptEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="cptEnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkCptWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="cptEnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkCptEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="cptEnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="cptWabaBadge">WhatsApp del Usuario (wa.me +57)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="cptWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="cptWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="cptWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="cptWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdePesos()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarPesosModal()">Cancelar</button>
+      <button type="button" id="btnCptEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarPesosSeleccionados()">
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -2313,5 +2621,6 @@
   <?!= include('DeportistasScript'); ?>
   <?!= include('EvaluacionesScript'); ?>
   <?!= include('AntropometriaScript'); ?>
+  <?!= include('PesoTallaScript'); ?>
 </body>
 </html>

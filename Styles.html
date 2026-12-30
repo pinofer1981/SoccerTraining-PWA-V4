@@ -28,6 +28,14 @@
   --sa-info: #0369A1;
   --sa-info-bg: #E0F2FE;
 
+  /* Formato Condicional Exacto — Clasificación IMC Actual (Tabla Pesos) */
+  --sa-imc-normo-bg: #B2FFB2;
+  --sa-imc-normo-text: #009900;
+  --sa-imc-bajo-bg: #FFF2B2;
+  --sa-imc-bajo-text: #CC9900;
+  --sa-imc-sobre-bg: #FFB2B2;
+  --sa-imc-sobre-text: #FF0000;
+
   /* Contraste sobre fondos primarios/acento */
   --sa-on-primary: #FFFFFF;
   --sa-on-accent: #FFFFFF;
@@ -90,6 +98,13 @@ body.dark-mode {
   --sa-danger-bg: rgba(185, 28, 28, 0.28);
   --sa-info: #38BDF8;
   --sa-info-bg: rgba(3, 105, 161, 0.28);
+
+  --sa-imc-normo-bg: rgba(0, 153, 0, 0.24);
+  --sa-imc-normo-text: #86EFAC;
+  --sa-imc-bajo-bg: rgba(204, 153, 0, 0.26);
+  --sa-imc-bajo-text: #FDE047;
+  --sa-imc-sobre-bg: rgba(255, 0, 0, 0.24);
+  --sa-imc-sobre-text: #FCA5A5;
 
   --sa-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
   --sa-shadow-md: 0 12px 30px rgba(0, 0, 0, 0.45);
@@ -2174,5 +2189,27 @@ dialog.ant-carta-modal {
   width: 17px;
   height: 17px;
   accent-color: var(--sa-accent);
+}
+
+/* Formato Condicional — Clasificación IMC Actual (idéntico a columna K de Tabla Pesos) */
+.sa-input.cpt-imc-normopeso {
+  background: var(--sa-imc-normo-bg);
+  color: var(--sa-imc-normo-text);
+  border-color: var(--sa-imc-normo-text);
+  font-weight: 700;
+}
+
+.sa-input.cpt-imc-bajopeso {
+  background: var(--sa-imc-bajo-bg);
+  color: var(--sa-imc-bajo-text);
+  border-color: var(--sa-imc-bajo-text);
+  font-weight: 700;
+}
+
+.sa-input.cpt-imc-sobrepeso {
+  background: var(--sa-imc-sobre-bg);
+  color: var(--sa-imc-sobre-text);
+  border-color: var(--sa-imc-sobre-text);
+  font-weight: 700;
 }
 </style>

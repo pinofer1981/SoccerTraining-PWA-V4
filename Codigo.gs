@@ -21,6 +21,8 @@ function doGet(e) {
         data = obtenerLinkCarpetaDocumentos(e.parameter.equipo || '', e.parameter.deportista || '');
       } else if (action === 'antBootstrap') {
         data = getAntropometriaBootstrap();
+      } else if (action === 'cptBootstrap') {
+        data = getPesoTallaBootstrap();
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -64,6 +66,14 @@ function doPost(e) {
       res = generarCartaAntropometricaPdf(payload);
     } else if (action === 'antEnviarCarta') {
       res = enviarCartaAntropometrica(payload);
+    } else if (action === 'cptGuardar') {
+      res = guardarPesoTalla(payload);
+    } else if (action === 'cptEditar') {
+      res = editarPesoTallaPorCodigo(payload);
+    } else if (action === 'cptEliminar') {
+      res = eliminarPesoTallaPorCodigo(payload.codEvaluacion || '');
+    } else if (action === 'cptEnviarPesos') {
+      res = enviarInformePesoTalla(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }
