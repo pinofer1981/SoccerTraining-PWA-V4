@@ -25,6 +25,8 @@ function doGet(e) {
         data = getPesoTallaBootstrap();
       } else if (action === 'sltBootstrap') {
         data = getSaltosBootstrap();
+      } else if (action === 'rm1Bootstrap') {
+        data = getFuerzaRM1Bootstrap();
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -86,6 +88,16 @@ function doPost(e) {
       res = generarInformeSaltosPdf(payload);
     } else if (action === 'sltEnviarSaltos') {
       res = enviarInformeSaltos(payload);
+    } else if (action === 'rm1Guardar') {
+      res = guardarFuerzaRM1(payload);
+    } else if (action === 'rm1Editar') {
+      res = editarFuerzaRM1PorCodigo(payload);
+    } else if (action === 'rm1Eliminar') {
+      res = eliminarFuerzaRM1PorCodigo(payload.codEvaluacion || '');
+    } else if (action === 'rm1GenerarPdf') {
+      res = generarInformeRM1Pdf(payload);
+    } else if (action === 'rm1EnviarRM1') {
+      res = enviarInformeRM1(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }

@@ -36,6 +36,29 @@
   --sa-imc-sobre-bg: #FFB2B2;
   --sa-imc-sobre-text: #FF0000;
 
+  /* Formato Condicional Exacto — Fuerza RM1 (Tabla FX_RM_Est: Nivel TI, Nivel TS e Interpretación) */
+  --sa-rm1-def-bg: #FADAD8;
+  --sa-rm1-def-text: #78281F;
+  --sa-rm1-mej-bg: #FDEBD0;
+  --sa-rm1-mej-text: #7D5009;
+  --sa-rm1-bue-bg: #FBF2CF;
+  --sa-rm1-bue-text: #7D6608;
+  --sa-rm1-mb-bg: #D5F5E3;
+  --sa-rm1-mb-text: #135932;
+  --sa-rm1-exc-bg: #D5E9F7;
+  --sa-rm1-exc-text: #1B4E72;
+
+  --sa-rm1-int-psup-bg: #F9DADD;
+  --sa-rm1-int-psup-text: #6B1D2E;
+  --sa-rm1-int-tsup-bg: #FCE2C7;
+  --sa-rm1-int-tsup-text: #793D00;
+  --sa-rm1-int-eq-bg: #D3EEDF;
+  --sa-rm1-int-eq-text: #135A31;
+  --sa-rm1-int-tinf-bg: #FBF3CF;
+  --sa-rm1-int-tinf-text: #7C6607;
+  --sa-rm1-int-pinf-bg: #D5EAF8;
+  --sa-rm1-int-pinf-text: #1B4F71;
+
   /* Contraste sobre fondos primarios/acento */
   --sa-on-primary: #FFFFFF;
   --sa-on-accent: #FFFFFF;
@@ -2211,5 +2234,78 @@ dialog.ant-carta-modal {
   color: var(--sa-imc-sobre-text);
   border-color: var(--sa-imc-sobre-text);
   font-weight: 700;
+}
+
+/* Formato Condicional Exacto — Fuerza RM1 (Nivel TI, Nivel TS e Interpretación de FX_RM_Est) */
+.sa-input.rm1-lvl-deficiente, .sa-badge.rm1-lvl-deficiente {
+  background: var(--sa-rm1-def-bg);
+  color: var(--sa-rm1-def-text);
+  border: 1px solid var(--sa-rm1-def-text);
+  font-weight: 700;
+  opacity: 1;
+}
+.sa-input.rm1-lvl-mejorar, .sa-badge.rm1-lvl-mejorar {
+  background: var(--sa-rm1-mej-bg);
+  color: var(--sa-rm1-mej-text);
+  border: 1px solid var(--sa-rm1-mej-text);
+  font-weight: 700;
+  opacity: 1;
+}
+.sa-input.rm1-lvl-bueno, .sa-badge.rm1-lvl-bueno {
+  background: var(--sa-rm1-bue-bg);
+  color: var(--sa-rm1-bue-text);
+  border: 1px solid var(--sa-rm1-bue-text);
+  font-weight: 700;
+  opacity: 1;
+}
+.sa-input.rm1-lvl-muybueno, .sa-badge.rm1-lvl-muybueno {
+  background: var(--sa-rm1-mb-bg);
+  color: var(--sa-rm1-mb-text);
+  border: 1px solid var(--sa-rm1-mb-text);
+  font-weight: 700;
+  opacity: 1;
+}
+.sa-input.rm1-lvl-excelente, .sa-badge.rm1-lvl-excelente {
+  background: var(--sa-rm1-exc-bg);
+  color: var(--sa-rm1-exc-text);
+  border: 1px solid var(--sa-rm1-exc-text);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.sa-input.rm1-int-psup, .sa-badge.rm1-int-psup {
+  background: var(--sa-rm1-int-psup-bg);
+  color: var(--sa-rm1-int-psup-text);
+  border: 1px solid var(--sa-rm1-int-psup-text);
+  font-weight: 700;
+  opacity: 1;
+}
+.sa-input.rm1-int-tsup, .sa-badge.rm1-int-tsup {
+  background: var(--sa-rm1-int-tsup-bg);
+  color: var(--sa-rm1-int-tsup-text);
+  border: 1px solid var(--sa-rm1-int-tsup-text);
+  font-weight: 700;
+  opacity: 1;
+}
+.sa-input.rm1-int-equilibrado, .sa-badge.rm1-int-equilibrado {
+  background: var(--sa-rm1-int-eq-bg);
+  color: var(--sa-rm1-int-eq-text);
+  border: 1px solid var(--sa-rm1-int-eq-text);
+  font-weight: 700;
+  opacity: 1;
+}
+.sa-input.rm1-int-tinf, .sa-badge.rm1-int-tinf {
+  background: var(--sa-rm1-int-tinf-bg);
+  color: var(--sa-rm1-int-tinf-text);
+  border: 1px solid var(--sa-rm1-int-tinf-text);
+  font-weight: 700;
+  opacity: 1;
+}
+.sa-input.rm1-int-pinf, .sa-badge.rm1-int-pinf {
+  background: var(--sa-rm1-int-pinf-bg);
+  color: var(--sa-rm1-int-pinf-text);
+  border: 1px solid var(--sa-rm1-int-pinf-text);
+  font-weight: 700;
+  opacity: 1;
 }
 </style>

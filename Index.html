@@ -2003,19 +2003,316 @@
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 04 / 09</span>
-          </div>
-          <div class="sa-view-header">
-            <div>
-              <h1 id="hEvalFuerza"><i class="fa-solid fa-dumbbell" style="color:var(--sa-accent); margin-right:8px;"></i>Fuerza RM1</h1>
-              <p class="sa-view-subtitle">Estimación de 1RM, cargas óptimas y potencia muscular.</p>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="rm1ModeBadge" class="sa-badge sa-badge-accent">Nuevo Registro</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 04 / 09</span>
             </div>
           </div>
-          <div id="form-container-fuerza-rm1" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-dumbbell"></i></div>
-            <div class="sa-empty-title">Fuerza RM1</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalFuerza"><i class="fa-solid fa-dumbbell" style="color:var(--sa-accent); margin-right:8px;"></i>Formulario Fuerza RM1</h1>
+              <p class="sa-view-subtitle">Estimación de 1RM (Squat y Banca), fuerza relativa T.I / T.S, ratio e interpretación neuromuscular en <code>FX_RM_Est</code>.</p>
+            </div>
           </div>
+
+          <!-- Banner de Estado de Conexión -->
+          <div id="rm1ConnBanner" class="dep-conn-banner">
+            <div id="rm1ConnText">
+              <i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i> Conectando con <code>🟢SoccerTraining → FX_RM_Est</code>...
+            </div>
+            <span id="rm1TotalBadge" class="sa-badge sa-badge-neutral">0 evaluaciones RM1</span>
+          </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
+          <article class="sa-card mb-16">
+            <div class="dep-section-header" style="margin-bottom:12px;">
+              <span class="dep-section-badge"><i class="fa-solid fa-filter"></i></span>
+              <div>
+                <h2 class="dep-section-title">Filtros de Consulta Fuerza RM1</h2>
+                <p class="sa-help-text">Selecciona Equipo, luego Deportista y finalmente el Código de Evaluación RM1.</p>
+              </div>
+            </div>
+            <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+              <div class="sa-field">
+                <label class="sa-label" for="rm1FilterEquipo">Equipos</label>
+                <select id="rm1FilterEquipo" class="sa-select is-placeholder" onchange="rm1OnFilterEquipoChange()">
+                  <option value="">— Todos los equipos —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="rm1FilterDeportista">Deportistas</label>
+                <select id="rm1FilterDeportista" class="sa-select is-placeholder" disabled onchange="rm1OnFilterDeportistaChange()">
+                  <option value="">— Seleccione primero un equipo —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="rm1FilterCodEval">Cod Evaluación</label>
+                <select id="rm1FilterCodEval" class="sa-select is-placeholder" disabled onchange="rm1OnFilterCodEvalChange()">
+                  <option value="">— Seleccione primero un deportista —</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO FUERZA RM1 (4 SECCIONES) -->
+          <form id="formFuerzaRM1" novalidate onsubmit="event.preventDefault();">
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">1</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 1. Datos Deportivos</h2>
+                  <p class="sa-help-text">Ingresa el NUIP para consultar al deportista. Los campos de ficha los gestiona automáticamente la tabla <code>FX_RM_Est</code>.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items:end;">
+                <!-- Foto Circular -->
+                <div class="sa-field" style="grid-column: span 2;">
+                  <label class="sa-label">Foto del Deportista</label>
+                  <div class="ant-photo-wrap">
+                    <div class="ant-photo-circle">
+                      <img id="rm1PhotoPreview" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23EFF6FF'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23153E7E' opacity='0.28'/%3E%3Cpath d='M24 104c6-22 22-32 36-32s30 10 36 32' fill='%23153E7E' opacity='0.28'/%3E%3C/svg%3E" alt="Foto Deportista">
+                    </div>
+                    <div style="min-width:0;">
+                      <div id="rm1PhotoCaption" style="font-weight:700; font-size:0.88rem; color:var(--sa-text);">Foto consultada por NUIP</div>
+                      <p class="sa-help-text">Vinculada desde <code>Deportistas → Link de foto</code> (no editable).</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1Nuip">NUIP <span class="sa-required">*</span></label>
+                  <input type="text" id="rm1Nuip" class="sa-input sensitive-data" inputmode="numeric" maxlength="10" placeholder="Ej. 1063166900" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1Deportistas">Deportistas</label>
+                  <input type="text" id="rm1Deportistas" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1Equipo">Equipo</label>
+                  <input type="text" id="rm1Equipo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1Posicion">Posición Principal</label>
+                  <input type="text" id="rm1Posicion" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1FechaNac">Fecha de Nacimiento</label>
+                  <input type="date" id="rm1FechaNac" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1Edad">Edad</label>
+                  <input type="text" id="rm1Edad" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1Peso">Peso (kg)</label>
+                  <input type="text" id="rm1Peso" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1Talla">Talla (Cm)</label>
+                  <input type="text" id="rm1Talla" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1Sexo">Sexo</label>
+                  <input type="text" id="rm1Sexo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: EVALUACIÓN SQUAT (TREN INFERIOR) -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">2</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 2. Evaluación Squat (Tren Inferior)</h2>
+                  <p class="sa-help-text">Registra carga (kg) y repeticiones en sentadilla. <code>RM Squat</code>, <code>Fuerza Relativa T.I</code> y <code>Nivel TI</code> se calculan desde <code>FX_RM_Est</code>.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1CodEval">Cod Evaluación</label>
+                  <input type="text" id="rm1CodEval" class="sa-input" readonly tabindex="-1" placeholder="RM10001">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1FechaEval">Fecha Evaluación</label>
+                  <input type="date" id="rm1FechaEval" class="sa-input">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1PesoDeportista">Peso Deportista (Kg)</label>
+                  <input type="text" id="rm1PesoDeportista" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1SquatKg">Squat kg <span class="sa-required">*</span></label>
+                  <input type="number" id="rm1SquatKg" class="sa-input" step="1" min="1" placeholder="Ej. 100" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1SquatReps">Squat reps <span class="sa-required">*</span></label>
+                  <input type="number" id="rm1SquatReps" class="sa-input" step="1" min="1" placeholder="Ej. 3" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1RmSquat">RM Squat</label>
+                  <input type="text" id="rm1RmSquat" class="sa-input" readonly tabindex="-1" placeholder="Calculado en FXRM">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1FuerzaRelTI">Fuerza Relativa T.I</label>
+                  <input type="text" id="rm1FuerzaRelTI" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1NivelTI">Nivel TI</label>
+                  <input type="text" id="rm1NivelTI" class="sa-input" readonly tabindex="-1" placeholder="Semáforo FXRM">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 3: EVALUACIÓN BANCA (TREN SUPERIOR) -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">3</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 3. Evaluación Banca (Tren Superior)</h2>
+                  <p class="sa-help-text">Carga (kg) y repeticiones en press de banca. <code>RM Banca</code> y <code>Fuerza Relativa T.S</code> se precalculan automáticamente (editables si la tabla no tiene fórmula).</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1BancaKg">Banca kg <span class="sa-required">*</span></label>
+                  <input type="number" id="rm1BancaKg" class="sa-input" step="1" min="1" placeholder="Ej. 80" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1BancaReps">Banca reps <span class="sa-required">*</span></label>
+                  <input type="number" id="rm1BancaReps" class="sa-input" step="1" min="1" placeholder="Ej. 4" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1RmBanca">RM Banca <span class="sa-required">*</span></label>
+                  <input type="number" id="rm1RmBanca" class="sa-input" step="0.1" min="0.1" placeholder="Ej. 90.7" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1FuerzaRelTS">Fuerza Relativa T.S <span class="sa-required">*</span></label>
+                  <input type="number" id="rm1FuerzaRelTS" class="sa-input" step="0.01" min="0.01" placeholder="Ej. 1.72" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1NivelTS">Nivel TS</label>
+                  <input type="text" id="rm1NivelTS" class="sa-input" readonly tabindex="-1" placeholder="Semáforo FXRM">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 4: ÍNDICES -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">4</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 4. Índices</h2>
+                  <p class="sa-help-text">Indicadores globales gestionados por las fórmulas de la tabla <code>FX_RM_Est</code> con formato condicional tipo semáforo.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1IndiceGlobal">Indice Global de Fuerza Relativa</label>
+                  <input type="text" id="rm1IndiceGlobal" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1RatioTITS">Ratio TI/TS</label>
+                  <input type="text" id="rm1RatioTITS" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rm1Interpretacion">Interpretación</label>
+                  <input type="text" id="rm1Interpretacion" class="sa-input" readonly tabindex="-1" placeholder="Perfil neuromuscular">
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="dep-form-actions mb-20">
+              <button type="button" id="btnRm1Nuevo" class="btn btn-soft btn-sm" onclick="rm1Nuevo()">
+                <i class="fa-solid fa-file-circle-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnRm1Guardar" class="btn btn-primary btn-sm" onclick="rm1Guardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnRm1Editar" class="btn btn-outline btn-sm" onclick="rm1ActivarEdicion()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnRm1GuardarEdicion" class="btn btn-accent btn-sm" onclick="rm1GuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnRm1Eliminar" class="btn btn-danger btn-sm" onclick="rm1SolicitarEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnRm1Limpiar" class="btn btn-outline btn-sm" onclick="rm1Limpiar()">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnRm1Enviar" class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openEnviarRM1Modal()" disabled>
+                <i class="fa-solid fa-file-pdf"></i> Enviar RM1
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE HISTÓRICOS RM1 (DEBAJO DEL FORMULARIO) -->
+          <article class="sa-card">
+            <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="dep-section-badge"><i class="fa-solid fa-table-list"></i></span>
+                <div>
+                  <h2 class="dep-section-title">Tabla de Históricos RM1</h2>
+                  <p class="sa-help-text">Haz clic en cualquier fila para cargarla en el formulario superior.</p>
+                </div>
+              </div>
+              <span id="rm1HistoryCount" class="sa-badge sa-badge-neutral">0 visibles (filtros vacíos)</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de Históricos Fuerza RM1">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>RM Squat</th>
+                    <th>Nivel TI</th>
+                    <th>RM Banca</th>
+                    <th>Nivel TS</th>
+                    <th>Indice Global de Fuerza Relativa</th>
+                    <th>Interpretación</th>
+                  </tr>
+                </thead>
+                <tbody id="rm1HistoryBody">
+                  <tr>
+                    <td colspan="10" style="text-align:center; padding:24px; color:var(--sa-muted);">
+                      Aplica un filtro superior para consultar las evaluaciones de Fuerza RM1.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-agilidad-505" class="view-pane" aria-labelledby="hEvalAgilidad">
@@ -2735,6 +3032,130 @@
     </div>
   </dialog>
 
+  <!-- Modal de Confirmación de Eliminación (Fuerza RM1) -->
+  <dialog id="rm1ConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="rm1DeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="rm1DeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación Fuerza RM1?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>FXRM</strong> (<code>FX_RM_Est</code>):</p>
+      <p id="rm1DeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('rm1ConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="rm1ConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe PDF de Fuerza RM1 (Drive "RM1" + WhatsApp / Correo) -->
+  <dialog id="rm1EnviarModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="rm1EnviarTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="rm1EnviarTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-file-pdf" style="color:var(--sa-accent); margin-right:6px;"></i>Enviar Informe Fuerza RM1 (PDF)
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Genera PDF en Drive (carpeta <code>RM1</code>) y envía al Alumno y/o Acudiente por separado.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeEnviarRM1Modal()" aria-label="Cerrar Enviar RM1">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="rm1EnvCodEval">Cod Evaluación</label>
+          <input type="text" id="rm1EnvCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="rm1EnvDeportista">Deportista</label>
+          <input type="text" id="rm1EnvDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="rm1EnvResumen">Resumen RM1</label>
+          <input type="text" id="rm1EnvResumen" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <!-- Paso 1: Generar y guardar PDF en Drive (carpeta RM1) -->
+      <div class="carta-channel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div id="rm1PdfStatus" style="flex:1; min-width:220px;">
+          <span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>RM1</code> y descargarlo.</span>
+        </div>
+        <button type="button" id="btnRm1GenerarPdf" class="btn btn-primary btn-sm" onclick="generarYGuardarRM1Pdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Guardar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales (Alumno / Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkRm1WaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="rm1EnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkRm1EmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="rm1EnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkRm1WaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="rm1EnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkRm1EmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="rm1EnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="rm1WabaBadge">WhatsApp del Usuario (wa.me +57)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="rm1WabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="rm1WabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="rm1WabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="rm1WabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdeRM1()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarRM1Modal()">Cancelar</button>
+      <button type="button" id="btnRm1EnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarRM1Seleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -3014,5 +3435,6 @@
   <?!= include('AntropometriaScript'); ?>
   <?!= include('PesoTallaScript'); ?>
   <?!= include('SaltosScript'); ?>
+  <?!= include('FuerzaRM1Script'); ?>
 </body>
 </html>

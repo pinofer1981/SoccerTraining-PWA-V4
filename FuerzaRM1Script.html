@@ -1,0 +1,1212 @@
+<script>
+/* ============================================================================
+ * SOCCERTRAINING PWA — FASE 2 (EVALUACIÓN 04/09): FORMULARIO FUERZA RM1
+ * Archivo: FuerzaRM1Script.html
+ * Hoja destino: 🟢SoccerTraining → "FX_RM_Est" (Tabla FXRM)
+ * Carpeta Drive PDFs: "RM1" (PropertiesService en servidor)
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  var RM1_DEFAULT_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'
+    + '<rect width="120" height="120" rx="60" fill="#EFF6FF"/>'
+    + '<circle cx="60" cy="46" r="22" fill="#153E7E" opacity="0.28"/>'
+    + '<path d="M24 104c6-22 22-32 36-32s30 10 36 32" fill="#153E7E" opacity="0.28"/>'
+    + '</svg>'
+  );
+
+  var rm1State = {
+    initialized: false,
+    connected: false,
+    mode: 'new', // 'new' | 'view' | 'edit'
+    nextCodigo: 'RM10001',
+    equipos: [],
+    deportistas: [],
+    depByNuip: {},
+    registros: [],
+    selectedRecord: null,
+    wabaConfigured: false,
+    lastPdfInfo: null
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function rm1NormNuip(val) {
+    var d = String(val === null || val === undefined ? '' : val).replace(/\D/g, '');
+    if (!d) return '';
+    return d.length < 10 ? d.padStart(10, '0') : d.slice(0, 10);
+  }
+
+  function rm1Esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function rm1Fmt(v, dec) {
+    if (v === '' || v === null || v === undefined) return '';
+    var n = Number(String(v).replace(',', '.'));
+    if (isNaN(n)) return String(v);
+    if (dec === 0) return String(Math.round(n));
+    return n.toFixed(dec);
+  }
+
+  function rm1TodayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function rm1GetGasUrl() {
+    try {
+      return (localStorage.getItem('st_gas_webapp_url') || '').trim();
+    } catch (e) { return ''; }
+  }
+
+  function rm1GetClubProfile() {
+    var club = {};
+    var theme = {};
+    try {
+      club = JSON.parse(localStorage.getItem('st_club_profile') || '{}') || {};
+      theme = JSON.parse(localStorage.getItem('st_theme_colors') || '{}') || {};
+    } catch (e) {}
+    return {
+      name: club.nombre || 'SoccerTraining — SPORTACADEMY V4.1',
+      motto: club.lema || 'Evaluación de Fuerza Máxima Estimada (RM1)',
+      logo: club.logoUrl || '',
+      email: club.email || '',
+      whatsapp: club.whatsapp || '',
+      primary: theme.primary || '#0B2249',
+      secondary: theme.secondary || '#153E7E',
+      accent: theme.accent || '#0284C7'
+    };
+  }
+
+  /* ---- Clases de Formato Condicional Exacto (FX_RM_Est) ---- */
+  var RM1_LVL_CLASSES = [
+    'rm1-lvl-deficiente', 'rm1-lvl-mejorar', 'rm1-lvl-bueno', 'rm1-lvl-muybueno', 'rm1-lvl-excelente'
+  ];
+  var RM1_INT_CLASSES = [
+    'rm1-int-psup', 'rm1-int-tsup', 'rm1-int-equilibrado', 'rm1-int-tinf', 'rm1-int-pinf'
+  ];
+
+  function rm1GetNivelClass(nivel) {
+    var v = String(nivel || '').trim().toLowerCase();
+    if (v === 'deficiente') return 'rm1-lvl-deficiente';
+    if (v === 'a mejorar') return 'rm1-lvl-mejorar';
+    if (v === 'bueno') return 'rm1-lvl-bueno';
+    if (v === 'muy bueno') return 'rm1-lvl-muybueno';
+    if (v === 'excelente') return 'rm1-lvl-excelente';
+    return '';
+  }
+
+  function rm1GetInterpClass(interp) {
+    var v = String(interp || '').trim().toLowerCase();
+    if (v.indexOf('predominio del tren superior') !== -1) return 'rm1-int-psup';
+    if (v.indexOf('tendencia a tren superior') !== -1) return 'rm1-int-tsup';
+    if (v.indexOf('perfil equilibrado') !== -1) return 'rm1-int-equilibrado';
+    if (v.indexOf('tendencia a tren inferior') !== -1) return 'rm1-int-tinf';
+    if (v.indexOf('predominio del tren inferior') !== -1) return 'rm1-int-pinf';
+    return '';
+  }
+
+  function rm1ApplyNivelStyle(inputId, val) {
+    var inp = el(inputId);
+    if (!inp) return;
+    RM1_LVL_CLASSES.forEach(function (c) { inp.classList.remove(c); });
+    var cls = rm1GetNivelClass(val);
+    if (cls) inp.classList.add(cls);
+  }
+
+  function rm1ApplyInterpStyle(inputId, val) {
+    var inp = el(inputId);
+    if (!inp) return;
+    RM1_INT_CLASSES.forEach(function (c) { inp.classList.remove(c); });
+    var cls = rm1GetInterpClass(val);
+    if (cls) inp.classList.add(cls);
+  }
+
+  function rm1ClassifyNivel(fr) {
+    if (fr === '' || fr === null || isNaN(fr)) return '';
+    if (fr < 1.2) return 'Deficiente';
+    if (fr < 1.5) return 'A mejorar';
+    if (fr < 1.75) return 'Bueno';
+    if (fr < 2.0) return 'Muy Bueno';
+    return 'Excelente';
+  }
+
+  function rm1ClassifyInterp(ratio) {
+    if (ratio === '' || ratio === null || isNaN(ratio)) return '';
+    if (ratio < 0.8) return 'Predominio del tren superior';
+    if (ratio < 0.95) return 'Tendencia a tren superior';
+    if (ratio <= 1.05) return 'Perfil equilibrado';
+    if (ratio <= 1.2) return 'Tendencia a tren inferior';
+    return 'Predominio del tren inferior';
+  }
+
+  /**
+   * Vista previa en vivo de cálculos de FX_RM_Est (Epley + Fuerza Relativa + Semáforos).
+   * Al guardar en Google Sheets, la tabla FX_RM_Est calcula y sincroniza los valores reales.
+   */
+  function rm1RecalcPreview(fromBancaManual) {
+    var peso = Number(String((el('rm1PesoDeportista') && el('rm1PesoDeportista').value) || (el('rm1Peso') && el('rm1Peso').value) || '').replace(',', '.'));
+    var sqKg = Number(String((el('rm1SquatKg') && el('rm1SquatKg').value) || '').replace(',', '.'));
+    var sqReps = Number(String((el('rm1SquatReps') && el('rm1SquatReps').value) || '').replace(',', '.'));
+    var baKg = Number(String((el('rm1BancaKg') && el('rm1BancaKg').value) || '').replace(',', '.'));
+    var baReps = Number(String((el('rm1BancaReps') && el('rm1BancaReps').value) || '').replace(',', '.'));
+
+    var rmSq = (sqKg > 0 && sqReps > 0) ? (sqKg * (1 + sqReps / 30)) : NaN;
+    var frTI = (!isNaN(rmSq) && peso > 0) ? (rmSq / peso) : NaN;
+    var nivTI = !isNaN(frTI) ? rm1ClassifyNivel(frTI) : '';
+
+    if (el('rm1RmSquat')) el('rm1RmSquat').value = !isNaN(rmSq) ? String(Math.round(rmSq)) : '';
+    if (el('rm1FuerzaRelTI')) el('rm1FuerzaRelTI').value = !isNaN(frTI) ? frTI.toFixed(2) : '';
+    if (el('rm1NivelTI')) el('rm1NivelTI').value = nivTI;
+    rm1ApplyNivelStyle('rm1NivelTI', nivTI);
+
+    var rmBa;
+    if (!fromBancaManual && baKg > 0 && baReps > 0) {
+      rmBa = baKg * (1 + baReps / 30);
+      if (el('rm1RmBanca')) el('rm1RmBanca').value = rmBa.toFixed(1);
+    } else {
+      rmBa = Number(String((el('rm1RmBanca') && el('rm1RmBanca').value) || '').replace(',', '.'));
+    }
+
+    var frTS;
+    if (!fromBancaManual && !isNaN(rmBa) && rmBa > 0 && peso > 0) {
+      frTS = rmBa / peso;
+      if (el('rm1FuerzaRelTS')) el('rm1FuerzaRelTS').value = frTS.toFixed(2);
+    } else {
+      frTS = Number(String((el('rm1FuerzaRelTS') && el('rm1FuerzaRelTS').value) || '').replace(',', '.'));
+    }
+
+    // Nivel TS basado en Fuerza Relativa T.S (o T.I si está disponible)
+    var nivTS = (!isNaN(frTS) && frTS > 0) ? rm1ClassifyNivel(frTS) : '';
+    if (el('rm1NivelTS')) el('rm1NivelTS').value = nivTS;
+    rm1ApplyNivelStyle('rm1NivelTS', nivTS);
+
+    var idxGlobal = (!isNaN(frTI) && !isNaN(frTS) && frTS > 0) ? ((frTI + frTS) / 2) : NaN;
+    var ratio = (!isNaN(frTI) && !isNaN(frTS) && frTS > 0) ? (frTI / frTS) : NaN;
+    var interp = !isNaN(ratio) ? rm1ClassifyInterp(ratio) : '';
+
+    if (el('rm1IndiceGlobal')) el('rm1IndiceGlobal').value = !isNaN(idxGlobal) ? idxGlobal.toFixed(2) : '';
+    if (el('rm1RatioTITS')) el('rm1RatioTITS').value = !isNaN(ratio) ? ratio.toFixed(2) : '';
+    if (el('rm1Interpretacion')) el('rm1Interpretacion').value = interp;
+    rm1ApplyInterpStyle('rm1Interpretacion', interp);
+  }
+
+  /* ---- Modal Central Dinámico Reutilizado ---- */
+  function rm1ShowModal(type, title, sub, allowClose) {
+    if (typeof window.showDepStatusModal === 'function') {
+      window.showDepStatusModal(type, title, sub, allowClose);
+      return;
+    }
+    if (typeof showToast === 'function') showToast(title + (sub ? ' — ' + sub : ''), type === 'danger' ? 'danger' : 'info');
+  }
+
+  function rm1CloseModal() {
+    if (typeof window.closeDepStatusModal === 'function') {
+      window.closeDepStatusModal();
+    }
+  }
+
+  /* ---- Puente Servidor (GAS nativo o API JSON externa) ---- */
+  function rm1CallServer(gasFn, apiAction, method, payload, onOk, onErr) {
+    if (window.google && google.script && google.script.run) {
+      var runner = google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.status === 'ok') onOk(res);
+          else onErr((res && res.message) || 'Error desconocido del servidor.');
+        })
+        .withFailureHandler(function (err) {
+          onErr((err && err.message) || String(err));
+        });
+      if (payload !== undefined && payload !== null) runner[gasFn](payload);
+      else runner[gasFn]();
+      return;
+    }
+
+    var gasUrl = rm1GetGasUrl();
+    if (!gasUrl) {
+      onErr('Sin conexión directa a Google Apps Script (modo vista preliminar local).');
+      return;
+    }
+
+    var opts = { method: method };
+    var url = gasUrl;
+    if (method === 'GET') {
+      url += (url.indexOf('?') === -1 ? '?' : '&') + 'action=' + encodeURIComponent(apiAction);
+    } else {
+      opts.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+      opts.body = JSON.stringify({ action: apiAction, payload: payload || {} });
+    }
+
+    fetch(url, opts)
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.status === 'ok') onOk(res);
+        else onErr((res && res.message) || 'Error en la respuesta del servidor.');
+      })
+      .catch(function (err) {
+        onErr(err.message || 'No se pudo conectar con el servidor.');
+      });
+  }
+
+  /* ---- Datos Demo Locales (solo cuando no hay GAS conectado, ej. GitHub Pages sin URL) ---- */
+  function rm1LoadDemoFallback() {
+    var demoData = {
+      nextCodigo: 'RM10004',
+      equipos: ['2012 Evolución', '2014 Desarrollo'],
+      wabaConfigured: false,
+      deportistas: [
+        {
+          nuip: '1063166900',
+          deportistas: 'Willian Andres Fuentes Negrete',
+          equipo: '2012 Evolución',
+          posicionPrincipal: 'Extremo Derecho',
+          fechaNacimiento: '2012-03-18',
+          edadDecimal: 14.8,
+          pesoKg: 52.8,
+          tallaCm: 169,
+          sexo: 'Masculino',
+          fotoUrl: '',
+          correoDeportista: 'willian.fuentes@club.com',
+          whatsappDeportista: '573001112233',
+          acudiente: 'Carlos Fuentes',
+          correoAcudiente: 'acudiente.fuentes@club.com',
+          whatsappAcudiente: '573004445566'
+        },
+        {
+          nuip: '1062979493',
+          deportistas: 'Juan Andres Navarro Martinez',
+          equipo: '2014 Desarrollo',
+          posicionPrincipal: 'Punta',
+          fechaNacimiento: '2014-09-02',
+          edadDecimal: 12.3,
+          pesoKg: 59.85,
+          tallaCm: 170,
+          sexo: 'Masculino',
+          fotoUrl: '',
+          correoDeportista: 'juan.navarro@club.com',
+          whatsappDeportista: '573012223344',
+          acudiente: 'Martha Martinez',
+          correoAcudiente: 'acudiente.navarro@club.com',
+          whatsappAcudiente: '573015556677'
+        },
+        {
+          nuip: '1076916831',
+          deportistas: 'Daniel Vidal Ospina',
+          equipo: '2014 Desarrollo',
+          posicionPrincipal: 'Portero',
+          fechaNacimiento: '2014-09-29',
+          edadDecimal: 12.3,
+          pesoKg: 78.0,
+          tallaCm: 170,
+          sexo: 'Masculino',
+          fotoUrl: '',
+          correoDeportista: 'daniel.vidal@club.com',
+          whatsappDeportista: '573023334455',
+          acudiente: 'Jorge Vidal',
+          correoAcudiente: 'acudiente.vidal@club.com',
+          whatsappAcudiente: '573026667788'
+        }
+      ],
+      registros: [
+        {
+          codEvaluacion: 'RM10001',
+          nuip: '1063166900',
+          deportistas: 'Willian Andres Fuentes Negrete',
+          equipo: '2012 Evolución',
+          posicionPrincipal: 'Extremo Derecho',
+          fechaNacimiento: '2012-03-18',
+          edad: 14.8,
+          pesoKg: 52.8,
+          tallaCm: 169,
+          sexo: 'Masculino',
+          fechaEvaluacion: '2026-12-15',
+          pesoDeportista: 52.8,
+          squatKg: 100,
+          squatReps: 3,
+          rmSquat: 110,
+          fuerzaRelTI: 2.08,
+          nivelTI: 'Excelente',
+          bancaKg: 80,
+          bancaReps: 4,
+          rmBanca: 90.7,
+          fuerzaRelTS: 1.72,
+          nivelTS: 'Bueno',
+          indiceGlobal: 1.9,
+          ratioTITS: 1.21,
+          interpretacion: 'Predominio del tren inferior',
+          correoDeportista: 'willian.fuentes@club.com',
+          whatsappDeportista: '573001112233',
+          acudiente: 'Carlos Fuentes',
+          correoAcudiente: 'acudiente.fuentes@club.com',
+          whatsappAcudiente: '573004445566'
+        },
+        {
+          codEvaluacion: 'RM10002',
+          nuip: '1062979493',
+          deportistas: 'Juan Andres Navarro Martinez',
+          equipo: '2014 Desarrollo',
+          posicionPrincipal: 'Punta',
+          fechaNacimiento: '2014-09-02',
+          edad: 12.3,
+          pesoKg: 59.85,
+          tallaCm: 170,
+          sexo: 'Masculino',
+          fechaEvaluacion: '2026-12-16',
+          pesoDeportista: 59.85,
+          squatKg: 50,
+          squatReps: 5,
+          rmSquat: 58,
+          fuerzaRelTI: 0.97,
+          nivelTI: 'Deficiente',
+          bancaKg: 87,
+          bancaReps: 2,
+          rmBanca: 92.8,
+          fuerzaRelTS: 1.55,
+          nivelTS: 'Bueno',
+          indiceGlobal: 1.26,
+          ratioTITS: 0.63,
+          interpretacion: 'Predominio del tren superior',
+          correoDeportista: 'juan.navarro@club.com',
+          whatsappDeportista: '573012223344',
+          acudiente: 'Martha Martinez',
+          correoAcudiente: 'acudiente.navarro@club.com',
+          whatsappAcudiente: '573015556677'
+        },
+        {
+          codEvaluacion: 'RM10003',
+          nuip: '1076916831',
+          deportistas: 'Daniel Vidal Ospina',
+          equipo: '2014 Desarrollo',
+          posicionPrincipal: 'Portero',
+          fechaNacimiento: '2014-09-29',
+          edad: 12.3,
+          pesoKg: 78.0,
+          tallaCm: 170,
+          sexo: 'Masculino',
+          fechaEvaluacion: '2026-12-18',
+          pesoDeportista: 78.0,
+          squatKg: 75,
+          squatReps: 4,
+          rmSquat: 85,
+          fuerzaRelTI: 1.09,
+          nivelTI: 'Deficiente',
+          bancaKg: 65,
+          bancaReps: 3,
+          rmBanca: 71.5,
+          fuerzaRelTS: 0.92,
+          nivelTS: 'Deficiente',
+          indiceGlobal: 1.0,
+          ratioTITS: 1.19,
+          interpretacion: 'Tendencia a tren inferior',
+          correoDeportista: 'daniel.vidal@club.com',
+          whatsappDeportista: '573023334455',
+          acudiente: 'Jorge Vidal',
+          correoAcudiente: 'acudiente.vidal@club.com',
+          whatsappAcudiente: '573026667788'
+        }
+      ]
+    };
+    rm1ApplyBootstrap(demoData, false);
+  }
+
+  function rm1ApplyBootstrap(data, isLive) {
+    rm1State.connected = !!isLive;
+    rm1State.nextCodigo = data.nextCodigo || 'RM10001';
+    rm1State.equipos = data.equipos || [];
+    rm1State.deportistas = data.deportistas || [];
+    rm1State.registros = data.registros || [];
+    rm1State.wabaConfigured = !!data.wabaConfigured;
+    rm1State.depByNuip = {};
+    rm1State.deportistas.forEach(function (d) {
+      if (d.nuip) rm1State.depByNuip[rm1NormNuip(d.nuip)] = d;
+    });
+
+    var banner = el('rm1ConnBanner');
+    var txt = el('rm1ConnText');
+    var badge = el('rm1TotalBadge');
+    if (banner) banner.classList.toggle('connected', isLive);
+    if (txt) {
+      txt.innerHTML = isLive
+        ? '<i class="fa-solid fa-circle-check" style="color:var(--sa-success); margin-right:6px;"></i><strong>Conectado en tiempo real</strong> a <code>🟢SoccerTraining → FX_RM_Est</code>.'
+        : '<i class="fa-solid fa-circle-info" style="color:var(--sa-warning); margin-right:6px;"></i><strong>Modo Vista Preliminar:</strong> datos de muestra locales de <code>FX_RM_Est</code>.';
+    }
+    if (badge) badge.textContent = rm1State.registros.length + ' evaluaciones RM1';
+
+    rm1PopulateEquipoFilter();
+    rm1RenderHistoryTable();
+    if (rm1State.mode === 'new' && el('rm1CodEval')) {
+      el('rm1CodEval').value = rm1State.nextCodigo;
+    }
+    rm1UpdateWabaBadge();
+  }
+
+  function rm1UpdateWabaBadge() {
+    var b = el('rm1WabaBadge');
+    if (!b) return;
+    b.textContent = rm1State.wabaConfigured
+      ? 'WhatsApp Business Activo'
+      : 'WhatsApp del Usuario (wa.me +57)';
+  }
+
+  /* ---- Filtros en Cascada: Equipos → Deportistas → Cod Evaluación ---- */
+  function rm1PopulateEquipoFilter() {
+    var selEq = el('rm1FilterEquipo');
+    if (!selEq) return;
+    var prev = selEq.value;
+    selEq.innerHTML = '<option value="">— Todos los equipos —</option>';
+    rm1State.equipos.forEach(function (eq) {
+      var opt = document.createElement('option');
+      opt.value = eq;
+      opt.textContent = eq;
+      selEq.appendChild(opt);
+    });
+    if (prev && rm1State.equipos.indexOf(prev) !== -1) selEq.value = prev;
+    selEq.classList.toggle('is-placeholder', !selEq.value);
+    rm1PopulateDeportistaFilter();
+  }
+
+  function rm1PopulateDeportistaFilter() {
+    var selEq = el('rm1FilterEquipo');
+    var selDep = el('rm1FilterDeportista');
+    if (!selDep) return;
+    var eq = selEq ? selEq.value : '';
+    var prev = selDep.value;
+
+    selDep.innerHTML = '<option value="">' + (eq ? '— Seleccione deportista —' : '— Seleccione primero un equipo —') + '</option>';
+    selDep.disabled = !eq;
+
+    if (eq) {
+      var namesMap = {};
+      rm1State.deportistas.forEach(function (d) {
+        if (d.equipo === eq && d.deportistas) namesMap[d.deportistas] = d;
+      });
+      rm1State.registros.forEach(function (r) {
+        if (r.equipo === eq && r.deportistas && !namesMap[r.deportistas]) namesMap[r.deportistas] = r;
+      });
+      Object.keys(namesMap).sort().forEach(function (name) {
+        var opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        selDep.appendChild(opt);
+      });
+      if (prev && namesMap[prev]) selDep.value = prev;
+    }
+    selDep.classList.toggle('is-placeholder', !selDep.value);
+    rm1PopulateCodEvalFilter();
+  }
+
+  function rm1PopulateCodEvalFilter() {
+    var selEq = el('rm1FilterEquipo');
+    var selDep = el('rm1FilterDeportista');
+    var selCod = el('rm1FilterCodEval');
+    if (!selCod) return;
+    var eq = selEq ? selEq.value : '';
+    var dep = selDep ? selDep.value : '';
+    var prev = selCod.value;
+
+    selCod.innerHTML = '<option value="">' + (dep ? '— Seleccione Cod Evaluación —' : '— Seleccione primero un deportista —') + '</option>';
+    selCod.disabled = !dep;
+
+    if (dep) {
+      var list = rm1State.registros.filter(function (r) {
+        return (!eq || r.equipo === eq) && r.deportistas === dep;
+      });
+      list.forEach(function (r) {
+        var opt = document.createElement('option');
+        opt.value = r.codEvaluacion;
+        opt.textContent = r.codEvaluacion + (r.fechaEvaluacion ? ' · ' + r.fechaEvaluacion : '');
+        selCod.appendChild(opt);
+      });
+      if (prev && list.some(function (r) { return r.codEvaluacion === prev; })) {
+        selCod.value = prev;
+      }
+    }
+    selCod.classList.toggle('is-placeholder', !selCod.value);
+  }
+
+  window.rm1OnFilterEquipoChange = function () {
+    var selEq = el('rm1FilterEquipo');
+    if (selEq) selEq.classList.toggle('is-placeholder', !selEq.value);
+    rm1PopulateDeportistaFilter();
+    rm1RenderHistoryTable();
+  };
+
+  window.rm1OnFilterDeportistaChange = function () {
+    var selDep = el('rm1FilterDeportista');
+    if (selDep) selDep.classList.toggle('is-placeholder', !selDep.value);
+    rm1PopulateCodEvalFilter();
+    rm1RenderHistoryTable();
+
+    var eq = el('rm1FilterEquipo') ? el('rm1FilterEquipo').value : '';
+    var depName = selDep ? selDep.value : '';
+    if (depName) {
+      var depObj = rm1State.deportistas.filter(function (d) {
+        return d.deportistas === depName && (!eq || d.equipo === eq);
+      })[0];
+      if (depObj && rm1State.mode === 'new') {
+        rm1FillAthleteInfo(depObj);
+        if (el('rm1Nuip')) el('rm1Nuip').value = depObj.nuip || '';
+      }
+    }
+  };
+
+  window.rm1OnFilterCodEvalChange = function () {
+    var selCod = el('rm1FilterCodEval');
+    if (selCod) selCod.classList.toggle('is-placeholder', !selCod.value);
+    var cod = selCod ? selCod.value : '';
+    rm1RenderHistoryTable();
+    if (!cod) return;
+    var rec = rm1State.registros.filter(function (r) { return r.codEvaluacion === cod; })[0];
+    if (rec) rm1LoadRecordToForm(rec, 'view');
+  };
+
+  /* ---- Búsqueda por NUIP ---- */
+  function rm1FillAthleteInfo(dep) {
+    var img = el('rm1PhotoPreview');
+    var cap = el('rm1PhotoCaption');
+    if (img) img.src = (dep && dep.fotoUrl) ? dep.fotoUrl : RM1_DEFAULT_AVATAR;
+    if (cap) cap.textContent = dep && dep.deportistas ? dep.deportistas : 'Foto consultada por NUIP';
+
+    if (el('rm1Deportistas')) el('rm1Deportistas').value = (dep && dep.deportistas) || '';
+    if (el('rm1Equipo')) el('rm1Equipo').value = (dep && dep.equipo) || '';
+    if (el('rm1Posicion')) el('rm1Posicion').value = (dep && dep.posicionPrincipal) || '';
+    if (el('rm1FechaNac')) el('rm1FechaNac').value = (dep && dep.fechaNacimiento) || '';
+    if (el('rm1Edad')) el('rm1Edad').value = (dep && dep.edadDecimal !== '' && dep.edadDecimal !== undefined) ? rm1Fmt(dep.edadDecimal, 2) : ((dep && dep.edad !== '' && dep.edad !== undefined) ? rm1Fmt(dep.edad, 2) : '');
+    var peso = (dep && dep.pesoKg !== '' && dep.pesoKg !== undefined) ? rm1Fmt(dep.pesoKg, 2) : '';
+    if (el('rm1Peso')) el('rm1Peso').value = peso;
+    if (el('rm1PesoDeportista')) el('rm1PesoDeportista').value = (dep && dep.pesoDeportista !== '' && dep.pesoDeportista !== undefined) ? rm1Fmt(dep.pesoDeportista, 2) : peso;
+    if (el('rm1Talla')) el('rm1Talla').value = (dep && dep.tallaCm !== '' && dep.tallaCm !== undefined) ? rm1Fmt(dep.tallaCm, 0) : '';
+    if (el('rm1Sexo')) el('rm1Sexo').value = (dep && dep.sexo) || '';
+    rm1RecalcPreview(false);
+  }
+
+  window.rm1LookupNuip = function () {
+    var inp = el('rm1Nuip');
+    if (!inp) return;
+    var raw = inp.value.replace(/\D/g, '').slice(0, 10);
+    if (!raw) {
+      rm1FillAthleteInfo(null);
+      return;
+    }
+    var padded = rm1NormNuip(raw);
+    inp.value = padded;
+    var dep = rm1State.depByNuip[padded];
+    if (!dep) {
+      rm1FillAthleteInfo(null);
+      rm1ShowModal('warning', 'No se Encuentra Registrado', 'El NUIP ' + padded + ' no existe en la tabla Deportistas.', true);
+      return;
+    }
+    rm1FillAthleteInfo(dep);
+  };
+
+  /* ---- Carga de Registro y Control de Modos ---- */
+  var RM1_EDITABLE_IDS = [
+    'rm1Nuip', 'rm1FechaEval',
+    'rm1SquatKg', 'rm1SquatReps',
+    'rm1BancaKg', 'rm1BancaReps', 'rm1RmBanca', 'rm1FuerzaRelTS'
+  ];
+
+  function rm1SetEditable(enabled) {
+    RM1_EDITABLE_IDS.forEach(function (id) {
+      var node = el(id);
+      if (node) node.disabled = !enabled;
+    });
+  }
+
+  function rm1UpdateActionButtons() {
+    var isNew = rm1State.mode === 'new';
+    var isView = rm1State.mode === 'view';
+    var isEdit = rm1State.mode === 'edit';
+    var hasSel = !!rm1State.selectedRecord;
+
+    if (el('btnRm1Guardar')) el('btnRm1Guardar').disabled = !isNew;
+    if (el('btnRm1Editar')) el('btnRm1Editar').disabled = !(isView && hasSel);
+    if (el('btnRm1GuardarEdicion')) el('btnRm1GuardarEdicion').disabled = !isEdit;
+    if (el('btnRm1Eliminar')) el('btnRm1Eliminar').disabled = !hasSel;
+    if (el('btnRm1Enviar')) el('btnRm1Enviar').disabled = !hasSel;
+
+    var badge = el('rm1ModeBadge');
+    if (badge) {
+      badge.textContent = isNew ? 'Nuevo Registro' : isEdit ? 'Editando ' + (rm1State.selectedRecord ? rm1State.selectedRecord.codEvaluacion : '') : 'Consulta · ' + (rm1State.selectedRecord ? rm1State.selectedRecord.codEvaluacion : '');
+    }
+  }
+
+  function rm1LoadRecordToForm(rec, mode) {
+    rm1State.selectedRecord = rec;
+    rm1State.mode = mode || 'view';
+    rm1State.lastPdfInfo = null;
+
+    var dep = rm1State.depByNuip[rm1NormNuip(rec.nuip)] || {};
+    rm1FillAthleteInfo({
+      deportistas: rec.deportistas || dep.deportistas,
+      equipo: rec.equipo || dep.equipo,
+      posicionPrincipal: rec.posicionPrincipal || dep.posicionPrincipal,
+      fechaNacimiento: rec.fechaNacimiento || dep.fechaNacimiento,
+      edad: rec.edad !== '' ? rec.edad : dep.edadDecimal,
+      pesoKg: rec.pesoKg !== '' ? rec.pesoKg : dep.pesoKg,
+      pesoDeportista: rec.pesoDeportista !== '' ? rec.pesoDeportista : (rec.pesoKg || dep.pesoKg),
+      tallaCm: rec.tallaCm !== '' ? rec.tallaCm : dep.tallaCm,
+      sexo: rec.sexo || dep.sexo,
+      fotoUrl: rec.fotoUrl || dep.fotoUrl
+    });
+
+    if (el('rm1Nuip')) el('rm1Nuip').value = rec.nuip || '';
+    if (el('rm1CodEval')) el('rm1CodEval').value = rec.codEvaluacion || '';
+    if (el('rm1FechaEval')) el('rm1FechaEval').value = rec.fechaEvaluacion || '';
+    if (el('rm1SquatKg')) el('rm1SquatKg').value = rec.squatKg !== '' ? rm1Fmt(rec.squatKg, 0) : '';
+    if (el('rm1SquatReps')) el('rm1SquatReps').value = rec.squatReps !== '' ? rm1Fmt(rec.squatReps, 0) : '';
+    if (el('rm1RmSquat')) el('rm1RmSquat').value = rec.rmSquat !== '' ? rm1Fmt(rec.rmSquat, 0) : '';
+    if (el('rm1FuerzaRelTI')) el('rm1FuerzaRelTI').value = rec.fuerzaRelTI !== '' ? rm1Fmt(rec.fuerzaRelTI, 2) : '';
+    if (el('rm1NivelTI')) el('rm1NivelTI').value = rec.nivelTI || '';
+    rm1ApplyNivelStyle('rm1NivelTI', rec.nivelTI || '');
+
+    if (el('rm1BancaKg')) el('rm1BancaKg').value = rec.bancaKg !== '' ? rm1Fmt(rec.bancaKg, 0) : '';
+    if (el('rm1BancaReps')) el('rm1BancaReps').value = rec.bancaReps !== '' ? rm1Fmt(rec.bancaReps, 0) : '';
+    if (el('rm1RmBanca')) el('rm1RmBanca').value = rec.rmBanca !== '' ? rm1Fmt(rec.rmBanca, 1) : '';
+    if (el('rm1FuerzaRelTS')) el('rm1FuerzaRelTS').value = rec.fuerzaRelTS !== '' ? rm1Fmt(rec.fuerzaRelTS, 2) : '';
+    if (el('rm1NivelTS')) el('rm1NivelTS').value = rec.nivelTS || '';
+    rm1ApplyNivelStyle('rm1NivelTS', rec.nivelTS || '');
+
+    if (el('rm1IndiceGlobal')) el('rm1IndiceGlobal').value = rec.indiceGlobal !== '' ? rm1Fmt(rec.indiceGlobal, 2) : '';
+    if (el('rm1RatioTITS')) el('rm1RatioTITS').value = rec.ratioTITS !== '' ? rm1Fmt(rec.ratioTITS, 2) : '';
+    if (el('rm1Interpretacion')) el('rm1Interpretacion').value = rec.interpretacion || '';
+    rm1ApplyInterpStyle('rm1Interpretacion', rec.interpretacion || '');
+
+    rm1SetEditable(rm1State.mode === 'edit');
+    rm1UpdateActionButtons();
+    rm1RenderHistoryTable();
+  }
+
+  function rm1CollectPayload() {
+    return {
+      codEvaluacion: el('rm1CodEval') ? el('rm1CodEval').value.trim() : '',
+      nuip: rm1NormNuip(el('rm1Nuip') ? el('rm1Nuip').value : ''),
+      fechaEvaluacion: el('rm1FechaEval') ? el('rm1FechaEval').value : '',
+      squatKg: el('rm1SquatKg') ? el('rm1SquatKg').value : '',
+      squatReps: el('rm1SquatReps') ? el('rm1SquatReps').value : '',
+      bancaKg: el('rm1BancaKg') ? el('rm1BancaKg').value : '',
+      bancaReps: el('rm1BancaReps') ? el('rm1BancaReps').value : '',
+      rmBanca: el('rm1RmBanca') ? el('rm1RmBanca').value : '',
+      fuerzaRelTS: el('rm1FuerzaRelTS') ? el('rm1FuerzaRelTS').value : ''
+    };
+  }
+
+  function rm1ValidateClient(p) {
+    if (!p.nuip) return 'Debe ingresar un NUIP válido (10 dígitos).';
+    if (!rm1State.depByNuip[p.nuip]) {
+      rm1ShowModal('warning', 'No se Encuentra Registrado', 'El NUIP ' + p.nuip + ' no está registrado en la tabla Deportistas.', true);
+      return '__SILENT__';
+    }
+    var reqs = [
+      ['squatKg', 'Squat kg'],
+      ['squatReps', 'Squat reps'],
+      ['bancaKg', 'Banca kg'],
+      ['bancaReps', 'Banca reps'],
+      ['rmBanca', 'RM Banca'],
+      ['fuerzaRelTS', 'Fuerza Relativa T.S']
+    ];
+    for (var i = 0; i < reqs.length; i++) {
+      var val = Number(String(p[reqs[i][0]] || '').replace(',', '.'));
+      if (!p[reqs[i][0]] || isNaN(val) || val <= 0) {
+        return 'El campo "' + reqs[i][1] + '" es obligatorio y debe ser mayor a 0.';
+      }
+    }
+    return '';
+  }
+
+  /* ---- Acciones de Botones ---- */
+  window.rm1Nuevo = function () {
+    rm1State.selectedRecord = null;
+    rm1State.mode = 'new';
+    rm1State.lastPdfInfo = null;
+
+    var form = el('formFuerzaRM1');
+    if (form) form.reset();
+    rm1FillAthleteInfo(null);
+    if (el('rm1CodEval')) el('rm1CodEval').value = rm1State.nextCodigo;
+    if (el('rm1FechaEval')) el('rm1FechaEval').value = rm1TodayISO();
+    rm1ApplyNivelStyle('rm1NivelTI', '');
+    rm1ApplyNivelStyle('rm1NivelTS', '');
+    rm1ApplyInterpStyle('rm1Interpretacion', '');
+
+    rm1SetEditable(true);
+    rm1UpdateActionButtons();
+    rm1RenderHistoryTable();
+    if (el('rm1Nuip')) el('rm1Nuip').focus();
+  };
+
+  window.rm1Limpiar = function () {
+    if (el('rm1FilterEquipo')) { el('rm1FilterEquipo').value = ''; el('rm1FilterEquipo').classList.add('is-placeholder'); }
+    rm1PopulateDeportistaFilter();
+    window.rm1Nuevo();
+    rm1RenderHistoryTable();
+  };
+
+  window.rm1ActivarEdicion = function () {
+    if (!rm1State.selectedRecord) {
+      if (typeof showToast === 'function') showToast('Seleccione primero una evaluación RM1 para editar.', 'warning');
+      return;
+    }
+    rm1State.mode = 'edit';
+    rm1SetEditable(true);
+    rm1UpdateActionButtons();
+    if (typeof showToast === 'function') showToast('Modo edición habilitado para ' + rm1State.selectedRecord.codEvaluacion + '.', 'info');
+  };
+
+  window.rm1Guardar = function () {
+    if (rm1State.mode !== 'new') return;
+    var payload = rm1CollectPayload();
+    var err = rm1ValidateClient(payload);
+    if (err) {
+      if (err !== '__SILENT__' && typeof showToast === 'function') showToast(err, 'warning');
+      return;
+    }
+
+    rm1ShowModal('loading', 'Procesando Datos', 'Guardando evaluación Fuerza RM1 en FX_RM_Est...', false);
+
+    if (!rm1State.connected) {
+      setTimeout(function () {
+        var dep = rm1State.depByNuip[payload.nuip] || {};
+        var newRec = {
+          codEvaluacion: rm1State.nextCodigo,
+          nuip: payload.nuip,
+          deportistas: dep.deportistas || '',
+          equipo: dep.equipo || '',
+          posicionPrincipal: dep.posicionPrincipal || '',
+          fechaNacimiento: dep.fechaNacimiento || '',
+          edad: dep.edadDecimal || '',
+          pesoKg: dep.pesoKg || '',
+          tallaCm: dep.tallaCm || '',
+          sexo: dep.sexo || '',
+          fotoUrl: dep.fotoUrl || '',
+          fechaEvaluacion: payload.fechaEvaluacion,
+          pesoDeportista: dep.pesoKg || '',
+          squatKg: Number(payload.squatKg),
+          squatReps: Number(payload.squatReps),
+          rmSquat: Number(el('rm1RmSquat').value || 0),
+          fuerzaRelTI: Number(el('rm1FuerzaRelTI').value || 0),
+          nivelTI: el('rm1NivelTI').value || '',
+          bancaKg: Number(payload.bancaKg),
+          bancaReps: Number(payload.bancaReps),
+          rmBanca: Number(payload.rmBanca),
+          fuerzaRelTS: Number(payload.fuerzaRelTS),
+          nivelTS: el('rm1NivelTS').value || '',
+          indiceGlobal: Number(el('rm1IndiceGlobal').value || 0),
+          ratioTITS: Number(el('rm1RatioTITS').value || 0),
+          interpretacion: el('rm1Interpretacion').value || '',
+          correoDeportista: dep.correoDeportista || '',
+          whatsappDeportista: dep.whatsappDeportista || '',
+          acudiente: dep.acudiente || '',
+          correoAcudiente: dep.correoAcudiente || '',
+          whatsappAcudiente: dep.whatsappAcudiente || ''
+        };
+        rm1State.registros.push(newRec);
+        var nextNum = parseInt(rm1State.nextCodigo.replace(/\D/g, ''), 10) + 1;
+        rm1State.nextCodigo = 'RM1' + String(nextNum).padStart(4, '0');
+        rm1ShowModal('success', 'Guardado con Éxito', 'Registro ' + newRec.codEvaluacion + ' guardado (vista preliminar).', true);
+        rm1PopulateEquipoFilter();
+        window.rm1Nuevo();
+      }, 450);
+      return;
+    }
+
+    rm1CallServer('guardarFuerzaRM1', 'rm1Guardar', 'POST', payload, function (res) {
+      if (res.data && res.data.bootstrap) rm1ApplyBootstrap(res.data.bootstrap, true);
+      rm1ShowModal('success', 'Guardado con Éxito', res.message || 'Evaluación Fuerza RM1 guardada correctamente.', true);
+      window.rm1Nuevo();
+    }, function (msg) {
+      rm1ShowModal('danger', 'Error al Guardar', msg, true);
+    });
+  };
+
+  window.rm1GuardarEdicion = function () {
+    if (rm1State.mode !== 'edit' || !rm1State.selectedRecord) return;
+    var payload = rm1CollectPayload();
+    var err = rm1ValidateClient(payload);
+    if (err) {
+      if (err !== '__SILENT__' && typeof showToast === 'function') showToast(err, 'warning');
+      return;
+    }
+
+    rm1ShowModal('loading', 'Procesando Datos', 'Actualizando evaluación ' + payload.codEvaluacion + ' en FX_RM_Est...', false);
+
+    if (!rm1State.connected) {
+      setTimeout(function () {
+        var idx = rm1State.registros.findIndex(function (r) { return r.codEvaluacion === payload.codEvaluacion; });
+        if (idx >= 0) {
+          var prev = rm1State.registros[idx];
+          rm1State.registros[idx] = Object.assign({}, prev, {
+            nuip: payload.nuip,
+            fechaEvaluacion: payload.fechaEvaluacion,
+            squatKg: Number(payload.squatKg),
+            squatReps: Number(payload.squatReps),
+            rmSquat: Number(el('rm1RmSquat').value || prev.rmSquat),
+            fuerzaRelTI: Number(el('rm1FuerzaRelTI').value || prev.fuerzaRelTI),
+            nivelTI: el('rm1NivelTI').value || prev.nivelTI,
+            bancaKg: Number(payload.bancaKg),
+            bancaReps: Number(payload.bancaReps),
+            rmBanca: Number(payload.rmBanca),
+            fuerzaRelTS: Number(payload.fuerzaRelTS),
+            nivelTS: el('rm1NivelTS').value || prev.nivelTS,
+            indiceGlobal: Number(el('rm1IndiceGlobal').value || prev.indiceGlobal),
+            ratioTITS: Number(el('rm1RatioTITS').value || prev.ratioTITS),
+            interpretacion: el('rm1Interpretacion').value || prev.interpretacion
+          });
+        }
+        rm1ShowModal('success', 'Editado y Guardado con Éxito', 'Registro ' + payload.codEvaluacion + ' actualizado (vista preliminar).', true);
+        window.rm1Nuevo();
+      }, 450);
+      return;
+    }
+
+    rm1CallServer('editarFuerzaRM1PorCodigo', 'rm1Editar', 'POST', payload, function (res) {
+      if (res.data && res.data.bootstrap) rm1ApplyBootstrap(res.data.bootstrap, true);
+      rm1ShowModal('success', 'Editado y Guardado con Éxito', res.message || 'Registro actualizado correctamente.', true);
+      window.rm1Nuevo();
+    }, function (msg) {
+      rm1ShowModal('danger', 'Error al Editar', msg, true);
+    });
+  };
+
+  window.rm1SolicitarEliminar = function () {
+    if (!rm1State.selectedRecord) return;
+    var lbl = el('rm1DeleteTargetLabel');
+    if (lbl) lbl.textContent = rm1State.selectedRecord.codEvaluacion + ' — ' + rm1State.selectedRecord.deportistas;
+    var dlg = el('rm1ConfirmDeleteModal');
+    if (dlg) dlg.showModal();
+  };
+
+  window.rm1ConfirmarEliminar = function () {
+    var dlg = el('rm1ConfirmDeleteModal');
+    if (dlg && dlg.open) dlg.close();
+    if (!rm1State.selectedRecord) return;
+    var cod = rm1State.selectedRecord.codEvaluacion;
+
+    rm1ShowModal('loading', 'Eliminando Registro', 'Eliminando evaluación ' + cod + ' de FX_RM_Est...', false);
+
+    if (!rm1State.connected) {
+      setTimeout(function () {
+        rm1State.registros = rm1State.registros.filter(function (r) { return r.codEvaluacion !== cod; });
+        rm1ShowModal('success', 'Eliminado Correctamente', 'Registro ' + cod + ' eliminado (vista preliminar).', true);
+        rm1PopulateEquipoFilter();
+        window.rm1Nuevo();
+      }, 400);
+      return;
+    }
+
+    rm1CallServer('eliminarFuerzaRM1PorCodigo', 'rm1Eliminar', 'POST', { codEvaluacion: cod }, function (res) {
+      if (res.data && res.data.bootstrap) rm1ApplyBootstrap(res.data.bootstrap, true);
+      rm1ShowModal('success', 'Eliminado Correctamente', res.message || 'Registro eliminado.', true);
+      window.rm1Nuevo();
+    }, function (msg) {
+      rm1ShowModal('danger', 'Error al Eliminar', msg, true);
+    });
+  };
+
+  /* ---- Tabla de Históricos RM1 (Vacía sin filtros activos) ---- */
+  function rm1RenderHistoryTable() {
+    var tbody = el('rm1HistoryBody');
+    var count = el('rm1HistoryCount');
+    if (!tbody) return;
+
+    var eq = el('rm1FilterEquipo') ? el('rm1FilterEquipo').value : '';
+    var dep = el('rm1FilterDeportista') ? el('rm1FilterDeportista').value : '';
+    var cod = el('rm1FilterCodEval') ? el('rm1FilterCodEval').value : '';
+
+    var hasActiveFilter = !!(eq || dep || cod);
+    if (!hasActiveFilter) {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:24px; color:var(--sa-muted);">'
+        + '<i class="fa-solid fa-filter" style="margin-right:6px;"></i>Aplica un filtro (<strong>Equipos</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para consultar el historial de Fuerza RM1.'
+        + '</td></tr>';
+      if (count) count.textContent = '0 visibles (filtros vacíos)';
+      return;
+    }
+
+    var filtered = rm1State.registros.filter(function (r) {
+      if (eq && r.equipo !== eq) return false;
+      if (dep && r.deportistas !== dep) return false;
+      if (cod && r.codEvaluacion !== cod) return false;
+      return true;
+    });
+
+    if (count) count.textContent = filtered.length + ' registro' + (filtered.length === 1 ? '' : 's');
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:22px; color:var(--sa-muted);">No se encontraron evaluaciones RM1 para los filtros seleccionados.</td></tr>';
+      return;
+    }
+
+    var selCod = rm1State.selectedRecord ? rm1State.selectedRecord.codEvaluacion : '';
+    tbody.innerHTML = filtered.map(function (r) {
+      var isSel = r.codEvaluacion === selCod;
+      var clsTI = rm1GetNivelClass(r.nivelTI);
+      var clsTS = rm1GetNivelClass(r.nivelTS);
+      var clsInt = rm1GetInterpClass(r.interpretacion);
+      return '<tr class="' + (isSel ? 'selected-row' : '') + '" onclick="rm1SelectHistoryRow(\'' + rm1Esc(r.codEvaluacion) + '\')">'
+        + '<td>' + rm1Esc(r.equipo || '—') + '</td>'
+        + '<td><strong>' + rm1Esc(r.deportistas || '—') + '</strong><div style="font-size:0.74rem; color:var(--sa-muted);">' + rm1Esc(r.codEvaluacion) + '</div></td>'
+        + '<td>' + rm1Esc(r.fechaEvaluacion || '—') + '</td>'
+        + '<td>' + rm1Esc(r.posicionPrincipal || '—') + '</td>'
+        + '<td><strong>' + (r.rmSquat !== '' ? rm1Fmt(r.rmSquat, 0) + ' kg' : '—') + '</strong></td>'
+        + '<td>' + (r.nivelTI ? '<span class="sa-badge ' + clsTI + '">' + rm1Esc(r.nivelTI) + '</span>' : '—') + '</td>'
+        + '<td><strong>' + (r.rmBanca !== '' ? rm1Fmt(r.rmBanca, 1) + ' kg' : '—') + '</strong></td>'
+        + '<td>' + (r.nivelTS ? '<span class="sa-badge ' + clsTS + '">' + rm1Esc(r.nivelTS) + '</span>' : '—') + '</td>'
+        + '<td><strong>' + (r.indiceGlobal !== '' ? rm1Fmt(r.indiceGlobal, 2) : '—') + '</strong></td>'
+        + '<td>' + (r.interpretacion ? '<span class="sa-badge ' + clsInt + '">' + rm1Esc(r.interpretacion) + '</span>' : '—') + '</td>'
+        + '</tr>';
+    }).join('');
+  }
+
+  window.rm1SelectHistoryRow = function (cod) {
+    var rec = rm1State.registros.filter(function (r) { return r.codEvaluacion === cod; })[0];
+    if (!rec) return;
+    rm1LoadRecordToForm(rec, 'view');
+    var viewEl = el('view-eval-fuerza-rm1');
+    if (viewEl) viewEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  /* ---- Modal Enviar RM1 (PDF en Drive "RM1" + WhatsApp / Correo Alumno y Acudiente) ---- */
+  window.openEnviarRM1Modal = function () {
+    var rec = rm1State.selectedRecord;
+    if (!rec) {
+      if (typeof showToast === 'function') showToast('Seleccione primero una evaluación RM1 para generar y enviar el informe PDF.', 'warning');
+      return;
+    }
+    var dep = rm1State.depByNuip[rm1NormNuip(rec.nuip)] || {};
+    rm1State.lastPdfInfo = null;
+
+    if (el('rm1EnvCodEval')) el('rm1EnvCodEval').value = rec.codEvaluacion || '';
+    if (el('rm1EnvDeportista')) el('rm1EnvDeportista').value = rec.deportistas || '';
+    if (el('rm1EnvResumen')) {
+      el('rm1EnvResumen').value = 'RM Squat: ' + (rec.rmSquat || '—') + ' kg · RM Banca: ' + (rec.rmBanca || '—') + ' kg · Índice: ' + (rec.indiceGlobal || '—');
+    }
+
+    var waAl = rec.whatsappDeportista || dep.whatsappDeportista || '';
+    var emAl = rec.correoDeportista || dep.correoDeportista || '';
+    var waAc = rec.whatsappAcudiente || dep.whatsappAcudiente || '';
+    var emAc = rec.correoAcudiente || dep.correoAcudiente || '';
+
+    if (el('rm1EnvWaAlumno')) el('rm1EnvWaAlumno').value = waAl;
+    if (el('rm1EnvEmailAlumno')) el('rm1EnvEmailAlumno').value = emAl;
+    if (el('rm1EnvWaAcudiente')) el('rm1EnvWaAcudiente').value = waAc;
+    if (el('rm1EnvEmailAcudiente')) el('rm1EnvEmailAcudiente').value = emAc;
+
+    if (el('chkRm1WaAlumno')) el('chkRm1WaAlumno').checked = !!waAl;
+    if (el('chkRm1EmailAlumno')) el('chkRm1EmailAlumno').checked = !!emAl;
+    if (el('chkRm1WaAcudiente')) el('chkRm1WaAcudiente').checked = !!waAc;
+    if (el('chkRm1EmailAcudiente')) el('chkRm1EmailAcudiente').checked = !!emAc;
+
+    if (el('rm1PdfStatus')) {
+      el('rm1PdfStatus').innerHTML = '<span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>RM1</code> y descargarlo.</span>';
+    }
+    if (el('btnRm1EnviarConfirm')) el('btnRm1EnviarConfirm').disabled = true;
+    rm1UpdateWabaBadge();
+
+    var dlg = el('rm1EnviarModal');
+    if (dlg) dlg.showModal();
+  };
+
+  window.closeEnviarRM1Modal = function () {
+    var dlg = el('rm1EnviarModal');
+    if (dlg && dlg.open) dlg.close();
+  };
+
+  window.generarYGuardarRM1Pdf = function () {
+    var rec = rm1State.selectedRecord;
+    if (!rec) return;
+    var btn = el('btnRm1GenerarPdf');
+    var statusEl = el('rm1PdfStatus');
+    if (btn) btn.disabled = true;
+    if (statusEl) statusEl.innerHTML = '<span class="sa-help-text"><i class="fa-solid fa-spinner fa-spin"></i> Generando PDF y guardando en carpeta Drive <code>RM1</code>...</span>';
+
+    if (!rm1State.connected) {
+      setTimeout(function () {
+        rm1State.lastPdfInfo = {
+          fileId: 'demo-rm1-pdf',
+          fileName: (rec.codEvaluacion || 'RM1') + ' - ' + (rec.deportistas || 'Deportista') + '.pdf',
+          driveUrl: 'https://drive.google.com/drive/folders/13CuqWdY2PHrYYne7p73RvJJYAfUGRYtq?usp=sharing'
+        };
+        if (btn) btn.disabled = false;
+        if (statusEl) {
+          statusEl.innerHTML = '<span style="color:var(--sa-success); font-weight:700; font-size:0.84rem;"><i class="fa-solid fa-circle-check"></i> PDF listo (vista preliminar): '
+            + rm1Esc(rm1State.lastPdfInfo.fileName) + '</span>';
+        }
+        if (el('btnRm1EnviarConfirm')) el('btnRm1EnviarConfirm').disabled = false;
+      }, 500);
+      return;
+    }
+
+    rm1CallServer('generarInformeRM1Pdf', 'rm1GenerarPdf', 'POST', {
+      registro: rec,
+      club: rm1GetClubProfile()
+    }, function (res) {
+      if (btn) btn.disabled = false;
+      rm1State.lastPdfInfo = res.data;
+      if (res.data && res.data.base64) {
+        try {
+          var bin = atob(res.data.base64);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var blob = new Blob([bytes], { type: 'application/pdf' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = res.data.fileName || 'Informe_RM1.pdf';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } catch (e) {}
+      }
+      if (statusEl) {
+        statusEl.innerHTML = '<span style="color:var(--sa-success); font-weight:700; font-size:0.84rem;"><i class="fa-solid fa-circle-check"></i> Guardado en Drive (RM1): </span>'
+          + '<a href="' + rm1Esc(res.data.driveUrl) + '" target="_blank" rel="noopener" style="color:var(--sa-accent); font-weight:700; font-size:0.84rem;">'
+          + rm1Esc(res.data.fileName) + ' <i class="fa-solid fa-arrow-up-right-from-square"></i></a>';
+      }
+      if (el('btnRm1EnviarConfirm')) el('btnRm1EnviarConfirm').disabled = false;
+    }, function (msg) {
+      if (btn) btn.disabled = false;
+      if (statusEl) statusEl.innerHTML = '<span style="color:var(--sa-danger); font-weight:600; font-size:0.83rem;">' + rm1Esc(msg) + '</span>';
+    });
+  };
+
+  window.guardarWabaConfigDesdeRM1 = function () {
+    var phoneId = el('rm1WabaPhoneId') ? el('rm1WabaPhoneId').value.trim() : '';
+    var token = el('rm1WabaToken') ? el('rm1WabaToken').value.trim() : '';
+    if (!phoneId || !token) {
+      if (typeof showToast === 'function') showToast('Ingresa Phone Number ID y Access Token para WhatsApp Business.', 'warning');
+      return;
+    }
+    if (window.google && google.script && google.script.run && typeof google.script.run.configurarWhatsAppBusiness === 'function') {
+      google.script.run
+        .withSuccessHandler(function () {
+          rm1State.wabaConfigured = true;
+          rm1UpdateWabaBadge();
+          if (typeof showToast === 'function') showToast('WhatsApp Business guardado en PropertiesService.', 'success');
+        })
+        .withFailureHandler(function (err) {
+          if (typeof showToast === 'function') showToast(err.message || String(err), 'danger');
+        })
+        .configurarWhatsAppBusiness(phoneId, token);
+    } else {
+      rm1State.wabaConfigured = true;
+      rm1UpdateWabaBadge();
+      if (typeof showToast === 'function') showToast('WhatsApp Business configurado (vista preliminar).', 'success');
+    }
+  };
+
+  window.enviarRM1Seleccionados = function () {
+    var rec = rm1State.selectedRecord;
+    if (!rec) return;
+
+    var canales = {
+      waAlumno: !!(el('chkRm1WaAlumno') && el('chkRm1WaAlumno').checked),
+      emailAlumno: !!(el('chkRm1EmailAlumno') && el('chkRm1EmailAlumno').checked),
+      waAcudiente: !!(el('chkRm1WaAcudiente') && el('chkRm1WaAcudiente').checked),
+      emailAcudiente: !!(el('chkRm1EmailAcudiente') && el('chkRm1EmailAcudiente').checked)
+    };
+    if (!canales.waAlumno && !canales.emailAlumno && !canales.waAcudiente && !canales.emailAcudiente) {
+      if (typeof showToast === 'function') showToast('Selecciona al menos un canal de envío (WhatsApp o Correo).', 'warning');
+      return;
+    }
+
+    var recPayload = Object.assign({}, rec, {
+      whatsappDeportista: el('rm1EnvWaAlumno') ? el('rm1EnvWaAlumno').value.trim() : rec.whatsappDeportista,
+      correoDeportista: el('rm1EnvEmailAlumno') ? el('rm1EnvEmailAlumno').value.trim() : rec.correoDeportista,
+      whatsappAcudiente: el('rm1EnvWaAcudiente') ? el('rm1EnvWaAcudiente').value.trim() : rec.whatsappAcudiente,
+      correoAcudiente: el('rm1EnvEmailAcudiente') ? el('rm1EnvEmailAcudiente').value.trim() : rec.correoAcudiente
+    });
+
+    window.closeEnviarRM1Modal();
+    rm1ShowModal('loading', 'Enviando Informe RM1', 'Procesando envío por los canales seleccionados...', false);
+
+    if (!rm1State.connected) {
+      setTimeout(function () {
+        if (canales.waAlumno && recPayload.whatsappDeportista) {
+          var p1 = recPayload.whatsappDeportista.replace(/\D/g, '');
+          if (p1.length === 10) p1 = '57' + p1;
+          var txt = 'Informe Fuerza RM1 (' + recPayload.codEvaluacion + ') - ' + recPayload.deportistas
+            + ' | RM Squat: ' + (recPayload.rmSquat || '—') + ' kg (' + (recPayload.nivelTI || '—') + ')'
+            + ' | RM Banca: ' + (recPayload.rmBanca || '—') + ' kg (' + (recPayload.nivelTS || '—') + ')'
+            + ' | Interpretación: ' + (recPayload.interpretacion || '—');
+          window.open('https://wa.me/' + p1 + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+        }
+        rm1ShowModal('success', 'Enviado Correctamente', 'El informe de Fuerza RM1 fue despachado por los canales elegidos.', true);
+      }, 450);
+      return;
+    }
+
+    rm1CallServer('enviarInformeRM1', 'rm1EnviarRM1', 'POST', {
+      registro: recPayload,
+      club: rm1GetClubProfile(),
+      canales: canales,
+      pdfInfo: rm1State.lastPdfInfo
+    }, function (res) {
+      var waLinks = (res.data && res.data.waLinks) || [];
+      waLinks.forEach(function (w) {
+        if (w && w.url) window.open(w.url, '_blank', 'noopener');
+      });
+      rm1ShowModal('success', 'Enviado Correctamente', (res.data && res.data.enviados && res.data.enviados.length)
+        ? 'Enviado vía: ' + res.data.enviados.join(', ') + '.'
+        : 'Informe Fuerza RM1 enviado correctamente.', true);
+    }, function (msg) {
+      rm1ShowModal('danger', 'Error al Enviar', msg, true);
+    });
+  };
+
+  /* ---- Inicialización Lazy al abrir la vista eval-fuerza-rm1 ---- */
+  function rm1BindEvents() {
+    var nuipEl = el('rm1Nuip');
+    if (nuipEl) {
+      nuipEl.addEventListener('blur', window.rm1LookupNuip);
+      nuipEl.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); window.rm1LookupNuip(); }
+      });
+    }
+    ['rm1SquatKg', 'rm1SquatReps', 'rm1BancaKg', 'rm1BancaReps'].forEach(function (id) {
+      var inp = el(id);
+      if (inp) inp.addEventListener('input', function () { rm1RecalcPreview(false); });
+    });
+    ['rm1RmBanca', 'rm1FuerzaRelTS'].forEach(function (id) {
+      var inp = el(id);
+      if (inp) inp.addEventListener('input', function () { rm1RecalcPreview(true); });
+    });
+  }
+
+  function rm1Init() {
+    if (rm1State.initialized) return;
+    rm1State.initialized = true;
+    rm1BindEvents();
+    if (el('rm1FechaEval') && !el('rm1FechaEval').value) {
+      el('rm1FechaEval').value = rm1TodayISO();
+    }
+    rm1SetEditable(true);
+    rm1UpdateActionButtons();
+
+    rm1CallServer('getFuerzaRM1Bootstrap', 'rm1Bootstrap', 'GET', null, function (res) {
+      rm1ApplyBootstrap(res.data || {}, true);
+    }, function () {
+      rm1LoadDemoFallback();
+    });
+  }
+
+  document.addEventListener('st:view-shown', function (ev) {
+    if (ev && ev.detail && ev.detail.viewId === 'eval-fuerza-rm1') {
+      rm1Init();
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var pane = el('view-eval-fuerza-rm1');
+    if (pane && pane.classList.contains('active')) {
+      rm1Init();
+    }
+  });
+
+  window.rm1InitModule = rm1Init;
+})();
+</script>
