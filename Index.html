@@ -2320,19 +2320,276 @@
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 05 / 09</span>
-          </div>
-          <div class="sa-view-header">
-            <div>
-              <h1 id="hEvalAgilidad"><i class="fa-solid fa-shuffle" style="color:var(--sa-accent); margin-right:8px;"></i>Agilidad 505</h1>
-              <p class="sa-view-subtitle">Cambio de dirección 180°, desaceleración y asimetría.</p>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="agiModeBadge" class="sa-badge sa-badge-accent">Nuevo Registro</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 05 / 09</span>
             </div>
           </div>
-          <div id="form-container-agilidad-505" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-shuffle"></i></div>
-            <div class="sa-empty-title">Agilidad 505</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalAgilidad"><i class="fa-solid fa-shuffle" style="color:var(--sa-accent); margin-right:8px;"></i>Formulario Agilidad (Test 505)</h1>
+              <p class="sa-view-subtitle">Cambio de dirección 180°, asimetría lateral, percentil y perfil COD en <code>Cambiodireccion</code>.</p>
+            </div>
           </div>
+
+          <!-- Banner de Estado de Conexión -->
+          <div id="agiConnBanner" class="dep-conn-banner">
+            <div id="agiConnText">
+              <i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i> Conectando con <code>🟢SoccerTraining → Agilidad (Cambiodireccion)</code>...
+            </div>
+            <span id="agiTotalBadge" class="sa-badge sa-badge-neutral">0 evaluaciones 505</span>
+          </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
+          <article class="sa-card mb-16">
+            <div class="dep-section-header" style="margin-bottom:12px;">
+              <span class="dep-section-badge"><i class="fa-solid fa-filter"></i></span>
+              <div>
+                <h2 class="dep-section-title">Filtros de Consulta Agilidad 505</h2>
+                <p class="sa-help-text">Selecciona Equipo, luego Deportista y finalmente el Código de Evaluación.</p>
+              </div>
+            </div>
+            <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+              <div class="sa-field">
+                <label class="sa-label" for="agiFilterEquipo">Equipos</label>
+                <select id="agiFilterEquipo" class="sa-select is-placeholder" onchange="agiOnFilterEquipoChange()">
+                  <option value="">— Todos los equipos —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="agiFilterDeportista">Deportistas</label>
+                <select id="agiFilterDeportista" class="sa-select is-placeholder" disabled onchange="agiOnFilterDeportistaChange()">
+                  <option value="">— Seleccione primero un equipo —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="agiFilterCodEval">Cod Evaluación</label>
+                <select id="agiFilterCodEval" class="sa-select is-placeholder" disabled onchange="agiOnFilterCodEvalChange()">
+                  <option value="">— Seleccione primero un deportista —</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO AGILIDAD TEST 505 (3 SECCIONES) -->
+          <form id="formAgilidad505" novalidate onsubmit="event.preventDefault();">
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">1</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 1. Datos Deportivos</h2>
+                  <p class="sa-help-text">Ingresa el NUIP para consultar al deportista. Los campos de ficha los gestiona automáticamente la tabla <code>Cambiodireccion</code>.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items:end;">
+                <!-- Foto Circular -->
+                <div class="sa-field" style="grid-column: span 2;">
+                  <label class="sa-label">Foto del Deportista</label>
+                  <div class="ant-photo-wrap">
+                    <div class="ant-photo-circle">
+                      <img id="agiPhotoPreview" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23EFF6FF'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23153E7E' opacity='0.28'/%3E%3Cpath d='M24 104c6-22 22-32 36-32s30 10 36 32' fill='%23153E7E' opacity='0.28'/%3E%3C/svg%3E" alt="Foto Deportista">
+                    </div>
+                    <div style="min-width:0;">
+                      <div id="agiPhotoCaption" style="font-weight:700; font-size:0.88rem; color:var(--sa-text);">Foto consultada por NUIP</div>
+                      <p class="sa-help-text">Vinculada desde <code>Deportistas → Link de foto</code> (no editable).</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiNuip">NUIP <span class="sa-required">*</span></label>
+                  <input type="text" id="agiNuip" class="sa-input sensitive-data" inputmode="numeric" maxlength="10" placeholder="Ej. 1063166900" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiDeportistas">Deportistas</label>
+                  <input type="text" id="agiDeportistas" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiEquipo">Equipo</label>
+                  <input type="text" id="agiEquipo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiPosicion">Posición Principal</label>
+                  <input type="text" id="agiPosicion" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiFechaNac">Fecha de Nacimiento</label>
+                  <input type="date" id="agiFechaNac" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiEdad">Edad</label>
+                  <input type="text" id="agiEdad" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiPeso">Peso (kg)</label>
+                  <input type="text" id="agiPeso" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiTalla">Talla (Cm)</label>
+                  <input type="text" id="agiTalla" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiSexo">Sexo</label>
+                  <input type="text" id="agiSexo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: TEST 505 -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">2</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 2. Test 505</h2>
+                  <p class="sa-help-text">Registra la pierna dominante y los tiempos (2 decimales) de cambio de dirección por izquierda y derecha.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="agiCodEval">Cod Evaluación</label>
+                  <input type="text" id="agiCodEval" class="sa-input" readonly tabindex="-1" placeholder="AGL0001">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiFechaEval">Fecha Evaluación</label>
+                  <input type="date" id="agiFechaEval" class="sa-input">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiPiernaDominante">Pierna dominante <span class="sa-required">*</span></label>
+                  <select id="agiPiernaDominante" class="sa-select is-placeholder" required>
+                    <option value="">— Seleccione pierna —</option>
+                    <option value="Derecha">Derecha</option>
+                    <option value="Izquierda">Izquierda</option>
+                  </select>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agi505Izq">505 Izq (s) <span class="sa-required">*</span></label>
+                  <input type="number" id="agi505Izq" class="sa-input" step="0.01" min="0.01" placeholder="Ej. 2.15" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agi505Der">505 Der (s) <span class="sa-required">*</span></label>
+                  <input type="number" id="agi505Der" class="sa-input" step="0.01" min="0.01" placeholder="Ej. 2.25" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 3: TEST 505 (ÍNDICES) -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">3</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 3. Test 505 (Índices)</h2>
+                  <p class="sa-help-text">Calculados automáticamente en <code>Cambiodireccion</code>. <code>Perfil</code> y <code>Recomendación</code> reflejan el formato condicional semáforo de la tabla.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="agiMejorTiempo">Mejor Tiempo (s)</label>
+                  <input type="text" id="agiMejorTiempo" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiAsimetria">Asimetría (%)</label>
+                  <input type="text" id="agiAsimetria" class="sa-input" readonly tabindex="-1" placeholder="0.0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiPercentil">Percentil</label>
+                  <input type="text" id="agiPercentil" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiPerfil">Perfil</label>
+                  <input type="text" id="agiPerfil" class="sa-input" readonly tabindex="-1" placeholder="Semáforo COD">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="agiRecomendacion">Recomendación</label>
+                  <input type="text" id="agiRecomendacion" class="sa-input" readonly tabindex="-1" placeholder="Acción sugerida">
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="dep-form-actions mb-20">
+              <button type="button" id="btnAgiNuevo" class="btn btn-soft btn-sm" onclick="agiNuevo()">
+                <i class="fa-solid fa-file-circle-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnAgiGuardar" class="btn btn-primary btn-sm" onclick="agiGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnAgiEditar" class="btn btn-outline btn-sm" onclick="agiActivarEdicion()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnAgiGuardarEdicion" class="btn btn-accent btn-sm" onclick="agiGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnAgiEliminar" class="btn btn-danger btn-sm" onclick="agiSolicitarEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnAgiLimpiar" class="btn btn-outline btn-sm" onclick="agiLimpiar()">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnAgiEnviar" class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openEnviarAgilidadModal()" disabled>
+                <i class="fa-solid fa-file-pdf"></i> Enviar Agilidad
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE HISTÓRICOS AGILIDAD (DEBAJO DEL FORMULARIO) -->
+          <article class="sa-card">
+            <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="dep-section-badge"><i class="fa-solid fa-table-list"></i></span>
+                <div>
+                  <h2 class="dep-section-title">Tabla de Históricos Agilidad</h2>
+                  <p class="sa-help-text">Haz clic en cualquier fila para cargarla en el formulario superior.</p>
+                </div>
+              </div>
+              <span id="agiHistoryCount" class="sa-badge sa-badge-neutral">0 visibles (filtros vacíos)</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de Históricos Agilidad Test 505">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>505 Izq (s)</th>
+                    <th>505 Der (s)</th>
+                    <th>Mejor Tiempo (s)</th>
+                    <th>Percentil</th>
+                    <th>Perfil</th>
+                  </tr>
+                </thead>
+                <tbody id="agiHistoryBody">
+                  <tr>
+                    <td colspan="9" style="text-align:center; padding:24px; color:var(--sa-muted);">
+                      Aplica un filtro superior para consultar las evaluaciones de Agilidad 505.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-yoyo-r1" class="view-pane" aria-labelledby="hEvalYoyo">
@@ -3156,6 +3413,130 @@
     </div>
   </dialog>
 
+  <!-- Modal de Confirmación de Eliminación (Agilidad Test 505) -->
+  <dialog id="agiConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="agiDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="agiDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación de Agilidad?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>Cambiodireccion</strong> (<code>Agilidad</code>):</p>
+      <p id="agiDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('agiConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="agiConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe PDF de Agilidad 505 (Drive "Agilidad" + WhatsApp / Correo) -->
+  <dialog id="agiEnviarModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="agiEnviarTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="agiEnviarTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-file-pdf" style="color:var(--sa-accent); margin-right:6px;"></i>Enviar Informe Agilidad Test 505 (PDF)
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Genera PDF en Drive (carpeta <code>Agilidad</code>) y envía al Alumno y/o Acudiente por separado.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeEnviarAgilidadModal()" aria-label="Cerrar Enviar Agilidad">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="agiEnvCodEval">Cod Evaluación</label>
+          <input type="text" id="agiEnvCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="agiEnvDeportista">Deportista</label>
+          <input type="text" id="agiEnvDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="agiEnvResumen">Resumen Test 505</label>
+          <input type="text" id="agiEnvResumen" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <!-- Paso 1: Generar y guardar PDF en Drive (carpeta Agilidad) -->
+      <div class="carta-channel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div id="agiPdfStatus" style="flex:1; min-width:220px;">
+          <span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>Agilidad</code> y descargarlo.</span>
+        </div>
+        <button type="button" id="btnAgiGenerarPdf" class="btn btn-primary btn-sm" onclick="generarYGuardarAgilidadPdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Guardar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales (Alumno / Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkAgiWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="agiEnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkAgiEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="agiEnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkAgiWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="agiEnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkAgiEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="agiEnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="agiWabaBadge">WhatsApp del Usuario (wa.me +57)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="agiWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="agiWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="agiWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="agiWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdeAgilidad()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarAgilidadModal()">Cancelar</button>
+      <button type="button" id="btnAgiEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarAgilidadSeleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -3436,5 +3817,6 @@
   <?!= include('PesoTallaScript'); ?>
   <?!= include('SaltosScript'); ?>
   <?!= include('FuerzaRM1Script'); ?>
+  <?!= include('AgilidadScript'); ?>
 </body>
 </html>

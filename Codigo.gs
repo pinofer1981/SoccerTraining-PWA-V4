@@ -27,6 +27,8 @@ function doGet(e) {
         data = getSaltosBootstrap();
       } else if (action === 'rm1Bootstrap') {
         data = getFuerzaRM1Bootstrap();
+      } else if (action === 'agiBootstrap') {
+        data = getAgilidadBootstrap();
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -98,6 +100,16 @@ function doPost(e) {
       res = generarInformeRM1Pdf(payload);
     } else if (action === 'rm1EnviarRM1') {
       res = enviarInformeRM1(payload);
+    } else if (action === 'agiGuardar') {
+      res = guardarAgilidad(payload);
+    } else if (action === 'agiEditar') {
+      res = editarAgilidadPorCodigo(payload);
+    } else if (action === 'agiEliminar') {
+      res = eliminarAgilidadPorCodigo(payload.codEvaluacion || '');
+    } else if (action === 'agiGenerarPdf') {
+      res = generarInformeAgilidadPdf(payload);
+    } else if (action === 'agiEnviarAgilidad') {
+      res = enviarInformeAgilidad(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }

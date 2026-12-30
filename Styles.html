@@ -59,6 +59,14 @@
   --sa-rm1-int-pinf-bg: #D5EAF8;
   --sa-rm1-int-pinf-text: #1B4F71;
 
+  /* Formato Condicional Exacto — Agilidad Test 505 (Tabla Cambiodireccion: Perfil y Recomendación) */
+  --sa-agi-exc-bg: #B7E0CD;
+  --sa-agi-exc-text: #137333;
+  --sa-agi-bue-bg: #FBE8B1;
+  --sa-agi-bue-text: #AF5F00;
+  --sa-agi-def-bg: #F4C6C3;
+  --sa-agi-def-text: #A40E0E;
+
   /* Contraste sobre fondos primarios/acento */
   --sa-on-primary: #FFFFFF;
   --sa-on-accent: #FFFFFF;
@@ -1448,6 +1456,14 @@ body.privacy-mode .sensitive-data:hover {
   background: var(--sa-soft);
 }
 
+/* Campos no editables: no seleccionables (ni clic ni arrastre) y se saltan con tecla TAB */
+.sa-input[readonly] {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
 /* Selector de Foto Circular */
 .dep-photo-box {
   display: flex;
@@ -2305,6 +2321,29 @@ dialog.ant-carta-modal {
   background: var(--sa-rm1-int-pinf-bg);
   color: var(--sa-rm1-int-pinf-text);
   border: 1px solid var(--sa-rm1-int-pinf-text);
+  font-weight: 700;
+  opacity: 1;
+}
+
+/* Formato Condicional Exacto — Agilidad Test 505 (Perfil y Recomendación de Cambiodireccion) */
+.sa-input.agi-sem-excelente, .sa-badge.agi-sem-excelente {
+  background: var(--sa-agi-exc-bg);
+  color: var(--sa-agi-exc-text);
+  border: 1px solid var(--sa-agi-exc-text);
+  font-weight: 700;
+  opacity: 1;
+}
+.sa-input.agi-sem-bueno, .sa-badge.agi-sem-bueno {
+  background: var(--sa-agi-bue-bg);
+  color: var(--sa-agi-bue-text);
+  border: 1px solid var(--sa-agi-bue-text);
+  font-weight: 700;
+  opacity: 1;
+}
+.sa-input.agi-sem-deficit, .sa-badge.agi-sem-deficit {
+  background: var(--sa-agi-def-bg);
+  color: var(--sa-agi-def-text);
+  border: 1px solid var(--sa-agi-def-text);
   font-weight: 700;
   opacity: 1;
 }
