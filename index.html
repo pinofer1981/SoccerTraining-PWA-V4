@@ -3931,19 +3931,286 @@ dialog.ant-carta-modal {
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 03 / 09</span>
-          </div>
-          <div class="sa-view-header">
-            <div>
-              <h1 id="hEvalSaltos"><i class="fa-solid fa-arrows-up-to-line" style="color:var(--sa-accent); margin-right:8px;"></i>Saltos (SJ, CMJ, RSI Mod)</h1>
-              <p class="sa-view-subtitle">Altura de salto vertical, fuerza reactiva y explosividad.</p>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="sa-badge sa-badge-accent" id="sltModeBadge">Modo: Nueva Evaluación</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 03 / 09</span>
             </div>
           </div>
-          <div id="form-container-saltos" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-arrows-up-to-line"></i></div>
-            <div class="sa-empty-title">Saltos (SJ, CMJ, RSI Mod)</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalSaltos"><i class="fa-solid fa-arrows-up-to-line" style="color:var(--sa-accent); margin-right:8px;"></i>Control Saltos (SJ, CMJ, RSI Mod)</h1>
+              <p class="sa-view-subtitle">Evaluación neuromuscular de saltos verticales conectada a <code>🟢SoccerTraining → Saltos</code> (Tabla Saltos Verticales).</p>
+            </div>
           </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
+          <article class="card card-accent-primary mb-18">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-filter"></i></div>
+                <div>
+                  <h2>Filtros de Búsqueda</h2>
+                  <p class="sa-help-text">Selecciona Equipo, luego Deportista y Cod Evaluación para consultar o editar evaluaciones previas.</p>
+                </div>
+              </div>
+            </div>
+            <div class="dep-grid">
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="sltFiltroEquipo">Equipos</label>
+                <select id="sltFiltroEquipo" class="sa-select is-placeholder" onchange="onSltFiltroEquipoChange()">
+                  <option value="">Todos / Selecciona Equipo…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="sltFiltroDeportista">Deportistas</label>
+                <select id="sltFiltroDeportista" class="sa-select is-placeholder" onchange="onSltFiltroDeportistaChange()" disabled>
+                  <option value="">Selecciona un deportista…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="sltFiltroCodigo">Cod Evaluación</label>
+                <select id="sltFiltroCodigo" class="sa-select is-placeholder" onchange="onSltFiltroCodigoChange()" disabled>
+                  <option value="">Selecciona Cod Evaluación…</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO CONTROL SALTOS (4 SECCIONES) -->
+          <form id="saltosForm" class="sa-grid" onsubmit="return false;" novalidate>
+
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="card card-accent-primary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">1</span>
+                  <div>
+                    <h2>Sección 1. Datos Deportivos</h2>
+                    <p class="sa-help-text">Ingresa el NUIP para cargar automáticamente foto y perfil desde la base de datos.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ant-photo-wrap mb-18">
+                <img id="sltFotoPreview" class="ant-photo-circle" alt="Foto del Deportista" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%23EFF6FF'/%3E%3Ccircle cx='64' cy='48' r='22' fill='%23153E7E'/%3E%3Cpath d='M24 114c4-22 20-34 40-34s36 12 40 34' fill='%230B2249'/%3E%3C/svg%3E">
+                <div>
+                  <strong style="font-size:0.9rem; color:var(--sa-text);">Foto del Deportista</strong>
+                  <p class="sa-help-text">Se consulta automáticamente en <code>Deportistas → Link de foto</code> mediante el NUIP (solo lectura).</p>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltNuip">NUIP <span class="sa-required">*</span></label>
+                  <input type="text" inputmode="numeric" maxlength="10" id="sltNuip" class="sa-input sensitive-data" placeholder="Hasta 10 dígitos" required>
+                </div>
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="sltDeportista">Deportistas</label>
+                  <input type="text" id="sltDeportista" class="sa-input dep-readonly" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltEquipo">Equipo</label>
+                  <input type="text" id="sltEquipo" class="sa-input dep-readonly" placeholder="Automático" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltPosicion">Posición Principal</label>
+                  <input type="text" id="sltPosicion" class="sa-input dep-readonly" placeholder="Automático" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltFechaNacimiento">Fecha de Nacimiento</label>
+                  <input type="date" id="sltFechaNacimiento" class="sa-input dep-readonly" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="sltEdad">Edad</label>
+                  <input type="text" id="sltEdad" class="sa-input dep-readonly" placeholder="0.00" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="sltPesoKg">Peso (kg)</label>
+                  <input type="text" id="sltPesoKg" class="sa-input dep-readonly" placeholder="0.00" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-1">
+                  <label class="sa-label" for="sltTallaCm">Talla (Cm)</label>
+                  <input type="text" id="sltTallaCm" class="sa-input dep-readonly" placeholder="0" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-1">
+                  <label class="sa-label" for="sltSexo">Sexo</label>
+                  <input type="text" id="sltSexo" class="sa-input dep-readonly" placeholder="—" readonly tabindex="-1">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: SQUAT JUMP -->
+            <article class="card card-accent-secondary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">2</span>
+                  <div>
+                    <h2>Sección 2. SQUAT JUMP</h2>
+                    <p class="sa-help-text">Código autonumérico <code>SLT</code>, fecha de evaluación y métricas de salto sin contramovimiento (2 decimales).</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltCodigo">Cod Evaluación</label>
+                  <input type="text" id="sltCodigo" class="sa-input dep-readonly" value="SLT0001" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltFechaEvaluacion">Fecha de Evaluación</label>
+                  <input type="date" id="sltFechaEvaluacion" class="sa-input">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltSjCm">SJ (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltSjCm" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltSjFuerza">SJ Fuerza Relativa (N/kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltSjFuerza" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltSjPotencia">SJ Potencia Relativa (W/kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltSjPotencia" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltSjVel">SJ Vel. Despegue (m/s) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltSjVel" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltSjImpulso">SJ Impulso (N·s) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltSjImpulso" class="sa-input" placeholder="0.00" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 3: SALTO CMJ -->
+            <article class="card card-accent-accent dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">3</span>
+                  <div>
+                    <h2>Sección 3. SALTO CMJ</h2>
+                    <p class="sa-help-text">Métricas de salto con contramovimiento (Countermovement Jump · 2 decimales obligatorios).</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltCmjCm">CMJ (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltCmjCm" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltCmjFuerza">CMJ Fuerza Relativa (N/kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltCmjFuerza" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltCmjPotencia">CMJ Potencia Relativa (W/kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltCmjPotencia" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="sltCmjVel">CMJ Vel. Despegue (m/s) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltCmjVel" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="sltCmjImpulso">CMJ Impulso (N·s) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltCmjImpulso" class="sa-input" placeholder="0.00" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 4: SALTO RSI MODIFICADO -->
+            <article class="card card-accent-success dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">4</span>
+                  <div>
+                    <h2>Sección 4. SALTO RSI MODIFICADO</h2>
+                    <p class="sa-help-text">Índice de fuerza reactiva modificado, altura y tiempo al despegue (2 decimales obligatorios).</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltRsiMod">RSI MOD. (m/s) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltRsiMod" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltRsiAltura">RSI Altura (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltRsiAltura" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltRsiTiempo">RSI T' Despegue <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltRsiTiempo" class="sa-input" placeholder="0.00" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="dep-form-actions" role="toolbar" aria-label="Acciones del formulario Control Saltos">
+              <button type="button" id="btnSltNuevo" class="btn btn-soft" onclick="sltNuevo()">
+                <i class="fa-solid fa-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnSltGuardar" class="btn btn-primary" onclick="sltGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnSltEditar" class="btn btn-outline" onclick="sltEditar()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnSltGuardarEdicion" class="btn btn-accent" onclick="sltGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnSltEliminar" class="btn btn-danger" onclick="sltPedirConfirmacionEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnSltLimpiar" class="btn btn-outline" onclick="sltLimpiar(true, true)">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnSltEnviar" class="btn btn-accent" onclick="openEnviarSaltosModal()" style="margin-left:auto;">
+                <i class="fa-solid fa-file-pdf"></i> Enviar Saltos
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE HISTÓRICOS SALTOS (Debajo del formulario) -->
+          <article class="card card-accent-secondary mt-24">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-table"></i></div>
+                <div>
+                  <h2>Tabla de Históricos Saltos</h2>
+                  <p class="sa-help-text">Haz clic en una fila para cargarla en el formulario. Permanece vacía sin filtros activos.</p>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral" id="sltTablaCount">0 resultados</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de históricos de saltos">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>SJ (cm)</th>
+                    <th>CMJ (cm)</th>
+                    <th>RSI Altura (cm)</th>
+                  </tr>
+                </thead>
+                <tbody id="sltTablaTbody">
+                  <tr>
+                    <td colspan="7" style="text-align:center; padding:26px; color:var(--sa-muted);">
+                      <i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>
+                      Usa los filtros superiores (<strong>Equipos</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para listar históricos de Saltos.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-fuerza-rm1" class="view-pane" aria-labelledby="hEvalFuerza">
@@ -4554,6 +4821,130 @@ dialog.ant-carta-modal {
     <div class="sa-modal-foot">
       <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarPesosModal()">Cancelar</button>
       <button type="button" id="btnCptEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarPesosSeleccionados()">
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Modal de Confirmación de Eliminación (Control Saltos) -->
+  <dialog id="sltConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="sltDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="sltDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación de Saltos?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>Saltos Verticales</strong>:</p>
+      <p id="sltDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('sltConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="sltConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe PDF de Control Saltos (Drive "Saltos" + WhatsApp / Correo) -->
+  <dialog id="sltEnviarModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="sltEnviarTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="sltEnviarTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-file-pdf" style="color:var(--sa-accent); margin-right:6px;"></i>Enviar Informe Control Saltos (PDF)
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Genera PDF en Drive (carpeta <code>Saltos</code>) y envía al Alumno y/o Acudiente por separado.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeEnviarSaltosModal()" aria-label="Cerrar Enviar Saltos">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="sltEnvCodEval">Cod Evaluación</label>
+          <input type="text" id="sltEnvCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="sltEnvDeportista">Deportista</label>
+          <input type="text" id="sltEnvDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="sltEnvResumen">Resumen Saltos</label>
+          <input type="text" id="sltEnvResumen" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <!-- Paso 1: Generar y guardar PDF en Drive (carpeta Saltos) -->
+      <div class="carta-channel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div id="sltPdfStatus" style="flex:1; min-width:220px;">
+          <span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>Saltos</code> y descargarlo.</span>
+        </div>
+        <button type="button" id="btnSltGenerarPdf" class="btn btn-primary btn-sm" onclick="generarYGuardarSaltosPdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Guardar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales (Alumno / Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkSltWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="sltEnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkSltEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="sltEnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkSltWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="sltEnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkSltEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="sltEnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="sltWabaBadge">WhatsApp del Usuario (wa.me +57)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="sltWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="sltWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="sltWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="sltWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdeSaltos()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarSaltosModal()">Cancelar</button>
+      <button type="button" id="btnSltEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarSaltosSeleccionados()" disabled>
         <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
       </button>
     </div>
@@ -7885,6 +8276,902 @@ dialog.ant-carta-modal {
   document.addEventListener('st:view-shown', function (e) {
     if (e && e.detail && e.detail.viewId === 'eval-peso-talla') {
       initPesoTallaModule();
+    }
+  });
+})();
+</script>
+
+  <script>
+/* ============================================================================
+   FASE 2 (EVALUACIÓN 03/09): CONTROL SALTOS (SJ, CMJ, RSI Mod) — CLIENTE
+   Archivo: SaltosScript.html
+   Filtros en cascada · Búsqueda NUIP · CRUD · Modal PDF + WhatsApp/Correo
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  const SLT_AVATAR_SVG =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' +
+        '<rect width="128" height="128" rx="64" fill="#EFF6FF"/>' +
+        '<circle cx="64" cy="48" r="22" fill="#153E7E"/>' +
+        '<path d="M24 114c4-22 20-34 40-34s36 12 40 34" fill="#0B2249"/>' +
+      '</svg>'
+    );
+
+  const SLT_STATE = {
+    initialized: false,
+    mode: 'new', // 'new' | 'view' | 'edit'
+    selectedCodigo: '',
+    selectedEvalObj: null,
+    nextCodigo: 'SLT0001',
+    wabaConfigured: false,
+    deportistasByNuip: {},
+    evaluaciones: [],
+    catalogs: {
+      equipos: ['2012 Evolución', '2014 Desarrollo']
+    },
+    pdfData: null // { fileName, fileId, driveUrl, pdfBase64 }
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function isGAS() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function getGasUrl() {
+    return (localStorage.getItem('st_gas_webapp_url') || '').trim();
+  }
+
+  function normNuip(v) {
+    var d = String(v || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.length < 10 ? d.padStart(10, '0') : d.slice(0, 10);
+  }
+
+  function escHtml(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function showCenterModal(type, title, sub, allowClose) {
+    var dlg = $('depStatusModal');
+    if (!dlg) { showToast(title, type); return; }
+    var iconWrap = $('depStatusIcon');
+    $('depStatusTitle').textContent = title;
+    $('depStatusSub').textContent = sub || '';
+    $('depStatusCloseBtn').style.display = allowClose === false ? 'none' : 'inline-flex';
+    iconWrap.className = 'dep-status-icon is-' + type;
+    if (type === 'loading') {
+      iconWrap.innerHTML = '<div class="dep-spinner-ring" aria-hidden="true"></div>';
+      dlg.setAttribute('closedby', 'none');
+    } else if (type === 'success') {
+      iconWrap.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      dlg.setAttribute('closedby', 'any');
+    } else if (type === 'warning') {
+      iconWrap.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+      dlg.setAttribute('closedby', 'any');
+    } else {
+      iconWrap.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+      dlg.setAttribute('closedby', 'any');
+    }
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function setImgWithFallback(imgEl, url, fileId) {
+    if (!imgEl) return;
+    imgEl.onerror = function () {
+      if (fileId && imgEl.dataset.triedThumb !== '1') {
+        imgEl.dataset.triedThumb = '1';
+        imgEl.src = 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w400';
+      } else {
+        imgEl.onerror = null;
+        imgEl.src = SLT_AVATAR_SVG;
+      }
+    };
+    imgEl.dataset.triedThumb = '0';
+    imgEl.src = url || SLT_AVATAR_SVG;
+  }
+
+  function fillSltSelect(id, items, placeholder) {
+    var sel = $(id);
+    if (!sel) return;
+    var cur = sel.value;
+    sel.innerHTML = '';
+    var o0 = document.createElement('option');
+    o0.value = '';
+    o0.textContent = placeholder || 'Seleccionar…';
+    sel.appendChild(o0);
+    (items || []).forEach(function (it) {
+      var o = document.createElement('option');
+      o.value = it;
+      o.textContent = it;
+      sel.appendChild(o);
+    });
+    if (cur) sel.value = cur;
+    sel.classList.toggle('is-placeholder', !sel.value);
+  }
+
+  /* ==========================================================================
+     INICIALIZACIÓN Y CARGA DE DATOS DESDE "Saltos" (TABLA SALTOS VERTICALES)
+     ========================================================================== */
+  function initSaltosModule() {
+    if (SLT_STATE.initialized) return;
+    SLT_STATE.initialized = true;
+    bindSltEvents();
+    setSltMode('new');
+    loadSaltosData();
+  }
+
+  function applySltBootstrap(res) {
+    if (!res || res.status !== 'ok' || !res.data) {
+      applySltDemoFallback();
+      return;
+    }
+    var d = res.data;
+    SLT_STATE.nextCodigo = d.nextCodigo || 'SLT0001';
+    SLT_STATE.wabaConfigured = Boolean(d.wabaConfigured);
+    SLT_STATE.deportistasByNuip = d.deportistasByNuip || {};
+    SLT_STATE.evaluaciones = d.evaluaciones || [];
+    SLT_STATE.catalogs = d.catalogs || SLT_STATE.catalogs;
+
+    populateSltFilters();
+    if (SLT_STATE.mode === 'new' && $('sltCodigo')) {
+      $('sltCodigo').value = SLT_STATE.nextCodigo;
+    }
+    renderSltTable();
+  }
+
+  function applySltDemoFallback() {
+    SLT_STATE.nextCodigo = 'SLT0003';
+    SLT_STATE.deportistasByNuip = {
+      '1063166900': {
+        nuip: '1063166900', deportista: 'Willian Andres Fuentes Negrete', equipo: '2012 Evolución',
+        posicion: 'Extremo Derecho', fechaNacimiento: '2012-03-18', edad: '14.80',
+        pesoKg: '52.80', tallaCm: '169', sexo: 'Masculino', fotoFileId: '', fotoPreviewUrl: '',
+        whatsappAlumno: '573001112233', correoAlumno: 'willian@club.com',
+        whatsappAcudiente: '573104445566', correoAcudiente: 'acudiente.willian@correo.com'
+      },
+      '1062979493': {
+        nuip: '1062979493', deportista: 'Juan Andres Navarro Martinez', equipo: '2014 Desarrollo',
+        posicion: 'Punta', fechaNacimiento: '2014-09-02', edad: '12.30',
+        pesoKg: '59.85', tallaCm: '170', sexo: 'Masculino', fotoFileId: '', fotoPreviewUrl: '',
+        whatsappAlumno: '573015556677', correoAlumno: 'juan.navarro@club.com',
+        whatsappAcudiente: '573118889900', correoAcudiente: 'acudiente.juan@correo.com'
+      }
+    };
+    SLT_STATE.evaluaciones = [
+      {
+        'Cod Evaluación': 'SLT0001', 'NUIP': '1063166900', 'Deportistas': 'Willian Andres Fuentes Negrete',
+        'Equipo': '2012 Evolución', 'Posición Principal': 'Extremo Derecho', 'Fecha de Nacimiento': '2012-03-18',
+        'Edad': '14.80', 'Peso (kg)': '52.80', 'Talla (Cm)': '169', 'Sexo': 'Masculino',
+        'Fecha de Evaluación': '2026-10-17',
+        'SJ (cm)': '32.40', 'SJ Fuerza Relativa (N/kg)': '19.80', 'SJ Potencia Relativa (W/kg)': '26.50',
+        'SJ Vel. Despegue (m/s)': '2.52', 'SJ Impulso (N·s)': '148.20',
+        'CMJ (cm)': '36.80', 'CMJ Fuerza Relativa (N/kg)': '21.40', 'CMJ Potencia Relativa (W/kg)': '29.10',
+        'CMJ Vel. Despegue (m/s)': '2.68', 'CMJ Impulso (N·s)': '156.40',
+        'RSI MOD. (m/s)': '0.45', 'RSI Altura (cm)': '35.20', "RSI T' Despegue": '0.78',
+        perfil: 'Balanceado', interpretacion: 'Buena utilización del CEA', recomendacion: 'Mantener y progresar potencia',
+        estadoEquipo: 'Bueno', indiceElasticidad: '13.6%', fotoFileId: '', fotoPreviewUrl: ''
+      },
+      {
+        'Cod Evaluación': 'SLT0002', 'NUIP': '1062979493', 'Deportistas': 'Juan Andres Navarro Martinez',
+        'Equipo': '2014 Desarrollo', 'Posición Principal': 'Punta', 'Fecha de Nacimiento': '2014-09-02',
+        'Edad': '12.30', 'Peso (kg)': '59.85', 'Talla (Cm)': '170', 'Sexo': 'Masculino',
+        'Fecha de Evaluación': '2026-10-17',
+        'SJ (cm)': '34.19', 'SJ Fuerza Relativa (N/kg)': '22.23', 'SJ Potencia Relativa (W/kg)': '28.79',
+        'SJ Vel. Despegue (m/s)': '2.59', 'SJ Impulso (N·s)': '161.40',
+        'CMJ (cm)': '52.00', 'CMJ Fuerza Relativa (N/kg)': '38.00', 'CMJ Potencia Relativa (W/kg)': '42.00',
+        'CMJ Vel. Despegue (m/s)': '2.60', 'CMJ Impulso (N·s)': '150.00',
+        'RSI MOD. (m/s)': '0.48', 'RSI Altura (cm)': '38.59', "RSI T' Despegue": '0.73',
+        perfil: 'Déficit fuerza', interpretacion: 'Excelente elasticidad, posible déficit fuerza pura',
+        recomendacion: 'Priorizar fuerza máxima y fuerza concéntrica', estadoEquipo: 'Medio',
+        indiceElasticidad: '52%', fotoFileId: '', fotoPreviewUrl: ''
+      }
+    ];
+    populateSltFilters();
+    if ($('sltCodigo')) $('sltCodigo').value = SLT_STATE.nextCodigo;
+    renderSltTable();
+  }
+
+  function loadSaltosData() {
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(applySltBootstrap)
+        .withFailureHandler(function () { applySltDemoFallback(); })
+        .getSaltosBootstrap();
+    } else if (getGasUrl()) {
+      fetch(getGasUrl() + '?action=sltBootstrap')
+        .then(function (r) { return r.json(); })
+        .then(applySltBootstrap)
+        .catch(function () { applySltDemoFallback(); });
+    } else {
+      applySltDemoFallback();
+    }
+  }
+
+  /* ==========================================================================
+     FILTROS EN CASCADA (Equipos → Deportistas → Cod Evaluación)
+     ========================================================================== */
+  function populateSltFilters() {
+    var equiposSet = {};
+    (SLT_STATE.catalogs.equipos || []).forEach(function (e) { if (e) equiposSet[e] = true; });
+    SLT_STATE.evaluaciones.forEach(function (ev) { if (ev['Equipo']) equiposSet[ev['Equipo']] = true; });
+    fillSltSelect('sltFiltroEquipo', Object.keys(equiposSet).sort(), 'Todos / Selecciona Equipo…');
+  }
+
+  window.onSltFiltroEquipoChange = function () {
+    var eq = $('sltFiltroEquipo').value;
+    $('sltFiltroEquipo').classList.toggle('is-placeholder', !eq);
+
+    var depSel = $('sltFiltroDeportista');
+    var codSel = $('sltFiltroCodigo');
+    codSel.innerHTML = '<option value="">Selecciona Cod Evaluación…</option>';
+    codSel.disabled = true;
+    codSel.classList.add('is-placeholder');
+
+    if (!eq) {
+      depSel.innerHTML = '<option value="">Selecciona un deportista…</option>';
+      depSel.disabled = true;
+      depSel.classList.add('is-placeholder');
+      renderSltTable();
+      return;
+    }
+
+    var depsSet = {};
+    SLT_STATE.evaluaciones.forEach(function (ev) {
+      if (ev['Equipo'] === eq && ev['Deportistas']) depsSet[ev['Deportistas']] = true;
+    });
+    var deps = Object.keys(depsSet).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+    fillSltSelect('sltFiltroDeportista', deps, deps.length ? 'Selecciona Deportista (' + deps.length + ')…' : 'Sin saltos en este equipo');
+    depSel.disabled = !deps.length;
+    renderSltTable();
+  };
+
+  window.onSltFiltroDeportistaChange = function () {
+    var eq = $('sltFiltroEquipo').value;
+    var dep = $('sltFiltroDeportista').value;
+    $('sltFiltroDeportista').classList.toggle('is-placeholder', !dep);
+
+    var codSel = $('sltFiltroCodigo');
+    if (!dep) {
+      codSel.innerHTML = '<option value="">Selecciona Cod Evaluación…</option>';
+      codSel.disabled = true;
+      codSel.classList.add('is-placeholder');
+      renderSltTable();
+      return;
+    }
+
+    var cods = SLT_STATE.evaluaciones
+      .filter(function (ev) { return (!eq || ev['Equipo'] === eq) && ev['Deportistas'] === dep; })
+      .map(function (ev) { return ev['Cod Evaluación']; })
+      .filter(Boolean);
+
+    fillSltSelect('sltFiltroCodigo', cods, cods.length ? 'Selecciona Cod Evaluación (' + cods.length + ')…' : 'Sin códigos');
+    codSel.disabled = !cods.length;
+    renderSltTable();
+  };
+
+  window.onSltFiltroCodigoChange = function () {
+    var cod = $('sltFiltroCodigo').value;
+    $('sltFiltroCodigo').classList.toggle('is-placeholder', !cod);
+    if (cod) {
+      var ev = SLT_STATE.evaluaciones.find(function (x) { return x['Cod Evaluación'] === cod; });
+      if (ev) loadSltRecordIntoForm(ev);
+    }
+    renderSltTable();
+  };
+
+  /* ==========================================================================
+     TABLA DE HISTÓRICOS SALTOS (Vacía si no hay filtros activos)
+     ========================================================================== */
+  function renderSltTable() {
+    var tbody = $('sltTablaTbody');
+    var countBadge = $('sltTablaCount');
+    if (!tbody) return;
+
+    var eq = $('sltFiltroEquipo') ? $('sltFiltroEquipo').value : '';
+    var dep = $('sltFiltroDeportista') ? $('sltFiltroDeportista').value : '';
+    var cod = $('sltFiltroCodigo') ? $('sltFiltroCodigo').value : '';
+
+    if (!eq && !dep && !cod) {
+      if (countBadge) countBadge.textContent = '0 resultados';
+      tbody.innerHTML =
+        '<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--sa-muted);">' +
+          '<i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>' +
+          'Usa los filtros superiores (<strong>Equipos</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para listar históricos de Saltos.' +
+        '</td></tr>';
+      return;
+    }
+
+    var filtered = SLT_STATE.evaluaciones.filter(function (ev) {
+      if (eq && ev['Equipo'] !== eq) return false;
+      if (dep && ev['Deportistas'] !== dep) return false;
+      if (cod && ev['Cod Evaluación'] !== cod) return false;
+      return true;
+    });
+
+    if (countBadge) countBadge.textContent = filtered.length + ' resultado(s)';
+
+    if (!filtered.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="7" style="text-align:center; padding:22px; color:var(--sa-muted);">' +
+          'No se encontraron evaluaciones de Saltos con los filtros seleccionados.' +
+        '</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    filtered.forEach(function (ev) {
+      var tr = document.createElement('tr');
+      tr.className = 'dep-table-row-clickable';
+      tr.onclick = function () { loadSltRecordIntoForm(ev); };
+      tr.innerHTML =
+        '<td><strong>' + escHtml(ev['Equipo']) + '</strong></td>' +
+        '<td>' + escHtml(ev['Deportistas']) + '<br><span class="sa-help-text">' + escHtml(ev['Cod Evaluación']) + '</span></td>' +
+        '<td>' + escHtml(ev['Fecha de Evaluación'] || '—') + '</td>' +
+        '<td>' + escHtml(ev['Posición Principal'] || '—') + '</td>' +
+        '<td><strong>' + escHtml(ev['SJ (cm)'] || '—') + '</strong></td>' +
+        '<td><strong>' + escHtml(ev['CMJ (cm)'] || '—') + '</strong></td>' +
+        '<td><span class="sa-badge sa-badge-accent">' + escHtml(ev['RSI Altura (cm)'] || '—') + ' cm</span></td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* ==========================================================================
+     BÚSQUEDA POR NUIP Y CARGA DE REGISTRO
+     ========================================================================== */
+  function clearSltSection1Readonly() {
+    ['sltDeportista', 'sltEquipo', 'sltPosicion', 'sltFechaNacimiento', 'sltEdad', 'sltPesoKg', 'sltTallaCm', 'sltSexo'].forEach(function (id) {
+      if ($(id)) $(id).value = '';
+    });
+    setImgWithFallback($('sltFotoPreview'), '', '');
+  }
+
+  function lookupNuipInSaltos(nuipVal) {
+    var norm = normNuip(nuipVal);
+    if (!norm) { clearSltSection1Readonly(); return; }
+
+    var depInfo = SLT_STATE.deportistasByNuip[norm];
+    if (!depInfo) {
+      clearSltSection1Readonly();
+      showCenterModal('warning', 'No se Encuentra Registrado', 'El NUIP ' + norm + ' no existe en la tabla Deportistas.');
+      return;
+    }
+
+    $('sltDeportista').value = depInfo.deportista || '';
+    $('sltEquipo').value = depInfo.equipo || '';
+    $('sltPosicion').value = depInfo.posicion || '';
+    $('sltFechaNacimiento').value = depInfo.fechaNacimiento || '';
+    $('sltEdad').value = depInfo.edad || '';
+    $('sltPesoKg').value = depInfo.pesoKg || '';
+    $('sltTallaCm').value = depInfo.tallaCm || '';
+    $('sltSexo').value = depInfo.sexo || '';
+    setImgWithFallback($('sltFotoPreview'), depInfo.fotoPreviewUrl, depInfo.fotoFileId);
+  }
+
+  function loadSltRecordIntoForm(ev) {
+    SLT_STATE.selectedCodigo = ev['Cod Evaluación'] || '';
+    SLT_STATE.selectedEvalObj = ev;
+    $('sltCodigo').value = SLT_STATE.selectedCodigo;
+    $('sltNuip').value = ev['NUIP'] || '';
+    $('sltDeportista').value = ev['Deportistas'] || '';
+    $('sltEquipo').value = ev['Equipo'] || '';
+    $('sltPosicion').value = ev['Posición Principal'] || '';
+    $('sltFechaNacimiento').value = ev['Fecha de Nacimiento'] || '';
+    $('sltEdad').value = ev['Edad'] || '';
+    $('sltPesoKg').value = ev['Peso (kg)'] || '';
+    $('sltTallaCm').value = ev['Talla (Cm)'] || '';
+    $('sltSexo').value = ev['Sexo'] || '';
+    setImgWithFallback($('sltFotoPreview'), ev.fotoPreviewUrl, ev.fotoFileId);
+
+    $('sltFechaEvaluacion').value = ev['Fecha de Evaluación'] || '';
+
+    var numMap = {
+      'sltSjCm': 'SJ (cm)',
+      'sltSjFuerza': 'SJ Fuerza Relativa (N/kg)',
+      'sltSjPotencia': 'SJ Potencia Relativa (W/kg)',
+      'sltSjVel': 'SJ Vel. Despegue (m/s)',
+      'sltSjImpulso': 'SJ Impulso (N·s)',
+      'sltCmjCm': 'CMJ (cm)',
+      'sltCmjFuerza': 'CMJ Fuerza Relativa (N/kg)',
+      'sltCmjPotencia': 'CMJ Potencia Relativa (W/kg)',
+      'sltCmjVel': 'CMJ Vel. Despegue (m/s)',
+      'sltCmjImpulso': 'CMJ Impulso (N·s)',
+      'sltRsiMod': 'RSI MOD. (m/s)',
+      'sltRsiAltura': 'RSI Altura (cm)',
+      'sltRsiTiempo': "RSI T' Despegue"
+    };
+    Object.keys(numMap).forEach(function (id) {
+      if ($(id)) $(id).value = String(ev[numMap[id]] || '').replace(',', '.');
+    });
+
+    setSltMode('view');
+    showToast('Evaluación de saltos cargada: ' + ev['Cod Evaluación'] + ' (' + ev['Deportistas'] + ').', 'info');
+  }
+
+  function setSltInputsDisabled(disabled) {
+    var form = $('saltosForm');
+    if (!form) return;
+    var readonlyIds = {
+      sltCodigo: 1, sltDeportista: 1, sltEquipo: 1, sltPosicion: 1,
+      sltFechaNacimiento: 1, sltEdad: 1, sltPesoKg: 1, sltTallaCm: 1, sltSexo: 1
+    };
+    form.querySelectorAll('input, select').forEach(function (el) {
+      if (readonlyIds[el.id]) {
+        el.readOnly = true;
+        el.tabIndex = -1;
+        return;
+      }
+      el.disabled = disabled;
+    });
+  }
+
+  function setSltMode(mode) {
+    SLT_STATE.mode = mode;
+    var badge = $('sltModeBadge');
+    var bGuardar = $('btnSltGuardar');
+    var bEditar = $('btnSltEditar');
+    var bGuardarEd = $('btnSltGuardarEdicion');
+    var bEliminar = $('btnSltEliminar');
+    var bEnviar = $('btnSltEnviar');
+
+    if (mode === 'new') {
+      setSltInputsDisabled(false);
+      if ($('sltCodigo')) $('sltCodigo').value = SLT_STATE.nextCodigo;
+      if (badge) badge.textContent = 'Modo: Nueva Evaluación';
+      if (bGuardar) bGuardar.disabled = false;
+      if (bEditar) bEditar.disabled = true;
+      if (bGuardarEd) bGuardarEd.disabled = true;
+      if (bEliminar) bEliminar.disabled = true;
+      if (bEnviar) bEnviar.disabled = false;
+    } else if (mode === 'view') {
+      setSltInputsDisabled(true);
+      if (badge) badge.textContent = 'Modo: Consulta (' + SLT_STATE.selectedCodigo + ')';
+      if (bGuardar) bGuardar.disabled = true;
+      if (bEditar) bEditar.disabled = false;
+      if (bGuardarEd) bGuardarEd.disabled = true;
+      if (bEliminar) bEliminar.disabled = false;
+      if (bEnviar) bEnviar.disabled = false;
+    } else if (mode === 'edit') {
+      setSltInputsDisabled(false);
+      if (badge) badge.textContent = 'Modo: Editando (' + SLT_STATE.selectedCodigo + ')';
+      if (bGuardar) bGuardar.disabled = true;
+      if (bEditar) bEditar.disabled = true;
+      if (bGuardarEd) bGuardarEd.disabled = false;
+      if (bEliminar) bEliminar.disabled = false;
+      if (bEnviar) bEnviar.disabled = false;
+    }
+  }
+
+  function bindSltEvents() {
+    var nuipEl = $('sltNuip');
+    if (nuipEl) {
+      nuipEl.addEventListener('input', function () {
+        nuipEl.value = nuipEl.value.replace(/\D/g, '').slice(0, 10);
+      });
+      nuipEl.addEventListener('blur', function () {
+        if (!nuipEl.value) return;
+        var norm = normNuip(nuipEl.value);
+        nuipEl.value = norm;
+        lookupNuipInSaltos(norm);
+      });
+    }
+  }
+
+  /* ==========================================================================
+     RECOLECCIÓN Y BOTONES CRUD
+     ========================================================================== */
+  function collectSltPayload() {
+    var form = $('saltosForm');
+    if (!form.reportValidity()) return null;
+
+    var nuip = normNuip($('sltNuip').value);
+    $('sltNuip').value = nuip;
+    if (!nuip) {
+      showCenterModal('warning', 'No se Encuentra Registrado', 'Ingresa un NUIP válido de hasta 10 dígitos.');
+      return null;
+    }
+
+    return {
+      'Cod Evaluación': $('sltCodigo').value.trim(),
+      'NUIP': nuip,
+      'Fecha de Evaluación': $('sltFechaEvaluacion').value,
+      'SJ (cm)': $('sltSjCm').value,
+      'SJ Fuerza Relativa (N/kg)': $('sltSjFuerza').value,
+      'SJ Potencia Relativa (W/kg)': $('sltSjPotencia').value,
+      'SJ Vel. Despegue (m/s)': $('sltSjVel').value,
+      'SJ Impulso (N·s)': $('sltSjImpulso').value,
+      'CMJ (cm)': $('sltCmjCm').value,
+      'CMJ Fuerza Relativa (N/kg)': $('sltCmjFuerza').value,
+      'CMJ Potencia Relativa (W/kg)': $('sltCmjPotencia').value,
+      'CMJ Vel. Despegue (m/s)': $('sltCmjVel').value,
+      'CMJ Impulso (N·s)': $('sltCmjImpulso').value,
+      'RSI MOD. (m/s)': $('sltRsiMod').value,
+      'RSI Altura (cm)': $('sltRsiAltura').value,
+      "RSI T' Despegue": $('sltRsiTiempo').value
+    };
+  }
+
+  window.sltNuevo = function () {
+    sltLimpiar(false, false);
+    setSltMode('new');
+    if ($('sltNuip')) $('sltNuip').focus();
+    showToast('Formulario listo para nueva evaluación (' + SLT_STATE.nextCodigo + ').', 'info');
+  };
+
+  window.sltLimpiar = function (clearFilters, announce) {
+    var form = $('saltosForm');
+    if (form) form.reset();
+    SLT_STATE.selectedCodigo = '';
+    SLT_STATE.selectedEvalObj = null;
+    clearSltSection1Readonly();
+    if ($('sltCodigo')) $('sltCodigo').value = SLT_STATE.nextCodigo;
+
+    if (clearFilters !== false) {
+      if ($('sltFiltroEquipo')) {
+        $('sltFiltroEquipo').value = '';
+        $('sltFiltroEquipo').classList.add('is-placeholder');
+      }
+      if ($('sltFiltroDeportista')) {
+        $('sltFiltroDeportista').innerHTML = '<option value="">Selecciona un deportista…</option>';
+        $('sltFiltroDeportista').disabled = true;
+        $('sltFiltroDeportista').classList.add('is-placeholder');
+      }
+      if ($('sltFiltroCodigo')) {
+        $('sltFiltroCodigo').innerHTML = '<option value="">Selecciona Cod Evaluación…</option>';
+        $('sltFiltroCodigo').disabled = true;
+        $('sltFiltroCodigo').classList.add('is-placeholder');
+      }
+      renderSltTable();
+    }
+    setSltMode('new');
+    if (announce !== false) showToast('Formulario y filtros limpiados.', 'info');
+  };
+
+  window.sltEditar = function () {
+    if (!SLT_STATE.selectedCodigo) {
+      showToast('Selecciona primero una evaluación de saltos para editar.', 'warning');
+      return;
+    }
+    setSltMode('edit');
+    showToast('Edición habilitada para ' + SLT_STATE.selectedCodigo + '.', 'info');
+  };
+
+  window.sltGuardar = function () {
+    var payload = collectSltPayload();
+    if (!payload) return;
+    if (!isGAS() && !getGasUrl()) {
+      showCenterModal('warning', 'Conecta tu Google Apps Script', 'Abre tu aplicación en Google Apps Script o conecta su URL para guardar en Saltos.');
+      return;
+    }
+
+    showCenterModal('loading', 'Procesando Datos', 'Guardando evaluación en 🟢SoccerTraining → Saltos…', false);
+
+    var onOk = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('warning', (res && res.message) || 'No se pudo guardar', '');
+        return;
+      }
+      sltLimpiar(false, false);
+      loadSaltosData();
+      showCenterModal('success', 'Guardado con Éxito', 'Código asignado: ' + (res.data && res.data.codigo ? res.data.codigo : ''));
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al guardar', err.message || String(err)); })
+        .guardarSaltos(payload);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'sltGuardar', payload: payload })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) { showCenterModal('danger', 'Error al guardar', err.message || String(err)); });
+    }
+  };
+
+  window.sltGuardarEdicion = function () {
+    if (!SLT_STATE.selectedCodigo) return;
+    var payload = collectSltPayload();
+    if (!payload) return;
+    if (!isGAS() && !getGasUrl()) {
+      showCenterModal('warning', 'Conecta tu Google Apps Script', 'Conecta tu Web App de Apps Script para guardar cambios.');
+      return;
+    }
+
+    showCenterModal('loading', 'Procesando Datos', 'Actualizando ' + SLT_STATE.selectedCodigo + ' en Saltos…', false);
+
+    var onOk = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('danger', 'No se pudo actualizar', (res && res.message) || 'Error desconocido.');
+        return;
+      }
+      var editedCod = SLT_STATE.selectedCodigo;
+      sltLimpiar(false, false);
+      loadSaltosData();
+      showCenterModal('success', 'Editado y guardado Exitosamente', 'Evaluación ' + editedCod + ' actualizada.');
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al editar', err.message || String(err)); })
+        .editarSaltosPorCodigo(payload);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'sltEditar', payload: payload })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) { showCenterModal('danger', 'Error al editar', err.message || String(err)); });
+    }
+  };
+
+  /* Confirmación de Eliminación centrada */
+  window.sltPedirConfirmacionEliminar = function () {
+    if (!SLT_STATE.selectedCodigo) return;
+    $('sltDeleteTargetLabel').textContent = SLT_STATE.selectedCodigo + ' — ' + ($('sltDeportista').value || '');
+    $('sltConfirmDeleteModal').showModal();
+  };
+
+  window.sltConfirmarEliminar = function () {
+    var dlg = $('sltConfirmDeleteModal');
+    if (dlg && dlg.open) dlg.close();
+    var cod = SLT_STATE.selectedCodigo;
+    if (!cod) return;
+
+    showCenterModal('loading', 'Procesando Datos', 'Eliminando evaluación ' + cod + '…', false);
+
+    var onOk = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('danger', 'No se pudo eliminar', (res && res.message) || 'Error desconocido.');
+        return;
+      }
+      sltLimpiar(true, false);
+      loadSaltosData();
+      showCenterModal('success', 'Eliminado Correctamente', 'La evaluación ' + cod + ' fue eliminada de Saltos.');
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al eliminar', err.message || String(err)); })
+        .eliminarSaltosPorCodigo(cod);
+    } else if (getGasUrl()) {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'sltEliminar', payload: { codEvaluacion: cod } })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) { showCenterModal('danger', 'Error al eliminar', err.message || String(err)); });
+    }
+  };
+
+  /* ==========================================================================
+     MODAL "ENVIAR SALTOS" (Generar PDF en Drive "Saltos" + WhatsApp/Correo)
+     ========================================================================== */
+  function triggerSltPdfDownload(base64, fileName) {
+    var byteChars = atob(base64);
+    var byteNumbers = new Array(byteChars.length);
+    for (var i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+    var blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+  }
+
+  window.openEnviarSaltosModal = function () {
+    var depName = $('sltDeportista').value.trim();
+    var sj = $('sltSjCm').value.trim();
+    var cmj = $('sltCmjCm').value.trim();
+    var nuip = normNuip($('sltNuip').value);
+
+    if (!depName || (!sj && !cmj)) {
+      showToast('Selecciona una evaluación de saltos o ingresa los datos antes de generar el PDF.', 'warning');
+      return;
+    }
+
+    var depInfo = SLT_STATE.deportistasByNuip[nuip] || {};
+    SLT_STATE.pdfData = null;
+
+    $('sltEnvCodEval').value = $('sltCodigo').value.trim();
+    $('sltEnvDeportista').value = depName;
+    $('sltEnvResumen').value = 'SJ ' + (sj || '—') + ' cm · CMJ ' + (cmj || '—') + ' cm · RSI ' + ($('sltRsiAltura').value || '—') + ' cm';
+    $('sltEnvWaAlumno').value = depInfo.whatsappAlumno || '';
+    $('sltEnvEmailAlumno').value = depInfo.correoAlumno || '';
+    $('sltEnvWaAcudiente').value = depInfo.whatsappAcudiente || '';
+    $('sltEnvEmailAcudiente').value = depInfo.correoAcudiente || '';
+    $('sltPdfStatus').innerHTML = '<span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>Saltos</code> y descargarlo.</span>';
+    $('btnSltEnviarConfirm').disabled = true;
+    $('sltWabaBadge').textContent = SLT_STATE.wabaConfigured ? 'WhatsApp Business Activo' : 'WhatsApp del Usuario (wa.me +57)';
+
+    $('sltEnviarModal').showModal();
+  };
+
+  window.closeEnviarSaltosModal = function () {
+    var dlg = $('sltEnviarModal');
+    if (dlg && dlg.open) dlg.close();
+  };
+
+  window.generarYGuardarSaltosPdf = function () {
+    if (!isGAS() && !getGasUrl()) {
+      showToast('Conecta Google Apps Script para generar y guardar el PDF en tu carpeta Drive "Saltos".', 'warning');
+      return;
+    }
+    var club = {};
+    var theme = {};
+    try { club = JSON.parse(localStorage.getItem('st_club_profile') || '{}'); } catch (e) {}
+    try { theme = JSON.parse(localStorage.getItem('st_theme_colors') || '{}'); } catch (e) {}
+
+    var evObj = Object.assign({}, SLT_STATE.selectedEvalObj || {}, {
+      'Cod Evaluación': $('sltCodigo').value.trim(),
+      'Deportistas': $('sltDeportista').value.trim(),
+      'Equipo': $('sltEquipo').value.trim(),
+      'Posición Principal': $('sltPosicion').value.trim(),
+      'Fecha de Nacimiento': $('sltFechaNacimiento').value,
+      'Edad': $('sltEdad').value.trim(),
+      'Peso (kg)': $('sltPesoKg').value.trim(),
+      'Talla (Cm)': $('sltTallaCm').value.trim(),
+      'Sexo': $('sltSexo').value.trim(),
+      'Fecha de Evaluación': $('sltFechaEvaluacion').value,
+      'SJ (cm)': $('sltSjCm').value.trim(),
+      'SJ Fuerza Relativa (N/kg)': $('sltSjFuerza').value.trim(),
+      'SJ Potencia Relativa (W/kg)': $('sltSjPotencia').value.trim(),
+      'SJ Vel. Despegue (m/s)': $('sltSjVel').value.trim(),
+      'SJ Impulso (N·s)': $('sltSjImpulso').value.trim(),
+      'CMJ (cm)': $('sltCmjCm').value.trim(),
+      'CMJ Fuerza Relativa (N/kg)': $('sltCmjFuerza').value.trim(),
+      'CMJ Potencia Relativa (W/kg)': $('sltCmjPotencia').value.trim(),
+      'CMJ Vel. Despegue (m/s)': $('sltCmjVel').value.trim(),
+      'CMJ Impulso (N·s)': $('sltCmjImpulso').value.trim(),
+      'RSI MOD. (m/s)': $('sltRsiMod').value.trim(),
+      'RSI Altura (cm)': $('sltRsiAltura').value.trim(),
+      "RSI T' Despegue": $('sltRsiTiempo').value.trim()
+    });
+
+    $('sltPdfStatus').innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Generando informe PDF y guardando en Drive (carpeta Saltos)…';
+    $('btnSltGenerarPdf').disabled = true;
+
+    var onOk = function (res) {
+      $('btnSltGenerarPdf').disabled = false;
+      if (!res || res.status !== 'ok' || !res.data) {
+        $('sltPdfStatus').innerHTML = '<span style="color:var(--sa-danger);">' + ((res && res.message) || 'Error generando PDF') + '</span>';
+        return;
+      }
+      SLT_STATE.pdfData = res.data;
+      if (res.data.pdfBase64) triggerSltPdfDownload(res.data.pdfBase64, res.data.fileName);
+      $('sltPdfStatus').innerHTML =
+        '<span class="sa-badge sa-badge-success"><i class="fa-solid fa-file-pdf"></i> ' + res.data.fileName + ' guardado en Drive y descargado</span>';
+      $('btnSltEnviarConfirm').disabled = false;
+    };
+
+    var params = { evaluacion: evObj, club: club, theme: theme };
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onOk)
+        .withFailureHandler(function (err) {
+          $('btnSltGenerarPdf').disabled = false;
+          $('sltPdfStatus').innerHTML = '<span style="color:var(--sa-danger);">' + (err.message || err) + '</span>';
+        })
+        .generarInformeSaltosPdf(params);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'sltGenerarPdf', payload: params })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onOk)
+        .catch(function (err) {
+          $('btnSltGenerarPdf').disabled = false;
+          $('sltPdfStatus').innerHTML = '<span style="color:var(--sa-danger);">' + err.message + '</span>';
+        });
+    }
+  };
+
+  window.guardarWabaConfigDesdeSaltos = function () {
+    var phoneId = $('sltWabaPhoneId').value.trim();
+    var token = $('sltWabaToken').value.trim();
+    if (!isGAS()) {
+      showToast('Configura WhatsApp Business desde la Web App de Apps Script para guardarlo en PropertiesService.', 'warning');
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (res && res.status === 'ok') {
+          SLT_STATE.wabaConfigured = Boolean(res.data && res.data.wabaConfigured);
+          $('sltWabaBadge').textContent = SLT_STATE.wabaConfigured ? 'WhatsApp Business Activo' : 'WhatsApp del Usuario (wa.me +57)';
+          $('sltWabaToken').value = '';
+          showToast('Configuración de WhatsApp Business actualizada.', 'success');
+        }
+      })
+      .guardarConfigWhatsAppBusiness(phoneId, token);
+  };
+
+  window.enviarSaltosSeleccionados = function () {
+    if (!SLT_STATE.pdfData) {
+      showToast('Primero genera y guarda el informe PDF de Saltos.', 'warning');
+      return;
+    }
+    var club = {};
+    try { club = JSON.parse(localStorage.getItem('st_club_profile') || '{}'); } catch (e) {}
+
+    var req = {
+      fileId: SLT_STATE.pdfData.fileId,
+      driveUrl: SLT_STATE.pdfData.driveUrl,
+      clubNombre: club.nombre || 'SoccerTraining',
+      codEvaluacion: $('sltCodigo').value.trim(),
+      deportista: $('sltDeportista').value.trim(),
+      equipo: $('sltEquipo').value.trim(),
+      sjCm: $('sltSjCm').value.trim(),
+      cmjCm: $('sltCmjCm').value.trim(),
+      rsiAltura: $('sltRsiAltura').value.trim(),
+      sendWaAlumno: $('chkSltWaAlumno').checked,
+      whatsappAlumno: $('sltEnvWaAlumno').value.trim(),
+      sendEmailAlumno: $('chkSltEmailAlumno').checked,
+      correoAlumno: $('sltEnvEmailAlumno').value.trim(),
+      sendWaAcudiente: $('chkSltWaAcudiente').checked,
+      whatsappAcudiente: $('sltEnvWaAcudiente').value.trim(),
+      sendEmailAcudiente: $('chkSltEmailAcudiente').checked,
+      correoAcudiente: $('sltEnvEmailAcudiente').value.trim()
+    };
+
+    if (!req.sendWaAlumno && !req.sendEmailAlumno && !req.sendWaAcudiente && !req.sendEmailAcudiente) {
+      showToast('Selecciona al menos un canal de envío (WhatsApp o Correo).', 'warning');
+      return;
+    }
+
+    window.closeEnviarSaltosModal();
+    showCenterModal('loading', 'Procesando Datos', 'Enviando informe PDF de Control Saltos…', false);
+
+    var onDone = function (res) {
+      if (!res || res.status !== 'ok') {
+        showCenterModal('danger', 'Error al enviar', (res && res.message) || 'No se pudo completar el envío.');
+        return;
+      }
+      if (res.data && res.data.whatsappLinks && res.data.whatsappLinks.length) {
+        res.data.whatsappLinks.forEach(function (item) {
+          window.open(item.url, '_blank', 'noopener,noreferrer');
+        });
+      }
+      showCenterModal('success', 'Enviado Correctamente', 'El informe PDF de Control Saltos fue enviado correctamente.');
+    };
+
+    if (isGAS()) {
+      google.script.run
+        .withSuccessHandler(onDone)
+        .withFailureHandler(function (err) { showCenterModal('danger', 'Error al enviar', err.message || String(err)); })
+        .enviarInformeSaltos(req);
+    } else {
+      fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'sltEnviarSaltos', payload: req })
+      })
+        .then(function (r) { return r.json(); })
+        .then(onDone)
+        .catch(function (err) { showCenterModal('danger', 'Error al enviar', err.message || String(err)); });
+    }
+  };
+
+  document.addEventListener('st:view-shown', function (e) {
+    if (e && e.detail && e.detail.viewId === 'eval-saltos') {
+      initSaltosModule();
     }
   });
 })();

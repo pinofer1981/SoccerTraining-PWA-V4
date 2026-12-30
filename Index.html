@@ -1716,19 +1716,286 @@
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 03 / 09</span>
-          </div>
-          <div class="sa-view-header">
-            <div>
-              <h1 id="hEvalSaltos"><i class="fa-solid fa-arrows-up-to-line" style="color:var(--sa-accent); margin-right:8px;"></i>Saltos (SJ, CMJ, RSI Mod)</h1>
-              <p class="sa-view-subtitle">Altura de salto vertical, fuerza reactiva y explosividad.</p>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="sa-badge sa-badge-accent" id="sltModeBadge">Modo: Nueva Evaluación</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 03 / 09</span>
             </div>
           </div>
-          <div id="form-container-saltos" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-arrows-up-to-line"></i></div>
-            <div class="sa-empty-title">Saltos (SJ, CMJ, RSI Mod)</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalSaltos"><i class="fa-solid fa-arrows-up-to-line" style="color:var(--sa-accent); margin-right:8px;"></i>Control Saltos (SJ, CMJ, RSI Mod)</h1>
+              <p class="sa-view-subtitle">Evaluación neuromuscular de saltos verticales conectada a <code>🟢SoccerTraining → Saltos</code> (Tabla Saltos Verticales).</p>
+            </div>
           </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
+          <article class="card card-accent-primary mb-18">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-filter"></i></div>
+                <div>
+                  <h2>Filtros de Búsqueda</h2>
+                  <p class="sa-help-text">Selecciona Equipo, luego Deportista y Cod Evaluación para consultar o editar evaluaciones previas.</p>
+                </div>
+              </div>
+            </div>
+            <div class="dep-grid">
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="sltFiltroEquipo">Equipos</label>
+                <select id="sltFiltroEquipo" class="sa-select is-placeholder" onchange="onSltFiltroEquipoChange()">
+                  <option value="">Todos / Selecciona Equipo…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="sltFiltroDeportista">Deportistas</label>
+                <select id="sltFiltroDeportista" class="sa-select is-placeholder" onchange="onSltFiltroDeportistaChange()" disabled>
+                  <option value="">Selecciona un deportista…</option>
+                </select>
+              </div>
+              <div class="sa-field g-col-4">
+                <label class="sa-label" for="sltFiltroCodigo">Cod Evaluación</label>
+                <select id="sltFiltroCodigo" class="sa-select is-placeholder" onchange="onSltFiltroCodigoChange()" disabled>
+                  <option value="">Selecciona Cod Evaluación…</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO CONTROL SALTOS (4 SECCIONES) -->
+          <form id="saltosForm" class="sa-grid" onsubmit="return false;" novalidate>
+
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="card card-accent-primary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">1</span>
+                  <div>
+                    <h2>Sección 1. Datos Deportivos</h2>
+                    <p class="sa-help-text">Ingresa el NUIP para cargar automáticamente foto y perfil desde la base de datos.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ant-photo-wrap mb-18">
+                <img id="sltFotoPreview" class="ant-photo-circle" alt="Foto del Deportista" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%23EFF6FF'/%3E%3Ccircle cx='64' cy='48' r='22' fill='%23153E7E'/%3E%3Cpath d='M24 114c4-22 20-34 40-34s36 12 40 34' fill='%230B2249'/%3E%3C/svg%3E">
+                <div>
+                  <strong style="font-size:0.9rem; color:var(--sa-text);">Foto del Deportista</strong>
+                  <p class="sa-help-text">Se consulta automáticamente en <code>Deportistas → Link de foto</code> mediante el NUIP (solo lectura).</p>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltNuip">NUIP <span class="sa-required">*</span></label>
+                  <input type="text" inputmode="numeric" maxlength="10" id="sltNuip" class="sa-input sensitive-data" placeholder="Hasta 10 dígitos" required>
+                </div>
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="sltDeportista">Deportistas</label>
+                  <input type="text" id="sltDeportista" class="sa-input dep-readonly" placeholder="Automático por NUIP" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltEquipo">Equipo</label>
+                  <input type="text" id="sltEquipo" class="sa-input dep-readonly" placeholder="Automático" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltPosicion">Posición Principal</label>
+                  <input type="text" id="sltPosicion" class="sa-input dep-readonly" placeholder="Automático" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltFechaNacimiento">Fecha de Nacimiento</label>
+                  <input type="date" id="sltFechaNacimiento" class="sa-input dep-readonly" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="sltEdad">Edad</label>
+                  <input type="text" id="sltEdad" class="sa-input dep-readonly" placeholder="0.00" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-2">
+                  <label class="sa-label" for="sltPesoKg">Peso (kg)</label>
+                  <input type="text" id="sltPesoKg" class="sa-input dep-readonly" placeholder="0.00" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-1">
+                  <label class="sa-label" for="sltTallaCm">Talla (Cm)</label>
+                  <input type="text" id="sltTallaCm" class="sa-input dep-readonly" placeholder="0" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-1">
+                  <label class="sa-label" for="sltSexo">Sexo</label>
+                  <input type="text" id="sltSexo" class="sa-input dep-readonly" placeholder="—" readonly tabindex="-1">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: SQUAT JUMP -->
+            <article class="card card-accent-secondary dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">2</span>
+                  <div>
+                    <h2>Sección 2. SQUAT JUMP</h2>
+                    <p class="sa-help-text">Código autonumérico <code>SLT</code>, fecha de evaluación y métricas de salto sin contramovimiento (2 decimales).</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltCodigo">Cod Evaluación</label>
+                  <input type="text" id="sltCodigo" class="sa-input dep-readonly" value="SLT0001" readonly tabindex="-1">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltFechaEvaluacion">Fecha de Evaluación</label>
+                  <input type="date" id="sltFechaEvaluacion" class="sa-input">
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltSjCm">SJ (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltSjCm" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-3">
+                  <label class="sa-label" for="sltSjFuerza">SJ Fuerza Relativa (N/kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltSjFuerza" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltSjPotencia">SJ Potencia Relativa (W/kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltSjPotencia" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltSjVel">SJ Vel. Despegue (m/s) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltSjVel" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltSjImpulso">SJ Impulso (N·s) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltSjImpulso" class="sa-input" placeholder="0.00" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 3: SALTO CMJ -->
+            <article class="card card-accent-accent dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">3</span>
+                  <div>
+                    <h2>Sección 3. SALTO CMJ</h2>
+                    <p class="sa-help-text">Métricas de salto con contramovimiento (Countermovement Jump · 2 decimales obligatorios).</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltCmjCm">CMJ (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltCmjCm" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltCmjFuerza">CMJ Fuerza Relativa (N/kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltCmjFuerza" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltCmjPotencia">CMJ Potencia Relativa (W/kg) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltCmjPotencia" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="sltCmjVel">CMJ Vel. Despegue (m/s) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltCmjVel" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-6">
+                  <label class="sa-label" for="sltCmjImpulso">CMJ Impulso (N·s) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltCmjImpulso" class="sa-input" placeholder="0.00" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 4: SALTO RSI MODIFICADO -->
+            <article class="card card-accent-success dep-section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="dep-section-badge">4</span>
+                  <div>
+                    <h2>Sección 4. SALTO RSI MODIFICADO</h2>
+                    <p class="sa-help-text">Índice de fuerza reactiva modificado, altura y tiempo al despegue (2 decimales obligatorios).</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dep-grid">
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltRsiMod">RSI MOD. (m/s) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltRsiMod" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltRsiAltura">RSI Altura (cm) <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltRsiAltura" class="sa-input" placeholder="0.00" required>
+                </div>
+                <div class="sa-field g-col-4">
+                  <label class="sa-label" for="sltRsiTiempo">RSI T' Despegue <span class="sa-required">*</span></label>
+                  <input type="number" step="0.01" id="sltRsiTiempo" class="sa-input" placeholder="0.00" required>
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="dep-form-actions" role="toolbar" aria-label="Acciones del formulario Control Saltos">
+              <button type="button" id="btnSltNuevo" class="btn btn-soft" onclick="sltNuevo()">
+                <i class="fa-solid fa-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnSltGuardar" class="btn btn-primary" onclick="sltGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnSltEditar" class="btn btn-outline" onclick="sltEditar()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnSltGuardarEdicion" class="btn btn-accent" onclick="sltGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnSltEliminar" class="btn btn-danger" onclick="sltPedirConfirmacionEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnSltLimpiar" class="btn btn-outline" onclick="sltLimpiar(true, true)">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnSltEnviar" class="btn btn-accent" onclick="openEnviarSaltosModal()" style="margin-left:auto;">
+                <i class="fa-solid fa-file-pdf"></i> Enviar Saltos
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE HISTÓRICOS SALTOS (Debajo del formulario) -->
+          <article class="card card-accent-secondary mt-24">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-table"></i></div>
+                <div>
+                  <h2>Tabla de Históricos Saltos</h2>
+                  <p class="sa-help-text">Haz clic en una fila para cargarla en el formulario. Permanece vacía sin filtros activos.</p>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral" id="sltTablaCount">0 resultados</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de históricos de saltos">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>SJ (cm)</th>
+                    <th>CMJ (cm)</th>
+                    <th>RSI Altura (cm)</th>
+                  </tr>
+                </thead>
+                <tbody id="sltTablaTbody">
+                  <tr>
+                    <td colspan="7" style="text-align:center; padding:26px; color:var(--sa-muted);">
+                      <i class="fa-solid fa-magnifying-glass" style="margin-right:6px;"></i>
+                      Usa los filtros superiores (<strong>Equipos</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para listar históricos de Saltos.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-fuerza-rm1" class="view-pane" aria-labelledby="hEvalFuerza">
@@ -2344,6 +2611,130 @@
     </div>
   </dialog>
 
+  <!-- Modal de Confirmación de Eliminación (Control Saltos) -->
+  <dialog id="sltConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="sltDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="sltDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación de Saltos?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>Saltos Verticales</strong>:</p>
+      <p id="sltDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('sltConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="sltConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe PDF de Control Saltos (Drive "Saltos" + WhatsApp / Correo) -->
+  <dialog id="sltEnviarModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="sltEnviarTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="sltEnviarTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-file-pdf" style="color:var(--sa-accent); margin-right:6px;"></i>Enviar Informe Control Saltos (PDF)
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Genera PDF en Drive (carpeta <code>Saltos</code>) y envía al Alumno y/o Acudiente por separado.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeEnviarSaltosModal()" aria-label="Cerrar Enviar Saltos">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="sltEnvCodEval">Cod Evaluación</label>
+          <input type="text" id="sltEnvCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="sltEnvDeportista">Deportista</label>
+          <input type="text" id="sltEnvDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="sltEnvResumen">Resumen Saltos</label>
+          <input type="text" id="sltEnvResumen" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <!-- Paso 1: Generar y guardar PDF en Drive (carpeta Saltos) -->
+      <div class="carta-channel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div id="sltPdfStatus" style="flex:1; min-width:220px;">
+          <span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>Saltos</code> y descargarlo.</span>
+        </div>
+        <button type="button" id="btnSltGenerarPdf" class="btn btn-primary btn-sm" onclick="generarYGuardarSaltosPdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Guardar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales (Alumno / Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkSltWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="sltEnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkSltEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="sltEnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkSltWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="sltEnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkSltEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="sltEnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="sltWabaBadge">WhatsApp del Usuario (wa.me +57)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="sltWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="sltWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="sltWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="sltWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdeSaltos()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarSaltosModal()">Cancelar</button>
+      <button type="button" id="btnSltEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarSaltosSeleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -2622,5 +3013,6 @@
   <?!= include('EvaluacionesScript'); ?>
   <?!= include('AntropometriaScript'); ?>
   <?!= include('PesoTallaScript'); ?>
+  <?!= include('SaltosScript'); ?>
 </body>
 </html>

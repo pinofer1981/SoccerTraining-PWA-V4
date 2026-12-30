@@ -23,6 +23,8 @@ function doGet(e) {
         data = getAntropometriaBootstrap();
       } else if (action === 'cptBootstrap') {
         data = getPesoTallaBootstrap();
+      } else if (action === 'sltBootstrap') {
+        data = getSaltosBootstrap();
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -74,6 +76,16 @@ function doPost(e) {
       res = eliminarPesoTallaPorCodigo(payload.codEvaluacion || '');
     } else if (action === 'cptEnviarPesos') {
       res = enviarInformePesoTalla(payload);
+    } else if (action === 'sltGuardar') {
+      res = guardarSaltos(payload);
+    } else if (action === 'sltEditar') {
+      res = editarSaltosPorCodigo(payload);
+    } else if (action === 'sltEliminar') {
+      res = eliminarSaltosPorCodigo(payload.codEvaluacion || '');
+    } else if (action === 'sltGenerarPdf') {
+      res = generarInformeSaltosPdf(payload);
+    } else if (action === 'sltEnviarSaltos') {
+      res = enviarInformeSaltos(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }
