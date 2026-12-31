@@ -109,6 +109,14 @@
   --sa-agi-def-bg: #F4C6C3;
   --sa-agi-def-text: #A40E0E;
 
+  /* Formato Condicional Exacto — Yoyo Test R1 (Tabla yoyotestdatos: Clasificación 6 niveles) */
+  --sa-yyt-exc-bg: #B7E1CD; --sa-yyt-exc-text: #38761D;
+  --sa-yyt-mb-bg: #FFE599;  --sa-yyt-mb-text: #7F6000;
+  --sa-yyt-bue-bg: #D9D2E9; --sa-yyt-bue-text: #674EA7;
+  --sa-yyt-reg-bg: #CFE2F3; --sa-yyt-reg-text: #1155CC;
+  --sa-yyt-mal-bg: #FCE5CD; --sa-yyt-mal-text: #E69138;
+  --sa-yyt-pes-bg: #F4CCCC; --sa-yyt-pes-text: #FF0000;
+
   /* Contraste sobre fondos primarios/acento */
   --sa-on-primary: #FFFFFF;
   --sa-on-accent: #FFFFFF;
@@ -1499,7 +1507,8 @@ body.privacy-mode .sensitive-data:hover {
 }
 
 /* Campos no editables: no seleccionables (ni clic ni arrastre) y se saltan con tecla TAB */
-.sa-input[readonly] {
+.sa-input[readonly],
+.sa-select.sa-readonly-select {
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
@@ -2388,6 +2397,26 @@ dialog.ant-carta-modal {
   border: 1px solid var(--sa-agi-def-text);
   font-weight: 700;
   opacity: 1;
+}
+
+/* Formato Condicional Exacto — Yoyo Test R1 (Clasificación de yoyotestdatos) */
+.sa-input.yyt-cls-excelente, .sa-badge.yyt-cls-excelente {
+  background: var(--sa-yyt-exc-bg); color: var(--sa-yyt-exc-text); border: 1px solid var(--sa-yyt-exc-text); font-weight: 700; opacity: 1;
+}
+.sa-input.yyt-cls-muybueno, .sa-badge.yyt-cls-muybueno {
+  background: var(--sa-yyt-mb-bg); color: var(--sa-yyt-mb-text); border: 1px solid var(--sa-yyt-mb-text); font-weight: 700; opacity: 1;
+}
+.sa-input.yyt-cls-bueno, .sa-badge.yyt-cls-bueno {
+  background: var(--sa-yyt-bue-bg); color: var(--sa-yyt-bue-text); border: 1px solid var(--sa-yyt-bue-text); font-weight: 700; opacity: 1;
+}
+.sa-input.yyt-cls-regular, .sa-badge.yyt-cls-regular {
+  background: var(--sa-yyt-reg-bg); color: var(--sa-yyt-reg-text); border: 1px solid var(--sa-yyt-reg-text); font-weight: 700; opacity: 1;
+}
+.sa-input.yyt-cls-malo, .sa-badge.yyt-cls-malo {
+  background: var(--sa-yyt-mal-bg); color: var(--sa-yyt-mal-text); border: 1px solid var(--sa-yyt-mal-text); font-weight: 700; opacity: 1;
+}
+.sa-input.yyt-cls-pesimo, .sa-badge.yyt-cls-pesimo {
+  background: var(--sa-yyt-pes-bg); color: var(--sa-yyt-pes-text); border: 1px solid var(--sa-yyt-pes-text); font-weight: 700; opacity: 1;
 }
 </style>
 
@@ -4947,19 +4976,250 @@ dialog.ant-carta-modal {
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 06 / 09</span>
-          </div>
-          <div class="sa-view-header">
-            <div>
-              <h1 id="hEvalYoyo"><i class="fa-solid fa-person-running" style="color:var(--sa-accent); margin-right:8px;"></i>Resistencia (Yoyo Test R1)</h1>
-              <p class="sa-view-subtitle">Nivel, distancia intermitente acumulada y VO2máx.</p>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="yytModeBadge" class="sa-badge sa-badge-accent">Nuevo Registro</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 06 / 09</span>
             </div>
           </div>
-          <div id="form-container-yoyo-r1" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-person-running"></i></div>
-            <div class="sa-empty-title">Resistencia (Yoyo Test R1)</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalYoyo"><i class="fa-solid fa-person-running" style="color:var(--sa-accent); margin-right:8px;"></i>Formulario Yoyo Test R1</h1>
+              <p class="sa-view-subtitle">Resistencia intermitente, distancia acumulada, tiempo, VO2max y clasificación aeróbica en <code>yoyotestdatos</code>.</p>
+            </div>
           </div>
+
+          <!-- Banner de Estado de Conexión -->
+          <div id="yytConnBanner" class="dep-conn-banner">
+            <div id="yytConnText">
+              <i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i> Conectando con <code>🟢SoccerTraining → Yoyo TestR1 (yoyotestdatos)</code>...
+            </div>
+            <span id="yytTotalBadge" class="sa-badge sa-badge-neutral">0 evaluaciones Yoyo</span>
+          </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
+          <article class="sa-card mb-16">
+            <div class="dep-section-header" style="margin-bottom:12px;">
+              <span class="dep-section-badge"><i class="fa-solid fa-filter"></i></span>
+              <div>
+                <h2 class="dep-section-title">Filtros de Consulta Yoyo Test R1</h2>
+                <p class="sa-help-text">Selecciona Equipo, luego Deportista y finalmente el Código de Evaluación YYT.</p>
+              </div>
+            </div>
+            <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+              <div class="sa-field">
+                <label class="sa-label" for="yytFilterEquipo">Equipos</label>
+                <select id="yytFilterEquipo" class="sa-select is-placeholder" onchange="yytOnFilterEquipoChange()">
+                  <option value="">— Todos los equipos —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="yytFilterDeportista">Deportistas</label>
+                <select id="yytFilterDeportista" class="sa-select is-placeholder" disabled onchange="yytOnFilterDeportistaChange()">
+                  <option value="">— Seleccione primero un equipo —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="yytFilterCodEval">Cod Evaluación</label>
+                <select id="yytFilterCodEval" class="sa-select is-placeholder" disabled onchange="yytOnFilterCodEvalChange()">
+                  <option value="">— Seleccione primero un deportista —</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO YOYO TEST R1 (2 SECCIONES) -->
+          <form id="formYoyoTestR1" novalidate onsubmit="event.preventDefault();">
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">1</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 1. Datos Deportivos</h2>
+                  <p class="sa-help-text">Ingresa el NUIP para consultar al deportista. Los campos no editables son no seleccionables y saltan con <code>TAB</code>.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items:end;">
+                <!-- Foto Circular -->
+                <div class="sa-field" style="grid-column: span 2;">
+                  <label class="sa-label">Foto del Deportista</label>
+                  <div class="ant-photo-wrap">
+                    <div class="ant-photo-circle">
+                      <img id="yytPhotoPreview" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23EFF6FF'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23153E7E' opacity='0.28'/%3E%3Cpath d='M24 104c6-22 22-32 36-32s30 10 36 32' fill='%23153E7E' opacity='0.28'/%3E%3C/svg%3E" alt="Foto Deportista">
+                    </div>
+                    <div style="min-width:0;">
+                      <div id="yytPhotoCaption" style="font-weight:700; font-size:0.88rem; color:var(--sa-text);">Foto consultada por NUIP</div>
+                      <p class="sa-help-text">Vinculada desde <code>Deportistas → Link de foto</code> (no editable).</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytNuip">NUIP <span class="sa-required">*</span></label>
+                  <input type="text" id="yytNuip" class="sa-input sensitive-data" inputmode="numeric" maxlength="10" placeholder="Ej. 1068434942" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytDeportistas">Deportistas</label>
+                  <input type="text" id="yytDeportistas" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytEquipo">Equipo</label>
+                  <input type="text" id="yytEquipo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytPosicion">Posición Principal</label>
+                  <input type="text" id="yytPosicion" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytFechaNac">Fecha de Nacimiento</label>
+                  <input type="date" id="yytFechaNac" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytEdad">Edad</label>
+                  <input type="text" id="yytEdad" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytPeso">Peso (kg)</label>
+                  <input type="text" id="yytPeso" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytTalla">Talla (Cm)</label>
+                  <input type="text" id="yytTalla" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytSexo">Sexo</label>
+                  <input type="text" id="yytSexo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: YOYO TEST R1 -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">2</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 2. Yoyo Test R1</h2>
+                  <p class="sa-help-text">Selecciona o escribe la <code>Etapa (test)</code> (columna M de <code>yoyotestdatos</code>) para calcular automáticamente Distancia, Tiempo, VO2max y Clasificación.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="yytCodEval">Cod Evaluación</label>
+                  <input type="text" id="yytCodEval" class="sa-input" readonly tabindex="-1" placeholder="YYT0001">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytFechaEval">Fecha Evaluación <span class="sa-required">*</span></label>
+                  <input type="date" id="yytFechaEval" class="sa-input" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytEtapaTest">Etapa (test) <span class="sa-required">*</span></label>
+                  <select id="yytEtapaTest" class="sa-select is-placeholder" required>
+                    <option value="">— Seleccione etapa —</option>
+                  </select>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytDistancia">Distancia (m)</label>
+                  <input type="text" id="yytDistancia" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytTiempo">Tiempo (Min)</label>
+                  <input type="text" id="yytTiempo" class="sa-input" readonly tabindex="-1" placeholder="mm:ss.0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytVo2Ref">VO2 -Sexo / edad (Ref)</label>
+                  <input type="text" id="yytVo2Ref" class="sa-input" readonly tabindex="-1" placeholder="0%">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytVo2Max">VO2max(ml/kg/min)2</label>
+                  <input type="text" id="yytVo2Max" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytClasificacion">Clasificación</label>
+                  <input type="text" id="yytClasificacion" class="sa-input" readonly tabindex="-1" placeholder="Semáforo Yoyo">
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="dep-form-actions mb-20">
+              <button type="button" id="btnYytNuevo" class="btn btn-soft btn-sm" onclick="yytNuevo()">
+                <i class="fa-solid fa-file-circle-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnYytGuardar" class="btn btn-primary btn-sm" onclick="yytGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnYytEditar" class="btn btn-outline btn-sm" onclick="yytActivarEdicion()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnYytGuardarEdicion" class="btn btn-accent btn-sm" onclick="yytGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnYytEliminar" class="btn btn-danger btn-sm" onclick="yytSolicitarEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnYytLimpiar" class="btn btn-outline btn-sm" onclick="yytLimpiar()">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnYytEnviar" class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openEnviarYoyoModal()" disabled>
+                <i class="fa-solid fa-file-pdf"></i> Enviar Yoyo Test
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE HISTÓRICOS YOYO TEST R1 (DEBAJO DEL FORMULARIO) -->
+          <article class="sa-card">
+            <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="dep-section-badge"><i class="fa-solid fa-table-list"></i></span>
+                <div>
+                  <h2 class="dep-section-title">Tabla de Históricos Yoyo Test R1</h2>
+                  <p class="sa-help-text">Haz clic en cualquier fila para cargarla en el formulario superior.</p>
+                </div>
+              </div>
+              <span id="yytHistoryCount" class="sa-badge sa-badge-neutral">0 visibles (filtros vacíos)</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de Históricos Yoyo Test R1">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>Etapa (test)</th>
+                    <th>VO2 -Sexo / edad (Ref)</th>
+                    <th>VO2max(ml/kg/min)2</th>
+                    <th>Clasificación</th>
+                  </tr>
+                </thead>
+                <tbody id="yytHistoryBody">
+                  <tr>
+                    <td colspan="8" style="text-align:center; padding:24px; color:var(--sa-muted);">
+                      Aplica un filtro superior para consultar las evaluaciones de Yoyo Test R1.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-velocidad-30m" class="view-pane" aria-labelledby="hEvalVel30">
@@ -5882,6 +6142,130 @@ dialog.ant-carta-modal {
     <div class="sa-modal-foot">
       <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarAgilidadModal()">Cancelar</button>
       <button type="button" id="btnAgiEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarAgilidadSeleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Modal de Confirmación de Eliminación (Yoyo Test R1) -->
+  <dialog id="yytConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="yytDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="yytDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación Yoyo Test R1?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>yoyotestdatos</strong> (<code>Yoyo TestR1</code>):</p>
+      <p id="yytDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('yytConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="yytConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe PDF de Yoyo Test R1 (Drive "Yoyo Test R1" + WhatsApp / Correo) -->
+  <dialog id="yytEnviarModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="yytEnviarTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="yytEnviarTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-file-pdf" style="color:var(--sa-accent); margin-right:6px;"></i>Enviar Informe Yoyo Test R1 (PDF)
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Genera PDF en Drive (carpeta <code>Yoyo Test R1</code>) y envía al Alumno y/o Acudiente por separado.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeEnviarYoyoModal()" aria-label="Cerrar Enviar Yoyo Test">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="yytEnvCodEval">Cod Evaluación</label>
+          <input type="text" id="yytEnvCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="yytEnvDeportista">Deportista</label>
+          <input type="text" id="yytEnvDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="yytEnvResumen">Resumen Yoyo Test</label>
+          <input type="text" id="yytEnvResumen" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <!-- Paso 1: Generar y guardar PDF en Drive (carpeta Yoyo Test R1) -->
+      <div class="carta-channel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div id="yytPdfStatus" style="flex:1; min-width:220px;">
+          <span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>Yoyo Test R1</code> y descargarlo.</span>
+        </div>
+        <button type="button" id="btnYytGenerarPdf" class="btn btn-primary btn-sm" onclick="generarYGuardarYoyoPdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Guardar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales (Alumno / Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkYytWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="yytEnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkYytEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="yytEnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkYytWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="yytEnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkYytEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="yytEnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="yytWabaBadge">WhatsApp del Usuario (wa.me +57)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="yytWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="yytWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="yytWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="yytWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdeYoyo()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarYoyoModal()">Cancelar</button>
+      <button type="button" id="btnYytEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarYoyoSeleccionados()" disabled>
         <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
       </button>
     </div>
@@ -12325,6 +12709,1073 @@ dialog.ant-carta-modal {
   });
 
   window.agiInitModule = agiInit;
+})();
+</script>
+
+  <script>
+/* ============================================================================
+ * SOCCERTRAINING PWA — FASE 2 (EVALUACIÓN 06/09): RESISTENCIA (YOYO TEST R1)
+ * Archivo: YoyoTestScript.html
+ * Hoja destino: 🟢SoccerTraining → "Yoyo TestR1" (Tabla yoyotestdatos)
+ * Carpeta Drive PDFs: "Yoyo Test R1" (PropertiesService en servidor)
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  var YYT_DEFAULT_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'
+    + '<rect width="120" height="120" rx="60" fill="#EFF6FF"/>'
+    + '<circle cx="60" cy="46" r="22" fill="#153E7E" opacity="0.28"/>'
+    + '<path d="M24 104c6-22 22-32 36-32s30 10 36 32" fill="#153E7E" opacity="0.28"/>'
+    + '</svg>'
+  );
+
+  // Tabla de referencia rápida para vista preliminar local (en vivo se carga de Refyoyotest)
+  var YYT_FALLBACK_ETAPAS = [
+    { nivel: '5.1', distancia: '40', tiempo: '00:24.0', velocidad: '10.0' },
+    { nivel: '8.1', distancia: '80', tiempo: '00:46.0', velocidad: '11.5' },
+    { nivel: '9.1', distancia: '120', tiempo: '01:07.0', velocidad: '12.0' },
+    { nivel: '11.1', distancia: '160', tiempo: '01:28.0', velocidad: '13.0' },
+    { nivel: '12.1', distancia: '200', tiempo: '01:44.0', velocidad: '13.5' },
+    { nivel: '12.2', distancia: '240', tiempo: '02:00.0', velocidad: '13.5' },
+    { nivel: '13.1', distancia: '320', tiempo: '02:35.0', velocidad: '14.0' },
+    { nivel: '14.1', distancia: '440', tiempo: '03:25.0', velocidad: '14.5' },
+    { nivel: '15.1', distancia: '760', tiempo: '05:40.0', velocidad: '15.0' },
+    { nivel: '16.1', distancia: '1080', tiempo: '07:55.0', velocidad: '15.5' },
+    { nivel: '17.1', distancia: '1400', tiempo: '10:05.0', velocidad: '16.0' },
+    { nivel: '18.1', distancia: '1720', tiempo: '12:10.0', velocidad: '16.5' }
+  ];
+
+  var yytState = {
+    initialized: false,
+    connected: false,
+    mode: 'new', // 'new' | 'view' | 'edit'
+    nextCodigo: 'YYT0001',
+    equipos: [],
+    deportistas: [],
+    depByNuip: {},
+    registros: [],
+    etapasRef: YYT_FALLBACK_ETAPAS,
+    distanciasList: YYT_FALLBACK_ETAPAS.map(function (x) { return String(x.distancia); }),
+    etapaMap: {},
+    selectedRecord: null,
+    wabaConfigured: false,
+    lastPdfInfo: null
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function yytNormNuip(val) {
+    var d = String(val === null || val === undefined ? '' : val).replace(/\D/g, '');
+    if (!d) return '';
+    return d.length < 10 ? d.padStart(10, '0') : d.slice(0, 10);
+  }
+
+  function yytEsc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function yytFmt(v, dec) {
+    if (v === '' || v === null || v === undefined) return '';
+    var n = Number(String(v).replace(',', '.'));
+    if (isNaN(n)) return String(v);
+    if (dec === 0) return String(Math.round(n));
+    return n.toFixed(dec);
+  }
+
+  function yytTodayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function yytGetGasUrl() {
+    try { return (localStorage.getItem('st_gas_webapp_url') || '').trim(); } catch (e) { return ''; }
+  }
+
+  function yytGetClubProfile() {
+    var club = {};
+    var theme = {};
+    try {
+      club = JSON.parse(localStorage.getItem('st_club_profile') || '{}') || {};
+      theme = JSON.parse(localStorage.getItem('st_theme_colors') || '{}') || {};
+    } catch (e) {}
+    return {
+      name: club.nombre || 'SoccerTraining — SPORTACADEMY V4.1',
+      motto: club.lema || 'Evaluación de Resistencia (Yoyo Test R1)',
+      logo: club.logoUrl || '',
+      email: club.email || '',
+      whatsapp: club.whatsapp || '',
+      primary: theme.primary || '#0B2249',
+      secondary: theme.secondary || '#153E7E',
+      accent: theme.accent || '#0284C7'
+    };
+  }
+
+  /* ---- Semáforo Exacto de Yoyo TestR1 (6 niveles) ---- */
+  var YYT_CLS_CLASSES = [
+    'yyt-cls-excelente', 'yyt-cls-muybueno', 'yyt-cls-bueno',
+    'yyt-cls-regular', 'yyt-cls-malo', 'yyt-cls-pesimo'
+  ];
+
+  function yytGetClasifClass(val) {
+    var v = String(val || '').trim().toUpperCase();
+    if (v === 'EXCELENTE') return 'yyt-cls-excelente';
+    if (v === 'MUY BUENO') return 'yyt-cls-muybueno';
+    if (v === 'BUENO') return 'yyt-cls-bueno';
+    if (v === 'REGULAR') return 'yyt-cls-regular';
+    if (v.indexOf('MALO') !== -1) return 'yyt-cls-malo';
+    if (v.indexOf('PESIMO') !== -1 || v.indexOf('PÉSIMO') !== -1) return 'yyt-cls-pesimo';
+    return '';
+  }
+
+  function yytApplyClasifStyle(inputId, val) {
+    var inp = el(inputId);
+    if (!inp) return;
+    YYT_CLS_CLASSES.forEach(function (c) { inp.classList.remove(c); });
+    var cls = yytGetClasifClass(val);
+    if (cls) inp.classList.add(cls);
+  }
+
+  function yytPopulateDistanciaSelect() {
+    // Campo Distancia (m) es input numérico readonly (0 decimales) gestionado por yoyotestdatos
+  }
+
+  function yytSetDistanciaValue(val) {
+    var inp = el('yytDistancia');
+    if (!inp) return;
+    inp.value = (val === '' || val === null || val === undefined) ? '' : yytFmt(val, 0);
+  }
+
+  // Lista oficial exacta de 91 etapas del Yoyo Test R1 (5,1 hasta 23,8)
+  var YYT_ETAPAS_OFICIALES = [
+    '5,1', '9,1',
+    '11,1', '11,2',
+    '12,1', '12,2', '12,3',
+    '13,1', '13,2', '13,3', '13,4',
+    '14,1', '14,2', '14,3', '14,4', '14,5', '14,6', '14,7', '14,8',
+    '15,1', '15,2', '15,3', '15,4', '15,5', '15,6', '15,7', '15,8',
+    '16,1', '16,2', '16,3', '16,4', '16,5', '16,6', '16,7', '16,8',
+    '17,1', '17,2', '17,3', '17,4', '17,5', '17,6', '17,7', '17,8',
+    '18,1', '18,2', '18,3', '18,4', '18,5', '18,6', '18,7', '18,8',
+    '19,1', '19,2', '19,3', '19,4', '19,5', '19,6', '19,7', '19,8',
+    '20,1', '20,2', '20,3', '20,4', '20,5', '20,6', '20,7', '20,8',
+    '21,1', '21,2', '21,3', '21,4', '21,5', '21,6', '21,7', '21,8',
+    '22,1', '22,2', '22,3', '22,4', '22,5', '22,6', '22,7', '22,8',
+    '23,1', '23,2', '23,3', '23,4', '23,5', '23,6', '23,7', '23,8'
+  ];
+
+  function yytNormEtapaComma(val) {
+    var s = String(val === null || val === undefined ? '' : val).trim();
+    if (!s) return '';
+    return s.replace('.', ',');
+  }
+
+  function yytSetEtapaValue(val) {
+    var sel = el('yytEtapaTest');
+    if (!sel) return;
+    var s = yytNormEtapaComma(val);
+    sel.value = s;
+    sel.classList.toggle('is-placeholder', !sel.value);
+  }
+
+  function yytRebuildEtapasList() {
+    yytState.etapaMap = {};
+    (yytState.etapasRef || []).forEach(function (item) {
+      var kDot = String(item.nivel || '').replace(',', '.').trim();
+      var kComma = kDot.replace('.', ',');
+      if (kDot) {
+        yytState.etapaMap[kDot] = item;
+        yytState.etapaMap[kComma] = item;
+      }
+    });
+
+    var sel = el('yytEtapaTest');
+    if (!sel) return;
+    var prev = sel.value;
+    sel.innerHTML = '<option value="">— Seleccione etapa —</option>';
+    YYT_ETAPAS_OFICIALES.forEach(function (et) {
+      var opt = document.createElement('option');
+      opt.value = et;
+      opt.textContent = et;
+      sel.appendChild(opt);
+    });
+    if (prev) yytSetEtapaValue(prev);
+    else sel.classList.add('is-placeholder');
+  }
+
+  /**
+   * Vista previa en vivo al escribir/seleccionar Etapa (test).
+   * Al guardar, Google Sheets calcula y sincroniza los valores reales de yoyotestdatos.
+   */
+  function yytRecalcPreview() {
+    var raw = String((el('yytEtapaTest') && el('yytEtapaTest').value) || '').replace(',', '.').trim();
+    var ref = yytState.etapaMap[raw];
+    if (!ref) {
+      return;
+    }
+    var dist = Number(String(ref.distancia || '').replace(',', '.'));
+    var vo2 = !isNaN(dist) ? Math.round((dist * 0.0084) + 36.4) : '';
+    var edad = Number(String((el('yytEdad') && el('yytEdad').value) || '').replace(',', '.'));
+    var refPct = edad && edad <= 12 ? 69 : (edad && edad <= 14 ? 75 : 80);
+    var ref100 = 65 * (refPct / 100);
+    var clasif = '';
+    if (vo2 !== '') {
+      if (vo2 >= ref100) clasif = 'EXCELENTE';
+      else if (vo2 >= ref100 - 5) clasif = 'MUY BUENO';
+      else if (vo2 >= ref100 - 10) clasif = 'BUENO';
+      else if (vo2 >= ref100 - 15) clasif = 'REGULAR';
+      else if (vo2 >= ref100 - 20) clasif = 'MALO';
+      else clasif = 'PESIMO';
+    }
+    yytSetDistanciaValue(!isNaN(dist) ? Math.round(dist) : '');
+    if (el('yytTiempo')) el('yytTiempo').value = ref.tiempo || '';
+    if (el('yytVo2Ref')) el('yytVo2Ref').value = refPct + '%';
+    if (el('yytVo2Max')) el('yytVo2Max').value = vo2 !== '' ? String(vo2) : '';
+    if (el('yytClasificacion')) el('yytClasificacion').value = clasif;
+    yytApplyClasifStyle('yytClasificacion', clasif);
+  }
+
+  function yytShowModal(type, title, sub, allowClose) {
+    if (typeof window.showDepStatusModal === 'function') {
+      window.showDepStatusModal(type, title, sub, allowClose);
+      return;
+    }
+    if (typeof showToast === 'function') showToast(title + (sub ? ' — ' + sub : ''), type === 'danger' ? 'danger' : 'info');
+  }
+
+  function yytCallServer(gasFn, apiAction, method, payload, onOk, onErr) {
+    if (window.google && google.script && google.script.run) {
+      var runner = google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.status === 'ok') onOk(res);
+          else onErr((res && res.message) || 'Error desconocido del servidor.');
+        })
+        .withFailureHandler(function (err) {
+          onErr((err && err.message) || String(err));
+        });
+      if (payload !== undefined && payload !== null) runner[gasFn](payload);
+      else runner[gasFn]();
+      return;
+    }
+
+    var gasUrl = yytGetGasUrl();
+    if (!gasUrl) {
+      onErr('Sin conexión directa a Google Apps Script (modo vista preliminar local).');
+      return;
+    }
+
+    var opts = { method: method };
+    var url = gasUrl;
+    if (method === 'GET') {
+      url += (url.indexOf('?') === -1 ? '?' : '&') + 'action=' + encodeURIComponent(apiAction);
+    } else {
+      opts.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+      opts.body = JSON.stringify({ action: apiAction, payload: payload || {} });
+    }
+
+    fetch(url, opts)
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.status === 'ok') onOk(res);
+        else onErr((res && res.message) || 'Error en la respuesta del servidor.');
+      })
+      .catch(function (err) {
+        onErr(err.message || 'No se pudo conectar con el servidor.');
+      });
+  }
+
+  function yytLoadDemoFallback() {
+    var demoData = {
+      nextCodigo: 'YYT0004',
+      equipos: ['2014 Evolución', '2012 Evolución'],
+      etapasRef: YYT_FALLBACK_ETAPAS,
+      wabaConfigured: false,
+      deportistas: [
+        {
+          nuip: '1068434942', deportistas: 'Abraham Abisaad Dumar', equipo: '2014 Evolución',
+          posicionPrincipal: 'Defensa Central', fechaNacimiento: '2014-05-05', edadDecimal: 11.8,
+          pesoKg: 42.5, tallaCm: 152, sexo: 'Masculino', fotoUrl: '',
+          correoDeportista: 'abraham.abisaad@club.com', whatsappDeportista: '573001112233',
+          acudiente: 'Salim Abisaad', correoAcudiente: 'acudiente.abisaad@club.com', whatsappAcudiente: '573004445566'
+        },
+        {
+          nuip: '1063166900', deportistas: 'Willian Andres Fuentes Negrete', equipo: '2012 Evolución',
+          posicionPrincipal: 'Extremo Derecho', fechaNacimiento: '2012-03-18', edadDecimal: 14.8,
+          pesoKg: 52.8, tallaCm: 169, sexo: 'Masculino', fotoUrl: '',
+          correoDeportista: 'willian.fuentes@club.com', whatsappDeportista: '573012223344',
+          acudiente: 'Carlos Fuentes', correoAcudiente: 'acudiente.fuentes@club.com', whatsappAcudiente: '573015556677'
+        }
+      ],
+      registros: [
+        {
+          codEvaluacion: 'YYT0001', nuip: '1068434942', deportistas: 'Abraham Abisaad Dumar',
+          equipo: '2014 Evolución', posicionPrincipal: 'Defensa Central', fechaNacimiento: '2014-05-05',
+          edad: 11.8, pesoKg: 42.5, tallaCm: 152, sexo: 'Masculino', fechaEvaluacion: '2026-03-09',
+          etapaTest: '12.2', distanciaM: 240, tiempoMin: '02:00.0', vo2Ref: '69%', vo2Max: 38, clasificacion: 'BUENO',
+          correoDeportista: 'abraham.abisaad@club.com', whatsappDeportista: '573001112233',
+          acudiente: 'Salim Abisaad', correoAcudiente: 'acudiente.abisaad@club.com', whatsappAcudiente: '573004445566'
+        },
+        {
+          codEvaluacion: 'YYT0002', nuip: '1063166900', deportistas: 'Willian Andres Fuentes Negrete',
+          equipo: '2012 Evolución', posicionPrincipal: 'Extremo Derecho', fechaNacimiento: '2012-03-18',
+          edad: 14.8, pesoKg: 52.8, tallaCm: 169, sexo: 'Masculino', fechaEvaluacion: '2026-03-10',
+          etapaTest: '16.1', distanciaM: 1080, tiempoMin: '07:55.0', vo2Ref: '75%', vo2Max: 45, clasificacion: 'MUY BUENO',
+          correoDeportista: 'willian.fuentes@club.com', whatsappDeportista: '573012223344',
+          acudiente: 'Carlos Fuentes', correoAcudiente: 'acudiente.fuentes@club.com', whatsappAcudiente: '573015556677'
+        },
+        {
+          codEvaluacion: 'YYT0003', nuip: '1063166900', deportistas: 'Willian Andres Fuentes Negrete',
+          equipo: '2012 Evolución', posicionPrincipal: 'Extremo Derecho', fechaNacimiento: '2012-03-18',
+          edad: 14.8, pesoKg: 52.8, tallaCm: 169, sexo: 'Masculino', fechaEvaluacion: '2026-06-15',
+          etapaTest: '18.1', distanciaM: 1720, tiempoMin: '12:10.0', vo2Ref: '75%', vo2Max: 51, clasificacion: 'EXCELENTE',
+          correoDeportista: 'willian.fuentes@club.com', whatsappDeportista: '573012223344',
+          acudiente: 'Carlos Fuentes', correoAcudiente: 'acudiente.fuentes@club.com', whatsappAcudiente: '573015556677'
+        }
+      ]
+    };
+    yytApplyBootstrap(demoData, false);
+  }
+
+  function yytApplyBootstrap(data, isLive) {
+    yytState.connected = !!isLive;
+    yytState.nextCodigo = data.nextCodigo || 'YYT0001';
+    yytState.equipos = data.equipos || [];
+    yytState.deportistas = data.deportistas || [];
+    yytState.registros = data.registros || [];
+    yytState.etapasRef = (data.etapasRef && data.etapasRef.length) ? data.etapasRef : YYT_FALLBACK_ETAPAS;
+    yytState.distanciasList = (data.distanciasList && data.distanciasList.length)
+      ? data.distanciasList
+      : yytState.etapasRef.map(function (x) { return String(x.distancia); });
+    yytState.wabaConfigured = !!data.wabaConfigured;
+    yytState.depByNuip = {};
+    yytState.deportistas.forEach(function (d) {
+      if (d.nuip) yytState.depByNuip[yytNormNuip(d.nuip)] = d;
+    });
+    yytRebuildEtapasList();
+    yytPopulateDistanciaSelect();
+
+    var banner = el('yytConnBanner');
+    var txt = el('yytConnText');
+    var badge = el('yytTotalBadge');
+    if (banner) banner.classList.toggle('connected', isLive);
+    if (txt) {
+      txt.innerHTML = isLive
+        ? '<i class="fa-solid fa-circle-check" style="color:var(--sa-success); margin-right:6px;"></i><strong>Conectado en tiempo real</strong> a <code>🟢SoccerTraining → Yoyo TestR1 (yoyotestdatos)</code>.'
+        : '<i class="fa-solid fa-circle-info" style="color:var(--sa-warning); margin-right:6px;"></i><strong>Modo Vista Preliminar:</strong> datos reales de muestra de <code>Yoyo TestR1</code>.';
+    }
+    if (badge) badge.textContent = yytState.registros.length + ' evaluaciones Yoyo';
+
+    yytPopulateEquipoFilter();
+    yytRenderHistoryTable();
+    if (yytState.mode === 'new' && el('yytCodEval')) {
+      el('yytCodEval').value = yytState.nextCodigo;
+    }
+    yytUpdateWabaBadge();
+  }
+
+  function yytUpdateWabaBadge() {
+    var b = el('yytWabaBadge');
+    if (!b) return;
+    b.textContent = yytState.wabaConfigured
+      ? 'WhatsApp Business Activo'
+      : 'WhatsApp del Usuario (wa.me +57)';
+  }
+
+  /* ---- Filtros en Cascada ---- */
+  function yytPopulateEquipoFilter() {
+    var selEq = el('yytFilterEquipo');
+    if (!selEq) return;
+    var prev = selEq.value;
+    selEq.innerHTML = '<option value="">— Todos los equipos —</option>';
+    yytState.equipos.forEach(function (eq) {
+      var opt = document.createElement('option');
+      opt.value = eq;
+      opt.textContent = eq;
+      selEq.appendChild(opt);
+    });
+    if (prev && yytState.equipos.indexOf(prev) !== -1) selEq.value = prev;
+    selEq.classList.toggle('is-placeholder', !selEq.value);
+    yytPopulateDeportistaFilter();
+  }
+
+  function yytPopulateDeportistaFilter() {
+    var selEq = el('yytFilterEquipo');
+    var selDep = el('yytFilterDeportista');
+    if (!selDep) return;
+    var eq = selEq ? selEq.value : '';
+    var prev = selDep.value;
+
+    selDep.innerHTML = '<option value="">' + (eq ? '— Seleccione deportista —' : '— Seleccione primero un equipo —') + '</option>';
+    selDep.disabled = !eq;
+
+    if (eq) {
+      var namesMap = {};
+      yytState.deportistas.forEach(function (d) {
+        if (d.equipo === eq && d.deportistas) namesMap[d.deportistas] = d;
+      });
+      yytState.registros.forEach(function (r) {
+        if (r.equipo === eq && r.deportistas && !namesMap[r.deportistas]) namesMap[r.deportistas] = r;
+      });
+      Object.keys(namesMap).sort().forEach(function (name) {
+        var opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        selDep.appendChild(opt);
+      });
+      if (prev && namesMap[prev]) selDep.value = prev;
+    }
+    selDep.classList.toggle('is-placeholder', !selDep.value);
+    yytPopulateCodEvalFilter();
+  }
+
+  function yytPopulateCodEvalFilter() {
+    var selEq = el('yytFilterEquipo');
+    var selDep = el('yytFilterDeportista');
+    var selCod = el('yytFilterCodEval');
+    if (!selCod) return;
+    var eq = selEq ? selEq.value : '';
+    var dep = selDep ? selDep.value : '';
+    var prev = selCod.value;
+
+    selCod.innerHTML = '<option value="">' + (dep ? '— Seleccione Cod Evaluación —' : '— Seleccione primero un deportista —') + '</option>';
+    selCod.disabled = !dep;
+
+    if (dep) {
+      var list = yytState.registros.filter(function (r) {
+        return (!eq || r.equipo === eq) && r.deportistas === dep;
+      });
+      list.forEach(function (r) {
+        var opt = document.createElement('option');
+        opt.value = r.codEvaluacion;
+        opt.textContent = r.codEvaluacion + (r.fechaEvaluacion ? ' · ' + r.fechaEvaluacion : '');
+        selCod.appendChild(opt);
+      });
+      if (prev && list.some(function (r) { return r.codEvaluacion === prev; })) selCod.value = prev;
+    }
+    selCod.classList.toggle('is-placeholder', !selCod.value);
+  }
+
+  window.yytOnFilterEquipoChange = function () {
+    var selEq = el('yytFilterEquipo');
+    if (selEq) selEq.classList.toggle('is-placeholder', !selEq.value);
+    yytPopulateDeportistaFilter();
+    yytRenderHistoryTable();
+  };
+
+  window.yytOnFilterDeportistaChange = function () {
+    var selDep = el('yytFilterDeportista');
+    if (selDep) selDep.classList.toggle('is-placeholder', !selDep.value);
+    yytPopulateCodEvalFilter();
+    yytRenderHistoryTable();
+
+    var eq = el('yytFilterEquipo') ? el('yytFilterEquipo').value : '';
+    var depName = selDep ? selDep.value : '';
+    if (depName) {
+      var depObj = yytState.deportistas.filter(function (d) {
+        return d.deportistas === depName && (!eq || d.equipo === eq);
+      })[0];
+      if (depObj && yytState.mode === 'new') {
+        yytFillAthleteInfo(depObj);
+        if (el('yytNuip')) el('yytNuip').value = depObj.nuip || '';
+      }
+    }
+  };
+
+  window.yytOnFilterCodEvalChange = function () {
+    var selCod = el('yytFilterCodEval');
+    if (selCod) selCod.classList.toggle('is-placeholder', !selCod.value);
+    var cod = selCod ? selCod.value : '';
+    yytRenderHistoryTable();
+    if (!cod) return;
+    var rec = yytState.registros.filter(function (r) { return r.codEvaluacion === cod; })[0];
+    if (rec) yytLoadRecordToForm(rec, 'view');
+  };
+
+  /* ---- Búsqueda por NUIP ---- */
+  function yytFillAthleteInfo(dep) {
+    var img = el('yytPhotoPreview');
+    var cap = el('yytPhotoCaption');
+    if (img) img.src = (dep && dep.fotoUrl) ? dep.fotoUrl : YYT_DEFAULT_AVATAR;
+    if (cap) cap.textContent = dep && dep.deportistas ? dep.deportistas : 'Foto consultada por NUIP';
+
+    if (el('yytDeportistas')) el('yytDeportistas').value = (dep && dep.deportistas) || '';
+    if (el('yytEquipo')) el('yytEquipo').value = (dep && dep.equipo) || '';
+    if (el('yytPosicion')) el('yytPosicion').value = (dep && dep.posicionPrincipal) || '';
+    if (el('yytFechaNac')) el('yytFechaNac').value = (dep && dep.fechaNacimiento) || '';
+    if (el('yytEdad')) el('yytEdad').value = (dep && dep.edadDecimal !== '' && dep.edadDecimal !== undefined) ? yytFmt(dep.edadDecimal, 2) : ((dep && dep.edad !== '' && dep.edad !== undefined) ? yytFmt(dep.edad, 2) : '');
+    if (el('yytPeso')) el('yytPeso').value = (dep && dep.pesoKg !== '' && dep.pesoKg !== undefined) ? yytFmt(dep.pesoKg, 2) : '';
+    if (el('yytTalla')) el('yytTalla').value = (dep && dep.tallaCm !== '' && dep.tallaCm !== undefined) ? yytFmt(dep.tallaCm, 0) : '';
+    if (el('yytSexo')) el('yytSexo').value = (dep && dep.sexo) || '';
+  }
+
+  window.yytLookupNuip = function () {
+    var inp = el('yytNuip');
+    if (!inp) return;
+    var raw = inp.value.replace(/\D/g, '').slice(0, 10);
+    if (!raw) { yytFillAthleteInfo(null); return; }
+    var padded = yytNormNuip(raw);
+    inp.value = padded;
+    var dep = yytState.depByNuip[padded];
+    if (!dep) {
+      yytFillAthleteInfo(null);
+      yytShowModal('warning', 'No se Encuentra Registrado', 'El NUIP ' + padded + ' no existe en la tabla Deportistas.', true);
+      return;
+    }
+    yytFillAthleteInfo(dep);
+    yytRecalcPreview();
+  };
+
+  /* ---- Modos y CRUD ---- */
+  var YYT_EDITABLE_IDS = ['yytNuip', 'yytFechaEval', 'yytEtapaTest'];
+
+  function yytSetEditable(enabled) {
+    YYT_EDITABLE_IDS.forEach(function (id) {
+      var node = el(id);
+      if (node) node.disabled = !enabled;
+    });
+  }
+
+  function yytUpdateActionButtons() {
+    var isNew = yytState.mode === 'new';
+    var isView = yytState.mode === 'view';
+    var isEdit = yytState.mode === 'edit';
+    var hasSel = !!yytState.selectedRecord;
+
+    if (el('btnYytGuardar')) el('btnYytGuardar').disabled = !isNew;
+    if (el('btnYytEditar')) el('btnYytEditar').disabled = !(isView && hasSel);
+    if (el('btnYytGuardarEdicion')) el('btnYytGuardarEdicion').disabled = !isEdit;
+    if (el('btnYytEliminar')) el('btnYytEliminar').disabled = !hasSel;
+    if (el('btnYytEnviar')) el('btnYytEnviar').disabled = !hasSel;
+
+    var badge = el('yytModeBadge');
+    if (badge) {
+      badge.textContent = isNew ? 'Nuevo Registro' : isEdit ? 'Editando ' + (yytState.selectedRecord ? yytState.selectedRecord.codEvaluacion : '') : 'Consulta · ' + (yytState.selectedRecord ? yytState.selectedRecord.codEvaluacion : '');
+    }
+  }
+
+  function yytLoadRecordToForm(rec, mode) {
+    yytState.selectedRecord = rec;
+    yytState.mode = mode || 'view';
+    yytState.lastPdfInfo = null;
+
+    var dep = yytState.depByNuip[yytNormNuip(rec.nuip)] || {};
+    yytFillAthleteInfo({
+      deportistas: rec.deportistas || dep.deportistas,
+      equipo: rec.equipo || dep.equipo,
+      posicionPrincipal: rec.posicionPrincipal || dep.posicionPrincipal,
+      fechaNacimiento: rec.fechaNacimiento || dep.fechaNacimiento,
+      edad: rec.edad !== '' ? rec.edad : dep.edadDecimal,
+      pesoKg: rec.pesoKg !== '' ? rec.pesoKg : dep.pesoKg,
+      tallaCm: rec.tallaCm !== '' ? rec.tallaCm : dep.tallaCm,
+      sexo: rec.sexo || dep.sexo,
+      fotoUrl: rec.fotoUrl || dep.fotoUrl
+    });
+
+    if (el('yytNuip')) el('yytNuip').value = rec.nuip || '';
+    if (el('yytCodEval')) el('yytCodEval').value = rec.codEvaluacion || '';
+    if (el('yytFechaEval')) el('yytFechaEval').value = rec.fechaEvaluacion || '';
+    yytSetEtapaValue(rec.etapaTest);
+    yytSetDistanciaValue(rec.distanciaM);
+    if (el('yytTiempo')) el('yytTiempo').value = rec.tiempoMin || '';
+    if (el('yytVo2Ref')) el('yytVo2Ref').value = rec.vo2Ref || '';
+    if (el('yytVo2Max')) el('yytVo2Max').value = rec.vo2Max !== '' ? yytFmt(rec.vo2Max, 0) : '';
+    if (el('yytClasificacion')) el('yytClasificacion').value = rec.clasificacion || '';
+    yytApplyClasifStyle('yytClasificacion', rec.clasificacion || '');
+
+    yytSetEditable(yytState.mode === 'edit');
+    yytUpdateActionButtons();
+    yytRenderHistoryTable();
+  }
+
+  function yytCollectPayload() {
+    return {
+      codEvaluacion: el('yytCodEval') ? el('yytCodEval').value.trim() : '',
+      nuip: yytNormNuip(el('yytNuip') ? el('yytNuip').value : ''),
+      fechaEvaluacion: el('yytFechaEval') ? el('yytFechaEval').value : '',
+      etapaTest: el('yytEtapaTest') ? el('yytEtapaTest').value.trim() : ''
+    };
+  }
+
+  function yytValidateClient(p) {
+    if (!p.nuip) return 'Debe ingresar un NUIP válido (10 dígitos).';
+    if (!yytState.depByNuip[p.nuip]) {
+      yytShowModal('warning', 'No se Encuentra Registrado', 'El NUIP ' + p.nuip + ' no está registrado en la tabla Deportistas.', true);
+      return '__SILENT__';
+    }
+    if (!p.fechaEvaluacion) return 'El campo Fecha Evaluación es obligatorio.';
+    if (!p.etapaTest) return 'Debe seleccionar la Etapa (test) (ej. 12,2).';
+    return '';
+  }
+
+  window.yytNuevo = function () {
+    yytState.selectedRecord = null;
+    yytState.mode = 'new';
+    yytState.lastPdfInfo = null;
+
+    var form = el('formYoyoTestR1');
+    if (form) form.reset();
+    yytFillAthleteInfo(null);
+    if (el('yytCodEval')) el('yytCodEval').value = yytState.nextCodigo;
+    if (el('yytFechaEval')) el('yytFechaEval').value = yytTodayISO();
+    yytSetEtapaValue('');
+    yytSetDistanciaValue('');
+    yytApplyClasifStyle('yytClasificacion', '');
+
+    yytSetEditable(true);
+    yytUpdateActionButtons();
+    yytRenderHistoryTable();
+    if (el('yytNuip')) el('yytNuip').focus();
+  };
+
+  window.yytLimpiar = function () {
+    if (el('yytFilterEquipo')) { el('yytFilterEquipo').value = ''; el('yytFilterEquipo').classList.add('is-placeholder'); }
+    yytPopulateDeportistaFilter();
+    window.yytNuevo();
+    yytRenderHistoryTable();
+  };
+
+  window.yytActivarEdicion = function () {
+    if (!yytState.selectedRecord) {
+      if (typeof showToast === 'function') showToast('Seleccione primero una evaluación Yoyo Test R1 para editar.', 'warning');
+      return;
+    }
+    yytState.mode = 'edit';
+    yytSetEditable(true);
+    yytUpdateActionButtons();
+    if (typeof showToast === 'function') showToast('Modo edición habilitado para ' + yytState.selectedRecord.codEvaluacion + '.', 'info');
+  };
+
+  window.yytGuardar = function () {
+    if (yytState.mode !== 'new') return;
+    var payload = yytCollectPayload();
+    var err = yytValidateClient(payload);
+    if (err) {
+      if (err !== '__SILENT__' && typeof showToast === 'function') showToast(err, 'warning');
+      return;
+    }
+
+    yytShowModal('loading', 'Procesando Datos', 'Guardando evaluación Yoyo Test R1 en yoyotestdatos...', false);
+
+    if (!yytState.connected) {
+      setTimeout(function () {
+        var dep = yytState.depByNuip[payload.nuip] || {};
+        var newRec = {
+          codEvaluacion: yytState.nextCodigo,
+          nuip: payload.nuip,
+          deportistas: dep.deportistas || '',
+          equipo: dep.equipo || '',
+          posicionPrincipal: dep.posicionPrincipal || '',
+          fechaNacimiento: dep.fechaNacimiento || '',
+          edad: dep.edadDecimal || '',
+          pesoKg: dep.pesoKg || '',
+          tallaCm: dep.tallaCm || '',
+          sexo: dep.sexo || '',
+          fotoUrl: dep.fotoUrl || '',
+          fechaEvaluacion: payload.fechaEvaluacion,
+          etapaTest: payload.etapaTest,
+          distanciaM: Number(el('yytDistancia').value || 0),
+          tiempoMin: el('yytTiempo').value || '',
+          vo2Ref: el('yytVo2Ref').value || '',
+          vo2Max: Number(el('yytVo2Max').value || 0),
+          clasificacion: el('yytClasificacion').value || '',
+          correoDeportista: dep.correoDeportista || '',
+          whatsappDeportista: dep.whatsappDeportista || '',
+          acudiente: dep.acudiente || '',
+          correoAcudiente: dep.correoAcudiente || '',
+          whatsappAcudiente: dep.whatsappAcudiente || ''
+        };
+        yytState.registros.push(newRec);
+        var nextNum = parseInt(yytState.nextCodigo.replace(/\D/g, ''), 10) + 1;
+        yytState.nextCodigo = 'YYT' + String(nextNum).padStart(4, '0');
+        yytShowModal('success', 'Guardado con Éxito', 'Registro ' + newRec.codEvaluacion + ' guardado (vista preliminar).', true);
+        yytPopulateEquipoFilter();
+        window.yytNuevo();
+      }, 450);
+      return;
+    }
+
+    yytCallServer('guardarYoyoTest', 'yytGuardar', 'POST', payload, function (res) {
+      if (res.data && res.data.bootstrap) yytApplyBootstrap(res.data.bootstrap, true);
+      yytShowModal('success', 'Guardado con Éxito', res.message || 'Evaluación Yoyo Test R1 guardada correctamente.', true);
+      window.yytNuevo();
+    }, function (msg) {
+      yytShowModal('danger', 'Error al Guardar', msg, true);
+    });
+  };
+
+  window.yytGuardarEdicion = function () {
+    if (yytState.mode !== 'edit' || !yytState.selectedRecord) return;
+    var payload = yytCollectPayload();
+    var err = yytValidateClient(payload);
+    if (err) {
+      if (err !== '__SILENT__' && typeof showToast === 'function') showToast(err, 'warning');
+      return;
+    }
+
+    yytShowModal('loading', 'Procesando Datos', 'Actualizando evaluación ' + payload.codEvaluacion + ' en yoyotestdatos...', false);
+
+    if (!yytState.connected) {
+      setTimeout(function () {
+        var idx = yytState.registros.findIndex(function (r) { return r.codEvaluacion === payload.codEvaluacion; });
+        if (idx >= 0) {
+          var prev = yytState.registros[idx];
+          yytState.registros[idx] = Object.assign({}, prev, {
+            nuip: payload.nuip,
+            fechaEvaluacion: payload.fechaEvaluacion,
+            etapaTest: payload.etapaTest,
+            distanciaM: Number(el('yytDistancia').value || prev.distanciaM),
+            tiempoMin: el('yytTiempo').value || prev.tiempoMin,
+            vo2Ref: el('yytVo2Ref').value || prev.vo2Ref,
+            vo2Max: Number(el('yytVo2Max').value || prev.vo2Max),
+            clasificacion: el('yytClasificacion').value || prev.clasificacion
+          });
+        }
+        yytShowModal('success', 'Editado y Guardado con Éxito', 'Registro ' + payload.codEvaluacion + ' actualizado (vista preliminar).', true);
+        window.yytNuevo();
+      }, 450);
+      return;
+    }
+
+    yytCallServer('editarYoyoTestPorCodigo', 'yytEditar', 'POST', payload, function (res) {
+      if (res.data && res.data.bootstrap) yytApplyBootstrap(res.data.bootstrap, true);
+      yytShowModal('success', 'Editado y Guardado con Éxito', res.message || 'Registro actualizado correctamente.', true);
+      window.yytNuevo();
+    }, function (msg) {
+      yytShowModal('danger', 'Error al Editar', msg, true);
+    });
+  };
+
+  window.yytSolicitarEliminar = function () {
+    if (!yytState.selectedRecord) return;
+    var lbl = el('yytDeleteTargetLabel');
+    if (lbl) lbl.textContent = yytState.selectedRecord.codEvaluacion + ' — ' + yytState.selectedRecord.deportistas;
+    var dlg = el('yytConfirmDeleteModal');
+    if (dlg) dlg.showModal();
+  };
+
+  window.yytConfirmarEliminar = function () {
+    var dlg = el('yytConfirmDeleteModal');
+    if (dlg && dlg.open) dlg.close();
+    if (!yytState.selectedRecord) return;
+    var cod = yytState.selectedRecord.codEvaluacion;
+
+    yytShowModal('loading', 'Eliminando Registro', 'Eliminando evaluación ' + cod + ' de yoyotestdatos...', false);
+
+    if (!yytState.connected) {
+      setTimeout(function () {
+        yytState.registros = yytState.registros.filter(function (r) { return r.codEvaluacion !== cod; });
+        yytShowModal('success', 'Eliminado Correctamente', 'Registro ' + cod + ' eliminado (vista preliminar).', true);
+        yytPopulateEquipoFilter();
+        window.yytNuevo();
+      }, 400);
+      return;
+    }
+
+    yytCallServer('eliminarYoyoTestPorCodigo', 'yytEliminar', 'POST', { codEvaluacion: cod }, function (res) {
+      if (res.data && res.data.bootstrap) yytApplyBootstrap(res.data.bootstrap, true);
+      yytShowModal('success', 'Eliminado Correctamente', res.message || 'Registro eliminado.', true);
+      window.yytNuevo();
+    }, function (msg) {
+      yytShowModal('danger', 'Error al Eliminar', msg, true);
+    });
+  };
+
+  /* ---- Tabla de Históricos Yoyo Test R1 (Vacía sin filtros activos) ---- */
+  function yytRenderHistoryTable() {
+    var tbody = el('yytHistoryBody');
+    var count = el('yytHistoryCount');
+    if (!tbody) return;
+
+    var eq = el('yytFilterEquipo') ? el('yytFilterEquipo').value : '';
+    var dep = el('yytFilterDeportista') ? el('yytFilterDeportista').value : '';
+    var cod = el('yytFilterCodEval') ? el('yytFilterCodEval').value : '';
+
+    if (!eq && !dep && !cod) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:24px; color:var(--sa-muted);">'
+        + '<i class="fa-solid fa-filter" style="margin-right:6px;"></i>Aplica un filtro (<strong>Equipos</strong>, <strong>Deportistas</strong> o <strong>Cod Evaluación</strong>) para consultar el historial de Yoyo Test R1.'
+        + '</td></tr>';
+      if (count) count.textContent = '0 visibles (filtros vacíos)';
+      return;
+    }
+
+    var filtered = yytState.registros.filter(function (r) {
+      if (eq && r.equipo !== eq) return false;
+      if (dep && r.deportistas !== dep) return false;
+      if (cod && r.codEvaluacion !== cod) return false;
+      return true;
+    });
+
+    if (count) count.textContent = filtered.length + ' registro' + (filtered.length === 1 ? '' : 's');
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:22px; color:var(--sa-muted);">No se encontraron evaluaciones de Yoyo Test R1 para los filtros seleccionados.</td></tr>';
+      return;
+    }
+
+    var selCod = yytState.selectedRecord ? yytState.selectedRecord.codEvaluacion : '';
+    tbody.innerHTML = filtered.map(function (r) {
+      var isSel = r.codEvaluacion === selCod;
+      var cls = yytGetClasifClass(r.clasificacion);
+      return '<tr class="' + (isSel ? 'selected-row' : '') + '" onclick="yytSelectHistoryRow(\'' + yytEsc(r.codEvaluacion) + '\')">'
+        + '<td>' + yytEsc(r.equipo || '—') + '</td>'
+        + '<td><strong>' + yytEsc(r.deportistas || '—') + '</strong><div style="font-size:0.74rem; color:var(--sa-muted);">' + yytEsc(r.codEvaluacion) + '</div></td>'
+        + '<td>' + yytEsc(r.fechaEvaluacion || '—') + '</td>'
+        + '<td>' + yytEsc(r.posicionPrincipal || '—') + '</td>'
+        + '<td><strong>' + yytEsc(yytNormEtapaComma(r.etapaTest) || '—') + '</strong></td>'
+        + '<td>' + yytEsc(r.vo2Ref || '—') + '</td>'
+        + '<td><strong>' + (r.vo2Max !== '' ? yytFmt(r.vo2Max, 0) : '—') + '</strong></td>'
+        + '<td>' + (r.clasificacion ? '<span class="sa-badge ' + cls + '">' + yytEsc(r.clasificacion) + '</span>' : '—') + '</td>'
+        + '</tr>';
+    }).join('');
+  }
+
+  window.yytSelectHistoryRow = function (cod) {
+    var rec = yytState.registros.filter(function (r) { return r.codEvaluacion === cod; })[0];
+    if (!rec) return;
+    yytLoadRecordToForm(rec, 'view');
+    var viewEl = el('view-eval-yoyo-r1');
+    if (viewEl) viewEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  /* ---- Modal Enviar Yoyo Test (PDF en Drive "Yoyo Test R1" + WhatsApp / Correo) ---- */
+  window.openEnviarYoyoModal = function () {
+    var rec = yytState.selectedRecord;
+    if (!rec) {
+      if (typeof showToast === 'function') showToast('Seleccione primero una evaluación Yoyo Test R1 para generar y enviar el informe PDF.', 'warning');
+      return;
+    }
+    var dep = yytState.depByNuip[yytNormNuip(rec.nuip)] || {};
+    yytState.lastPdfInfo = null;
+
+    if (el('yytEnvCodEval')) el('yytEnvCodEval').value = rec.codEvaluacion || '';
+    if (el('yytEnvDeportista')) el('yytEnvDeportista').value = rec.deportistas || '';
+    if (el('yytEnvResumen')) {
+      el('yytEnvResumen').value = 'Dist: ' + (rec.distanciaM || '—') + ' m · VO2max: ' + (rec.vo2Max || '—') + ' · ' + (rec.clasificacion || '—');
+    }
+
+    var waAl = rec.whatsappDeportista || dep.whatsappDeportista || '';
+    var emAl = rec.correoDeportista || dep.correoDeportista || '';
+    var waAc = rec.whatsappAcudiente || dep.whatsappAcudiente || '';
+    var emAc = rec.correoAcudiente || dep.correoAcudiente || '';
+
+    if (el('yytEnvWaAlumno')) el('yytEnvWaAlumno').value = waAl;
+    if (el('yytEnvEmailAlumno')) el('yytEnvEmailAlumno').value = emAl;
+    if (el('yytEnvWaAcudiente')) el('yytEnvWaAcudiente').value = waAc;
+    if (el('yytEnvEmailAcudiente')) el('yytEnvEmailAcudiente').value = emAc;
+
+    if (el('chkYytWaAlumno')) el('chkYytWaAlumno').checked = !!waAl;
+    if (el('chkYytEmailAlumno')) el('chkYytEmailAlumno').checked = !!emAl;
+    if (el('chkYytWaAcudiente')) el('chkYytWaAcudiente').checked = !!waAc;
+    if (el('chkYytEmailAcudiente')) el('chkYytEmailAcudiente').checked = !!emAc;
+
+    if (el('yytPdfStatus')) {
+      el('yytPdfStatus').innerHTML = '<span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>Yoyo Test R1</code> y descargarlo.</span>';
+    }
+    if (el('btnYytEnviarConfirm')) el('btnYytEnviarConfirm').disabled = true;
+    yytUpdateWabaBadge();
+
+    var dlg = el('yytEnviarModal');
+    if (dlg) dlg.showModal();
+  };
+
+  window.closeEnviarYoyoModal = function () {
+    var dlg = el('yytEnviarModal');
+    if (dlg && dlg.open) dlg.close();
+  };
+
+  window.generarYGuardarYoyoPdf = function () {
+    var rec = yytState.selectedRecord;
+    if (!rec) return;
+    var btn = el('btnYytGenerarPdf');
+    var statusEl = el('yytPdfStatus');
+    if (btn) btn.disabled = true;
+    if (statusEl) statusEl.innerHTML = '<span class="sa-help-text"><i class="fa-solid fa-spinner fa-spin"></i> Generando PDF y guardando en carpeta Drive <code>Yoyo Test R1</code>...</span>';
+
+    if (!yytState.connected) {
+      setTimeout(function () {
+        yytState.lastPdfInfo = {
+          fileId: 'demo-yyt-pdf',
+          fileName: (rec.codEvaluacion || 'YYT') + ' - ' + (rec.deportistas || 'Deportista') + '.pdf',
+          driveUrl: 'https://drive.google.com/drive/folders/1xX-X_X-TY8uwunoAXIShRWEICtEtG6G4?usp=drive_link'
+        };
+        if (btn) btn.disabled = false;
+        if (statusEl) {
+          statusEl.innerHTML = '<span style="color:var(--sa-success); font-weight:700; font-size:0.84rem;"><i class="fa-solid fa-circle-check"></i> PDF listo (vista preliminar): '
+            + yytEsc(yytState.lastPdfInfo.fileName) + '</span>';
+        }
+        if (el('btnYytEnviarConfirm')) el('btnYytEnviarConfirm').disabled = false;
+      }, 500);
+      return;
+    }
+
+    yytCallServer('generarInformeYoyoPdf', 'yytGenerarPdf', 'POST', {
+      registro: rec,
+      club: yytGetClubProfile()
+    }, function (res) {
+      if (btn) btn.disabled = false;
+      yytState.lastPdfInfo = res.data;
+      if (res.data && res.data.base64) {
+        try {
+          var bin = atob(res.data.base64);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var blob = new Blob([bytes], { type: 'application/pdf' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = res.data.fileName || 'Informe_YoyoTestR1.pdf';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } catch (e) {}
+      }
+      if (statusEl) {
+        statusEl.innerHTML = '<span style="color:var(--sa-success); font-weight:700; font-size:0.84rem;"><i class="fa-solid fa-circle-check"></i> Guardado en Drive (Yoyo Test R1): </span>'
+          + '<a href="' + yytEsc(res.data.driveUrl) + '" target="_blank" rel="noopener" style="color:var(--sa-accent); font-weight:700; font-size:0.84rem;">'
+          + yytEsc(res.data.fileName) + ' <i class="fa-solid fa-arrow-up-right-from-square"></i></a>';
+      }
+      if (el('btnYytEnviarConfirm')) el('btnYytEnviarConfirm').disabled = false;
+    }, function (msg) {
+      if (btn) btn.disabled = false;
+      if (statusEl) statusEl.innerHTML = '<span style="color:var(--sa-danger); font-weight:600; font-size:0.83rem;">' + yytEsc(msg) + '</span>';
+    });
+  };
+
+  window.guardarWabaConfigDesdeYoyo = function () {
+    var phoneId = el('yytWabaPhoneId') ? el('yytWabaPhoneId').value.trim() : '';
+    var token = el('yytWabaToken') ? el('yytWabaToken').value.trim() : '';
+    if (!phoneId || !token) {
+      if (typeof showToast === 'function') showToast('Ingresa Phone Number ID y Access Token para WhatsApp Business.', 'warning');
+      return;
+    }
+    if (window.google && google.script && google.script.run && typeof google.script.run.configurarWhatsAppBusiness === 'function') {
+      google.script.run
+        .withSuccessHandler(function () {
+          yytState.wabaConfigured = true;
+          yytUpdateWabaBadge();
+          if (typeof showToast === 'function') showToast('WhatsApp Business guardado en PropertiesService.', 'success');
+        })
+        .withFailureHandler(function (err) {
+          if (typeof showToast === 'function') showToast(err.message || String(err), 'danger');
+        })
+        .configurarWhatsAppBusiness(phoneId, token);
+    } else {
+      yytState.wabaConfigured = true;
+      yytUpdateWabaBadge();
+      if (typeof showToast === 'function') showToast('WhatsApp Business configurado (vista preliminar).', 'success');
+    }
+  };
+
+  window.enviarYoyoSeleccionados = function () {
+    var rec = yytState.selectedRecord;
+    if (!rec) return;
+
+    var canales = {
+      waAlumno: !!(el('chkYytWaAlumno') && el('chkYytWaAlumno').checked),
+      emailAlumno: !!(el('chkYytEmailAlumno') && el('chkYytEmailAlumno').checked),
+      waAcudiente: !!(el('chkYytWaAcudiente') && el('chkYytWaAcudiente').checked),
+      emailAcudiente: !!(el('chkYytEmailAcudiente') && el('chkYytEmailAcudiente').checked)
+    };
+    if (!canales.waAlumno && !canales.emailAlumno && !canales.waAcudiente && !canales.emailAcudiente) {
+      if (typeof showToast === 'function') showToast('Selecciona al menos un canal de envío (WhatsApp o Correo).', 'warning');
+      return;
+    }
+
+    var recPayload = Object.assign({}, rec, {
+      whatsappDeportista: el('yytEnvWaAlumno') ? el('yytEnvWaAlumno').value.trim() : rec.whatsappDeportista,
+      correoDeportista: el('yytEnvEmailAlumno') ? el('yytEnvEmailAlumno').value.trim() : rec.correoDeportista,
+      whatsappAcudiente: el('yytEnvWaAcudiente') ? el('yytEnvWaAcudiente').value.trim() : rec.whatsappAcudiente,
+      correoAcudiente: el('yytEnvEmailAcudiente') ? el('yytEnvEmailAcudiente').value.trim() : rec.correoAcudiente
+    });
+
+    window.closeEnviarYoyoModal();
+    yytShowModal('loading', 'Enviando Informe Yoyo Test R1', 'Procesando envío por los canales seleccionados...', false);
+
+    if (!yytState.connected) {
+      setTimeout(function () {
+        if (canales.waAlumno && recPayload.whatsappDeportista) {
+          var p1 = recPayload.whatsappDeportista.replace(/\D/g, '');
+          if (p1.length === 10) p1 = '57' + p1;
+          var txt = 'Informe Yoyo Test R1 (' + recPayload.codEvaluacion + ') - ' + recPayload.deportistas
+            + ' | Distancia: ' + (recPayload.distanciaM || '—') + ' m | VO2max: ' + (recPayload.vo2Max || '—')
+            + ' | Clasificación: ' + (recPayload.clasificacion || '—');
+          window.open('https://wa.me/' + p1 + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+        }
+        yytShowModal('success', 'Enviado Correctamente', 'El informe de Yoyo Test R1 fue despachado por los canales elegidos.', true);
+      }, 450);
+      return;
+    }
+
+    yytCallServer('enviarInformeYoyo', 'yytEnviarYoyo', 'POST', {
+      registro: recPayload,
+      club: yytGetClubProfile(),
+      canales: canales,
+      pdfInfo: yytState.lastPdfInfo
+    }, function (res) {
+      var waLinks = (res.data && res.data.waLinks) || [];
+      waLinks.forEach(function (w) {
+        if (w && w.url) window.open(w.url, '_blank', 'noopener');
+      });
+      yytShowModal('success', 'Enviado Correctamente', (res.data && res.data.enviados && res.data.enviados.length)
+        ? 'Enviado vía: ' + res.data.enviados.join(', ') + '.'
+        : 'Informe Yoyo Test R1 enviado correctamente.', true);
+    }, function (msg) {
+      yytShowModal('danger', 'Error al Enviar', msg, true);
+    });
+  };
+
+  function yytBindEvents() {
+    var nuipEl = el('yytNuip');
+    if (nuipEl) {
+      nuipEl.addEventListener('blur', window.yytLookupNuip);
+      nuipEl.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); window.yytLookupNuip(); }
+      });
+    }
+    var etapaEl = el('yytEtapaTest');
+    if (etapaEl) {
+      etapaEl.addEventListener('change', function () {
+        etapaEl.classList.toggle('is-placeholder', !etapaEl.value);
+        yytRecalcPreview();
+      });
+    }
+  }
+
+  function yytInit() {
+    if (yytState.initialized) return;
+    yytState.initialized = true;
+    yytBindEvents();
+    yytRebuildEtapasList();
+    if (el('yytFechaEval') && !el('yytFechaEval').value) {
+      el('yytFechaEval').value = yytTodayISO();
+    }
+    yytSetEditable(true);
+    yytUpdateActionButtons();
+
+    yytCallServer('getYoyoTestBootstrap', 'yytBootstrap', 'GET', null, function (res) {
+      yytApplyBootstrap(res.data || {}, true);
+    }, function () {
+      yytLoadDemoFallback();
+    });
+  }
+
+  document.addEventListener('st:view-shown', function (ev) {
+    if (ev && ev.detail && ev.detail.viewId === 'eval-yoyo-r1') {
+      yytInit();
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var pane = el('view-eval-yoyo-r1');
+    if (pane && pane.classList.contains('active')) {
+      yytInit();
+    }
+  });
+
+  window.yytInitModule = yytInit;
 })();
 </script>
 

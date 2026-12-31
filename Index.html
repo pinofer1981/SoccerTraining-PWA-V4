@@ -2597,19 +2597,250 @@
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 06 / 09</span>
-          </div>
-          <div class="sa-view-header">
-            <div>
-              <h1 id="hEvalYoyo"><i class="fa-solid fa-person-running" style="color:var(--sa-accent); margin-right:8px;"></i>Resistencia (Yoyo Test R1)</h1>
-              <p class="sa-view-subtitle">Nivel, distancia intermitente acumulada y VO2máx.</p>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="yytModeBadge" class="sa-badge sa-badge-accent">Nuevo Registro</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 06 / 09</span>
             </div>
           </div>
-          <div id="form-container-yoyo-r1" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-person-running"></i></div>
-            <div class="sa-empty-title">Resistencia (Yoyo Test R1)</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalYoyo"><i class="fa-solid fa-person-running" style="color:var(--sa-accent); margin-right:8px;"></i>Formulario Yoyo Test R1</h1>
+              <p class="sa-view-subtitle">Resistencia intermitente, distancia acumulada, tiempo, VO2max y clasificación aeróbica en <code>yoyotestdatos</code>.</p>
+            </div>
           </div>
+
+          <!-- Banner de Estado de Conexión -->
+          <div id="yytConnBanner" class="dep-conn-banner">
+            <div id="yytConnText">
+              <i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i> Conectando con <code>🟢SoccerTraining → Yoyo TestR1 (yoyotestdatos)</code>...
+            </div>
+            <span id="yytTotalBadge" class="sa-badge sa-badge-neutral">0 evaluaciones Yoyo</span>
+          </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
+          <article class="sa-card mb-16">
+            <div class="dep-section-header" style="margin-bottom:12px;">
+              <span class="dep-section-badge"><i class="fa-solid fa-filter"></i></span>
+              <div>
+                <h2 class="dep-section-title">Filtros de Consulta Yoyo Test R1</h2>
+                <p class="sa-help-text">Selecciona Equipo, luego Deportista y finalmente el Código de Evaluación YYT.</p>
+              </div>
+            </div>
+            <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+              <div class="sa-field">
+                <label class="sa-label" for="yytFilterEquipo">Equipos</label>
+                <select id="yytFilterEquipo" class="sa-select is-placeholder" onchange="yytOnFilterEquipoChange()">
+                  <option value="">— Todos los equipos —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="yytFilterDeportista">Deportistas</label>
+                <select id="yytFilterDeportista" class="sa-select is-placeholder" disabled onchange="yytOnFilterDeportistaChange()">
+                  <option value="">— Seleccione primero un equipo —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="yytFilterCodEval">Cod Evaluación</label>
+                <select id="yytFilterCodEval" class="sa-select is-placeholder" disabled onchange="yytOnFilterCodEvalChange()">
+                  <option value="">— Seleccione primero un deportista —</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO YOYO TEST R1 (2 SECCIONES) -->
+          <form id="formYoyoTestR1" novalidate onsubmit="event.preventDefault();">
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">1</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 1. Datos Deportivos</h2>
+                  <p class="sa-help-text">Ingresa el NUIP para consultar al deportista. Los campos no editables son no seleccionables y saltan con <code>TAB</code>.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items:end;">
+                <!-- Foto Circular -->
+                <div class="sa-field" style="grid-column: span 2;">
+                  <label class="sa-label">Foto del Deportista</label>
+                  <div class="ant-photo-wrap">
+                    <div class="ant-photo-circle">
+                      <img id="yytPhotoPreview" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23EFF6FF'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23153E7E' opacity='0.28'/%3E%3Cpath d='M24 104c6-22 22-32 36-32s30 10 36 32' fill='%23153E7E' opacity='0.28'/%3E%3C/svg%3E" alt="Foto Deportista">
+                    </div>
+                    <div style="min-width:0;">
+                      <div id="yytPhotoCaption" style="font-weight:700; font-size:0.88rem; color:var(--sa-text);">Foto consultada por NUIP</div>
+                      <p class="sa-help-text">Vinculada desde <code>Deportistas → Link de foto</code> (no editable).</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytNuip">NUIP <span class="sa-required">*</span></label>
+                  <input type="text" id="yytNuip" class="sa-input sensitive-data" inputmode="numeric" maxlength="10" placeholder="Ej. 1068434942" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytDeportistas">Deportistas</label>
+                  <input type="text" id="yytDeportistas" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytEquipo">Equipo</label>
+                  <input type="text" id="yytEquipo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytPosicion">Posición Principal</label>
+                  <input type="text" id="yytPosicion" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytFechaNac">Fecha de Nacimiento</label>
+                  <input type="date" id="yytFechaNac" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytEdad">Edad</label>
+                  <input type="text" id="yytEdad" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytPeso">Peso (kg)</label>
+                  <input type="text" id="yytPeso" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytTalla">Talla (Cm)</label>
+                  <input type="text" id="yytTalla" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytSexo">Sexo</label>
+                  <input type="text" id="yytSexo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: YOYO TEST R1 -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <span class="dep-section-badge">2</span>
+                <div>
+                  <h2 class="dep-section-title">Sección 2. Yoyo Test R1</h2>
+                  <p class="sa-help-text">Selecciona o escribe la <code>Etapa (test)</code> (columna M de <code>yoyotestdatos</code>) para calcular automáticamente Distancia, Tiempo, VO2max y Clasificación.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="yytCodEval">Cod Evaluación</label>
+                  <input type="text" id="yytCodEval" class="sa-input" readonly tabindex="-1" placeholder="YYT0001">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytFechaEval">Fecha Evaluación <span class="sa-required">*</span></label>
+                  <input type="date" id="yytFechaEval" class="sa-input" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytEtapaTest">Etapa (test) <span class="sa-required">*</span></label>
+                  <select id="yytEtapaTest" class="sa-select is-placeholder" required>
+                    <option value="">— Seleccione etapa —</option>
+                  </select>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytDistancia">Distancia (m)</label>
+                  <input type="text" id="yytDistancia" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytTiempo">Tiempo (Min)</label>
+                  <input type="text" id="yytTiempo" class="sa-input" readonly tabindex="-1" placeholder="mm:ss.0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytVo2Ref">VO2 -Sexo / edad (Ref)</label>
+                  <input type="text" id="yytVo2Ref" class="sa-input" readonly tabindex="-1" placeholder="0%">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytVo2Max">VO2max(ml/kg/min)2</label>
+                  <input type="text" id="yytVo2Max" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="yytClasificacion">Clasificación</label>
+                  <input type="text" id="yytClasificacion" class="sa-input" readonly tabindex="-1" placeholder="Semáforo Yoyo">
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="dep-form-actions mb-20">
+              <button type="button" id="btnYytNuevo" class="btn btn-soft btn-sm" onclick="yytNuevo()">
+                <i class="fa-solid fa-file-circle-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnYytGuardar" class="btn btn-primary btn-sm" onclick="yytGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnYytEditar" class="btn btn-outline btn-sm" onclick="yytActivarEdicion()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnYytGuardarEdicion" class="btn btn-accent btn-sm" onclick="yytGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnYytEliminar" class="btn btn-danger btn-sm" onclick="yytSolicitarEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnYytLimpiar" class="btn btn-outline btn-sm" onclick="yytLimpiar()">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnYytEnviar" class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openEnviarYoyoModal()" disabled>
+                <i class="fa-solid fa-file-pdf"></i> Enviar Yoyo Test
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE HISTÓRICOS YOYO TEST R1 (DEBAJO DEL FORMULARIO) -->
+          <article class="sa-card">
+            <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="dep-section-badge"><i class="fa-solid fa-table-list"></i></span>
+                <div>
+                  <h2 class="dep-section-title">Tabla de Históricos Yoyo Test R1</h2>
+                  <p class="sa-help-text">Haz clic en cualquier fila para cargarla en el formulario superior.</p>
+                </div>
+              </div>
+              <span id="yytHistoryCount" class="sa-badge sa-badge-neutral">0 visibles (filtros vacíos)</span>
+            </div>
+
+            <div class="dep-table-wrap">
+              <table class="dep-table" aria-label="Tabla de Históricos Yoyo Test R1">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>Etapa (test)</th>
+                    <th>VO2 -Sexo / edad (Ref)</th>
+                    <th>VO2max(ml/kg/min)2</th>
+                    <th>Clasificación</th>
+                  </tr>
+                </thead>
+                <tbody id="yytHistoryBody">
+                  <tr>
+                    <td colspan="8" style="text-align:center; padding:24px; color:var(--sa-muted);">
+                      Aplica un filtro superior para consultar las evaluaciones de Yoyo Test R1.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-velocidad-30m" class="view-pane" aria-labelledby="hEvalVel30">
@@ -3537,6 +3768,130 @@
     </div>
   </dialog>
 
+  <!-- Modal de Confirmación de Eliminación (Yoyo Test R1) -->
+  <dialog id="yytConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="yytDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="yytDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación Yoyo Test R1?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>yoyotestdatos</strong> (<code>Yoyo TestR1</code>):</p>
+      <p id="yytDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('yytConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="yytConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe PDF de Yoyo Test R1 (Drive "Yoyo Test R1" + WhatsApp / Correo) -->
+  <dialog id="yytEnviarModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="yytEnviarTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="yytEnviarTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-file-pdf" style="color:var(--sa-accent); margin-right:6px;"></i>Enviar Informe Yoyo Test R1 (PDF)
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Genera PDF en Drive (carpeta <code>Yoyo Test R1</code>) y envía al Alumno y/o Acudiente por separado.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeEnviarYoyoModal()" aria-label="Cerrar Enviar Yoyo Test">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="yytEnvCodEval">Cod Evaluación</label>
+          <input type="text" id="yytEnvCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="yytEnvDeportista">Deportista</label>
+          <input type="text" id="yytEnvDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="yytEnvResumen">Resumen Yoyo Test</label>
+          <input type="text" id="yytEnvResumen" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <!-- Paso 1: Generar y guardar PDF en Drive (carpeta Yoyo Test R1) -->
+      <div class="carta-channel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div id="yytPdfStatus" style="flex:1; min-width:220px;">
+          <span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>Yoyo Test R1</code> y descargarlo.</span>
+        </div>
+        <button type="button" id="btnYytGenerarPdf" class="btn btn-primary btn-sm" onclick="generarYGuardarYoyoPdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Guardar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales (Alumno / Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkYytWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="yytEnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkYytEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="yytEnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkYytWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="yytEnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkYytEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="yytEnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="yytWabaBadge">WhatsApp del Usuario (wa.me +57)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="yytWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="yytWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="yytWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="yytWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdeYoyo()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarYoyoModal()">Cancelar</button>
+      <button type="button" id="btnYytEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarYoyoSeleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -3818,5 +4173,6 @@
   <?!= include('SaltosScript'); ?>
   <?!= include('FuerzaRM1Script'); ?>
   <?!= include('AgilidadScript'); ?>
+  <?!= include('YoyoTestScript'); ?>
 </body>
 </html>

@@ -29,6 +29,8 @@ function doGet(e) {
         data = getFuerzaRM1Bootstrap();
       } else if (action === 'agiBootstrap') {
         data = getAgilidadBootstrap();
+      } else if (action === 'yytBootstrap') {
+        data = getYoyoTestBootstrap();
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -110,6 +112,16 @@ function doPost(e) {
       res = generarInformeAgilidadPdf(payload);
     } else if (action === 'agiEnviarAgilidad') {
       res = enviarInformeAgilidad(payload);
+    } else if (action === 'yytGuardar') {
+      res = guardarYoyoTest(payload);
+    } else if (action === 'yytEditar') {
+      res = editarYoyoTestPorCodigo(payload);
+    } else if (action === 'yytEliminar') {
+      res = eliminarYoyoTestPorCodigo(payload.codEvaluacion || '');
+    } else if (action === 'yytGenerarPdf') {
+      res = generarInformeYoyoPdf(payload);
+    } else if (action === 'yytEnviarYoyo') {
+      res = enviarInformeYoyo(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }

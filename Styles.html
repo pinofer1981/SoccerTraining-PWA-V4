@@ -67,6 +67,14 @@
   --sa-agi-def-bg: #F4C6C3;
   --sa-agi-def-text: #A40E0E;
 
+  /* Formato Condicional Exacto — Yoyo Test R1 (Tabla yoyotestdatos: Clasificación 6 niveles) */
+  --sa-yyt-exc-bg: #B7E1CD; --sa-yyt-exc-text: #38761D;
+  --sa-yyt-mb-bg: #FFE599;  --sa-yyt-mb-text: #7F6000;
+  --sa-yyt-bue-bg: #D9D2E9; --sa-yyt-bue-text: #674EA7;
+  --sa-yyt-reg-bg: #CFE2F3; --sa-yyt-reg-text: #1155CC;
+  --sa-yyt-mal-bg: #FCE5CD; --sa-yyt-mal-text: #E69138;
+  --sa-yyt-pes-bg: #F4CCCC; --sa-yyt-pes-text: #FF0000;
+
   /* Contraste sobre fondos primarios/acento */
   --sa-on-primary: #FFFFFF;
   --sa-on-accent: #FFFFFF;
@@ -1457,7 +1465,8 @@ body.privacy-mode .sensitive-data:hover {
 }
 
 /* Campos no editables: no seleccionables (ni clic ni arrastre) y se saltan con tecla TAB */
-.sa-input[readonly] {
+.sa-input[readonly],
+.sa-select.sa-readonly-select {
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
@@ -2346,5 +2355,25 @@ dialog.ant-carta-modal {
   border: 1px solid var(--sa-agi-def-text);
   font-weight: 700;
   opacity: 1;
+}
+
+/* Formato Condicional Exacto — Yoyo Test R1 (Clasificación de yoyotestdatos) */
+.sa-input.yyt-cls-excelente, .sa-badge.yyt-cls-excelente {
+  background: var(--sa-yyt-exc-bg); color: var(--sa-yyt-exc-text); border: 1px solid var(--sa-yyt-exc-text); font-weight: 700; opacity: 1;
+}
+.sa-input.yyt-cls-muybueno, .sa-badge.yyt-cls-muybueno {
+  background: var(--sa-yyt-mb-bg); color: var(--sa-yyt-mb-text); border: 1px solid var(--sa-yyt-mb-text); font-weight: 700; opacity: 1;
+}
+.sa-input.yyt-cls-bueno, .sa-badge.yyt-cls-bueno {
+  background: var(--sa-yyt-bue-bg); color: var(--sa-yyt-bue-text); border: 1px solid var(--sa-yyt-bue-text); font-weight: 700; opacity: 1;
+}
+.sa-input.yyt-cls-regular, .sa-badge.yyt-cls-regular {
+  background: var(--sa-yyt-reg-bg); color: var(--sa-yyt-reg-text); border: 1px solid var(--sa-yyt-reg-text); font-weight: 700; opacity: 1;
+}
+.sa-input.yyt-cls-malo, .sa-badge.yyt-cls-malo {
+  background: var(--sa-yyt-mal-bg); color: var(--sa-yyt-mal-text); border: 1px solid var(--sa-yyt-mal-text); font-weight: 700; opacity: 1;
+}
+.sa-input.yyt-cls-pesimo, .sa-badge.yyt-cls-pesimo {
+  background: var(--sa-yyt-pes-bg); color: var(--sa-yyt-pes-text); border: 1px solid var(--sa-yyt-pes-text); font-weight: 700; opacity: 1;
 }
 </style>
