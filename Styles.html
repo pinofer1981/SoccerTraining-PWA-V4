@@ -592,6 +592,8 @@ body.dark-mode .sa-nav-btn.active {
 
 .view-pane {
   display: none;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 700px;
   animation: saFadeSlide 200ms var(--sa-ease);
 }
 
@@ -604,7 +606,7 @@ body.dark-mode .sa-nav-btn.active {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* --- Bottom App Bar Móvil (< 768px) — PLANA, SIMÉTRICA, SIN FAB --- */
+/* --- Bottom App Bar Móvil (< 768px) — AZUL INSTITUCIONAL (#144382), ÍCONOS BLANCOS GRANDES, SIN FAB --- */
 .sa-bottom-bar {
   position: fixed;
   left: 0;
@@ -613,15 +615,15 @@ body.dark-mode .sa-nav-btn.active {
   z-index: 40;
   height: calc(var(--sa-bottombar-h) + env(safe-area-inset-bottom, 0px));
   padding: 6px 8px env(safe-area-inset-bottom, 0px);
-  background: var(--sa-surface);
-  border-top: 1px solid var(--sa-border);
+  background: var(--sa-primary);
+  border-top: 1px solid rgba(56, 189, 248, 0.28);
   border-top-left-radius: 18px;
   border-top-right-radius: 18px;
-  box-shadow: 0 -6px 24px rgba(11, 34, 73, 0.08);
+  box-shadow: 0 -6px 24px rgba(13, 46, 92, 0.22);
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .sa-bottom-item {
@@ -630,25 +632,27 @@ body.dark-mode .sa-nav-btn.active {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  height: 52px;
+  height: 54px;
   padding: 4px 2px;
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--sa-muted);
-  font-size: 0.67rem;
-  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.68rem;
+  font-weight: 600;
   cursor: pointer;
   transition: color var(--sa-t-fast), background-color var(--sa-t-fast), transform var(--sa-t-fast);
 }
 
 .sa-bottom-item i {
-  font-size: 1.1rem;
+  font-size: 1.38rem;
+  color: #FFFFFF;
   transition: transform var(--sa-t-fast);
 }
 
 .sa-bottom-item span {
   max-width: 100%;
+  color: #FFFFFF;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -659,13 +663,14 @@ body.dark-mode .sa-nav-btn.active {
 }
 
 .sa-bottom-item.active {
-  color: var(--sa-accent);
-  background: var(--sa-soft);
+  color: #FFFFFF;
+  background: var(--sa-secondary);
+  box-shadow: inset 0 3px 0 var(--sa-nav-active-border, #38BDF8);
   font-weight: 700;
 }
 
 .sa-bottom-item.active i {
-  transform: translateY(-1px);
+  transform: translateY(-1px) scale(1.06);
 }
 
 /* Breakpoint Tablet / Escritorio (>= 768px) */

@@ -5,12 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" id="metaThemeColor" content="#144382">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SoccerTraining">
+  <meta name="application-name" content="SoccerTraining">
+  <meta name="msapplication-TileColor" content="#144382">
+  <meta name="msapplication-TileImage" content="icons/icon-192.png">
   <title>SoccerTraining — PWA Gestión Deportiva</title>
 
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
@@ -51,7 +60,7 @@
     <aside id="saSidebar" class="sa-sidebar" aria-label="Navegación principal">
       <div class="sa-sidebar-header">
         <div class="sa-club-logo-wrap" id="sidebarClubLogo" aria-hidden="true">
-          <i class="fa-solid fa-futbol"></i>
+          <img src="icons/logo-soccertraining.png" alt="Logo SoccerTraining" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://pinofer1981.github.io/SoccerTraining-PWA-V4/icons/logo-soccertraining.png';}else{this.parentElement.innerHTML='<i class=\'fa-solid fa-futbol\'></i>';}">
         </div>
         <div class="sa-brand-text">
           <span class="sa-brand-name" id="sidebarClubName">SoccerTraining</span>
@@ -173,7 +182,7 @@
           </button>
 
           <div class="sa-topbar-mobile-logo" id="topbarClubLogo" aria-hidden="true">
-            <i class="fa-solid fa-futbol"></i>
+            <img src="icons/logo-soccertraining.png" alt="Logo SoccerTraining" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://pinofer1981.github.io/SoccerTraining-PWA-V4/icons/logo-soccertraining.png';}else{this.parentElement.innerHTML='<i class=\'fa-solid fa-futbol\'></i>';}">
           </div>
 
           <div class="sa-greeting">
@@ -188,6 +197,18 @@
             <span class="net-dot" aria-hidden="true"></span>
             <span id="netBadgeText">ON LINE</span>
           </span>
+
+          <!-- Botón Instalar App (iOS / Android / Windows / macOS) -->
+          <button
+            type="button"
+            id="btnPwaInstall"
+            class="sa-icon-btn"
+            onclick="triggerPwaInstall()"
+            aria-label="Instalar aplicación en este dispositivo"
+            title="Instalar App (iOS, Android, PC, Mac)"
+          >
+            <i class="fa-solid fa-download"></i>
+          </button>
 
           <!-- Botón de Privacidad ("Ojo" para ofuscar datos de menores) -->
           <button
@@ -5008,17 +5029,23 @@
     }
 
     /* 7. Identidad del Club y Carga Directa de Logo (Sidebar, Topbar, Encabezados y PDFs) */
+    var ST_DEFAULT_LOGO_LOCAL = 'icons/logo-soccertraining.png';
+    var ST_DEFAULT_LOGO_CDN = 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/icons/logo-soccertraining.png';
+
+    function stBuildLogoImgTag(src, altText) {
+      var safe = String(src || '').replace(/"/g, '&quot;');
+      return '<img src="' + safe + '" alt="' + (altText || 'Logo SoccerTraining') + '" '
+        + 'onerror="if(!this.dataset.fb){this.dataset.fb=\'1\';this.src=\'' + ST_DEFAULT_LOGO_CDN + '\';}else{this.parentElement.innerHTML=\'<i class=\\\'fa-solid fa-futbol\\\'></i>\';}">';
+    }
+
     function updateClubLogoPreview(url) {
       var clean = (url || '').trim();
+      var logoSrc = clean || ST_DEFAULT_LOGO_LOCAL;
       var targets = ['cfgLogoPreview', 'sidebarClubLogo', 'topbarClubLogo'];
       targets.forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;
-        if (clean) {
-          el.innerHTML = '<img src="' + clean.replace(/"/g, '&quot;') + '" alt="Logo del Club" onerror="this.parentElement.innerHTML=\'<i class=\\\'fa-solid fa-futbol\\\'></i>\'">';
-        } else {
-          el.innerHTML = '<i class="fa-solid fa-futbol"></i>';
-        }
+        el.innerHTML = stBuildLogoImgTag(logoSrc, clean ? 'Logo del Club' : 'Logo SoccerTraining');
       });
 
       // Sincroniza el logo en los encabezados de formularios (.sa-view-header)
@@ -5040,9 +5067,86 @@
       var infoBadge = document.getElementById('cfgLogoFileInfo');
       if (btnClear) btnClear.style.display = clean ? '' : 'none';
       if (infoBadge && !infoBadge.dataset.customLabel) {
-        infoBadge.textContent = clean ? 'Logo activo (guardado)' : 'Sin logo cargado';
+        infoBadge.textContent = clean ? 'Logo personalizado activo' : 'Logo oficial SoccerTraining activo';
       }
     }
+
+    /* 7b. Motor PWA Multiplataforma (iOS / Android / Windows / macOS) + Service Worker seguro */
+    var stDeferredInstallPrompt = null;
+
+    function stIsStandaloneMode() {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+    }
+
+    function stUpdateInstallBtnVisibility() {
+      var btn = document.getElementById('btnPwaInstall');
+      if (!btn) return;
+      if (stIsStandaloneMode()) {
+        btn.style.display = 'none';
+      } else {
+        btn.style.display = '';
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      stDeferredInstallPrompt = e;
+      stUpdateInstallBtnVisibility();
+    });
+
+    window.addEventListener('appinstalled', function () {
+      stDeferredInstallPrompt = null;
+      stUpdateInstallBtnVisibility();
+      if (typeof showToast === 'function') {
+        showToast('SoccerTraining instalada correctamente en tu dispositivo.', 'success');
+      }
+    });
+
+    window.triggerPwaInstall = function () {
+      if (stDeferredInstallPrompt) {
+        stDeferredInstallPrompt.prompt();
+        stDeferredInstallPrompt.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'accepted') {
+            stDeferredInstallPrompt = null;
+          }
+        }).catch(function () {});
+        return;
+      }
+
+      var ua = navigator.userAgent || '';
+      var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isMacSafari = /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Edg|Firefox/.test(ua);
+      var title = 'Instalar SoccerTraining en este dispositivo';
+      var msg = '';
+
+      if (isIOS) {
+        msg = 'En iPhone / iPad (Safari):\n1. Toca el botón Compartir (cuadro con flecha hacia arriba) en la barra inferior.\n2. Selecciona "Añadir a pantalla de inicio" y pulsa "Añadir".';
+      } else if (isMacSafari) {
+        msg = 'En macOS (Safari):\n1. Abre el menú "Archivo" en la barra superior.\n2. Haz clic en "Añadir al Dock" para usarla como aplicación independiente.';
+      } else {
+        msg = 'En Android, Windows o macOS (Chrome / Edge):\n1. Abre el menú del navegador (⋮ o ⋯) o toca el ícono de instalar en la barra de direcciones.\n2. Selecciona "Instalar aplicación" o "Añadir a pantalla de inicio".';
+      }
+
+      if (typeof showDepStatusModal === 'function') {
+        showDepStatusModal('info', title, msg);
+      } else {
+        alert(title + '\n\n' + msg);
+      }
+    };
+
+    // Registro seguro de Service Worker (solo en orígenes HTTPS externos; nunca interfiere con Apps Script)
+    (function registerSafeSw() {
+      stUpdateInstallBtnVisibility();
+      if (!('serviceWorker' in navigator)) return;
+      var host = (window.location && window.location.hostname) || '';
+      var isGas = host.indexOf('googleusercontent.com') !== -1 || host.indexOf('script.google.com') !== -1;
+      var isHttp = window.location.protocol === 'https:' || host === 'localhost' || host === '127.0.0.1';
+      if (isGas || !isHttp) return;
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      });
+    })();
 
     function handleClubLogoUpload(input) {
       var file = input && input.files && input.files[0];
