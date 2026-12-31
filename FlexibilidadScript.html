@@ -1064,11 +1064,15 @@
     });
 
     fleSetMode('new');
+    var pane = el('view-eval-flexibilidad');
+    if (pane && pane.classList.contains('active')) {
+      fleBootstrap(false);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', fleBindEvents);
   document.addEventListener('st:view-shown', function (ev) {
-    var v = ev && ev.detail && ev.detail.view;
+    var v = ev && ev.detail && (ev.detail.viewId || ev.detail.view);
     if (v === 'eval-flexibilidad') {
       fleBootstrap(false);
     }
