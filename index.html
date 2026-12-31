@@ -7909,6 +7909,8 @@ dialog.sa-modal {
         <label class="sa-label" for="fleEnvNota">Nota opcional del entrenador</label>
         <input type="text" id="fleEnvNota" class="sa-input" placeholder="Ej. Excelente progresión en movilidad isquiotibial.">
       </div>
+
+      <div id="fleWaLinksBox" class="carta-channel-card" style="display:none; flex-direction:column; gap:8px;"></div>
     </div>
 
     <div class="sa-modal-foot">
@@ -18558,6 +18560,10 @@ dialog.sa-modal {
     if (el('flePdfStatusText')) {
       el('flePdfStatusText').textContent = 'Genera y guarda el PDF oficial con los resultados Sit and Reach del jugador.';
     }
+    if (el('fleWaLinksBox')) {
+      el('fleWaLinksBox').style.display = 'none';
+      el('fleWaLinksBox').innerHTML = '';
+    }
 
     fleUpdateSendBtnState();
     var dlg = el('fleEnviarModal');
@@ -18602,6 +18608,17 @@ dialog.sa-modal {
 
   window.enviarFlexibilidadSeleccionados = function () {
     if (!fleState.selectedRec) return;
+    var canales = {
+      waAlumno: Boolean(el('chkFleWaAlumno') && el('chkFleWaAlumno').checked),
+      emailAlumno: Boolean(el('chkFleEmailAlumno') && el('chkFleEmailAlumno').checked),
+      waAcudiente: Boolean(el('chkFleWaAcudiente') && el('chkFleWaAcudiente').checked),
+      emailAcudiente: Boolean(el('chkFleEmailAcudiente') && el('chkFleEmailAcudiente').checked)
+    };
+    if (!canales.waAlumno && !canales.emailAlumno && !canales.waAcudiente && !canales.emailAcudiente) {
+      fleNotify('warning', 'Selecciona un Canal', 'Marca al menos un canal de envío (WhatsApp o Correo).');
+      return;
+    }
+
     var recCopy = Object.assign({}, fleState.selectedRec, {
       whatsappDeportista: el('fleEnvWaAlumno') ? el('fleEnvWaAlumno').value.trim() : '',
       correoDeportista: el('fleEnvEmailAlumno') ? el('fleEnvEmailAlumno').value.trim() : '',
@@ -18609,16 +18626,28 @@ dialog.sa-modal {
       correoAcudiente: el('fleEnvEmailAcudiente') ? el('fleEnvEmailAcudiente').value.trim() : ''
     });
 
-    var waAlu = Boolean(el('chkFleWaAlumno') && el('chkFleWaAlumno').checked);
-    var emAlu = Boolean(el('chkFleEmailAlumno') && el('chkFleEmailAlumno').checked);
-    var waAcu = Boolean(el('chkFleWaAcudiente') && el('chkFleWaAcudiente').checked);
-    var emAcu = Boolean(el('chkFleEmailAcudiente') && el('chkFleEmailAcudiente').checked);
+    if (canales.waAlumno && !recCopy.whatsappDeportista) {
+      fleNotify('warning', 'WhatsApp Alumno vacío', 'Ingresa el número de WhatsApp del Alumno antes de enviar.');
+      return;
+    }
+    if (canales.emailAlumno && !recCopy.correoDeportista) {
+      fleNotify('warning', 'Correo Alumno vacío', 'Ingresa el correo del Alumno antes de enviar.');
+      return;
+    }
+    if (canales.waAcudiente && !recCopy.whatsappAcudiente) {
+      fleNotify('warning', 'WhatsApp Acudiente vacío', 'Ingresa el número de WhatsApp del Acudiente antes de enviar.');
+      return;
+    }
+    if (canales.emailAcudiente && !recCopy.correoAcudiente) {
+      fleNotify('warning', 'Correo Acudiente vacío', 'Ingresa el correo del Acudiente antes de enviar.');
+      return;
+    }
 
     var payload = {
       registro: recCopy,
       club: fleGetClubInfo(),
-      channels: { email: emAlu || emAcu, whatsapp: waAlu || waAcu },
-      recipients: { alumno: waAlu || emAlu, acudiente: waAcu || emAcu },
+      canales: canales,
+      pdfInfo: fleState.lastPdfInfo,
       message: el('fleEnvNota') ? el('fleEnvNota').value.trim() : ''
     };
 
@@ -18628,20 +18657,50 @@ dialog.sa-modal {
     fleCallBackend(null, 'fleEnviarFlexibilidad', payload)
       .then(function (res) {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados'; }
-        window.closeEnviarFlexibilidadModal();
         if (!res) {
+          window.closeEnviarFlexibilidadModal();
           fleNotify('success', 'Enviado Correctamente', 'Informe PDF de Flexibilidad preparado y enviado (Vista previa local).');
           return;
         }
         if (res.status === 'ok' || res.ok) {
-          var waLinks = (res.data && res.data.waLinks) || [];
-          var wabaSent = (res.data && res.data.wabaSent) || [];
-          if (waLinks.length && !wabaSent.length) {
+          if (res.data && res.data.pdf) {
+            fleState.lastPdfInfo = res.data.pdf;
+            if (el('flePdfLink') && res.data.pdf.pdfUrl) {
+              el('flePdfLink').href = res.data.pdf.pdfUrl;
+              el('flePdfLink').style.display = 'inline-block';
+            }
+          }
+          var waLinks = (res.data && Array.isArray(res.data.waLinks)) ? res.data.waLinks : [];
+          var anyBlocked = false;
+          if (waLinks.length) {
             waLinks.forEach(function (item) {
-              if (item && item.url) window.open(item.url, '_blank', 'noopener');
+              if (item && item.url) {
+                var w = window.open(item.url, '_blank', 'noopener');
+                if (!w || w.closed || typeof w.closed === 'undefined') anyBlocked = true;
+              }
             });
           }
-          fleNotify('success', 'Enviado Correctamente', 'El informe PDF de Flexibilidad fue generado en Drive y enviado correctamente.');
+
+          if (waLinks.length && anyBlocked && el('fleWaLinksBox')) {
+            var box = el('fleWaLinksBox');
+            box.innerHTML = '<div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary);">'
+              + '<i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> Tu navegador bloqueó la ventana emergente. Haz clic para abrir WhatsApp:</div>'
+              + '<div style="display:flex; flex-wrap:wrap; gap:8px;">'
+              + waLinks.map(function (item) {
+                return '<a href="' + fleEsc(item.url) + '" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16A34A; color:#fff; border:none; text-decoration:none;">'
+                  + '<i class="fa-brands fa-whatsapp"></i> Abrir WhatsApp ' + fleEsc(item.label || item.role || '') + ' (+' + fleEsc(item.phone) + ')'
+                  + '</a>';
+              }).join('')
+              + '</div>';
+            box.style.display = 'flex';
+            return;
+          }
+
+          window.closeEnviarFlexibilidadModal();
+          var resumenEnv = (res.data && Array.isArray(res.data.enviados) && res.data.enviados.length)
+            ? 'Destinatarios: ' + res.data.enviados.join(', ')
+            : 'El informe PDF de Flexibilidad fue generado en Drive y enviado correctamente.';
+          fleNotify('success', 'Enviado Correctamente', resumenEnv);
         } else {
           fleNotify('error', 'No se pudo enviar', res.message || 'Ocurrió un problema durante el envío.');
         }

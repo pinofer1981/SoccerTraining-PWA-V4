@@ -205,9 +205,9 @@ function fleReadDeportistasMap_(ss) {
       linkFoto: linkFoto,
       whatsappDeportista: String(fleGetCell_(row, colMap, ['Whatsaap Deportista', 'WhatsApp Deportista', 'Whatsapp Deportista']) || '').replace(/\D/g, ''),
       correoDeportista: String(fleGetCell_(row, colMap, ['Correo Electronico Deportista', 'Correo Electrónico Deportista', 'Correo Deportista']) || '').trim(),
-      nombreAcudiente: String(fleGetCell_(row, colMap, ['Nombre del Acudiente', 'Nombre Acudiente', 'Acudiente']) || '').trim(),
+      nombreAcudiente: String(fleGetCell_(row, colMap, ['Acudiente', 'Nombre del Acudiente', 'Nombre Acudiente']) || '').trim(),
       whatsappAcudiente: String(fleGetCell_(row, colMap, ['Whatsaap Acudiente', 'WhatsApp Acudiente', 'Whatsapp Acudiente']) || '').replace(/\D/g, ''),
-      correoAcudiente: String(fleGetCell_(row, colMap, ['Correo Electronico Acudiente', 'Correo Electrónico Acudiente', 'Correo Acudiente']) || '').trim()
+      correoAcudiente: String(fleGetCell_(row, colMap, ['Correo Electronico', 'Correo Electrónico', 'Correo Electronico Acudiente', 'Correo Electrónico Acudiente', 'Correo Acudiente']) || '').trim()
     };
     if (nuip) map[nuip] = dep;
     list.push(dep);
@@ -735,88 +735,149 @@ function generarInformeFlexibilidadPdf(payload) {
 }
 
 /**
- * Genera y envía el informe de Flexibilidad por Correo y/o WhatsApp Business (o enlace wa.me).
+ * Genera (o reutiliza) y envía el informe de Flexibilidad por Correo y/o WhatsApp Business (o enlace wa.me +57)
+ * respetando de forma independiente cada canal (waAlumno, emailAlumno, waAcudiente, emailAcudiente).
  */
 function enviarInformeFlexibilidad(payload) {
   try {
     if (!payload || !payload.registro) throw new Error('Faltan datos de la evaluación para enviar.');
     var rec = payload.registro;
     var club = payload.club || {};
-    var pdfRes = generarInformeFlexibilidadPdf({ registro: rec, club: club });
-    if (pdfRes.status !== 'ok') return pdfRes;
+    var clubName = (club && club.name) || 'SoccerTraining — SPORTACADEMY V4.1';
 
-    var pdfData = pdfRes.data;
+    var pdfData = payload.pdfInfo || null;
+    if (!pdfData || !pdfData.fileId) {
+      var pdfRes = generarInformeFlexibilidadPdf({ registro: rec, club: club });
+      if (pdfRes.status !== 'ok') return pdfRes;
+      pdfData = pdfRes.data;
+    }
+
     var pdfFile = DriveApp.getFileById(pdfData.fileId);
-    var channels = payload.channels || { email: true, whatsapp: false };
-    var recipients = payload.recipients || { alumno: true, acudiente: false };
-    var customMsg = String(payload.message || '').trim();
+    var pdfBlob = pdfFile.getAs(MimeType.PDF);
+    var pdfUrl = pdfData.pdfUrl || pdfData.driveUrl || pdfFile.getUrl();
 
+    // Soportar tanto el objeto explícito `canales` (estándar PWA) como compatibilidad `channels`/`recipients`
+    var c = payload.canales || null;
+    var ch = payload.channels || {};
+    var rp = payload.recipients || {};
+    var canales = c ? {
+      waAlumno: !!c.waAlumno,
+      emailAlumno: !!c.emailAlumno,
+      waAcudiente: !!c.waAcudiente,
+      emailAcudiente: !!c.emailAcudiente
+    } : {
+      waAlumno: !!(ch.whatsapp && rp.alumno),
+      emailAlumno: !!(ch.email && rp.alumno),
+      waAcudiente: !!(ch.whatsapp && rp.acudiente),
+      emailAcudiente: !!(ch.email && rp.acudiente)
+    };
+
+    var customMsg = String(payload.message || '').trim();
+    var subject = 'Informe Flexibilidad (Sit and Reach) — ' + (rec.deportistas || '') + ' (' + (rec.codEvaluacion || '') + ')';
+    var resumenTxt = '🏋️ *' + clubName + '*\n'
+      + '📋 *Informe de Flexibilidad (Sit and Reach)*\n'
+      + '• Deportista: ' + (rec.deportistas || '—') + ' (' + (rec.equipo || '—') + ')\n'
+      + '• Código: ' + (rec.codEvaluacion || '—') + ' | Fecha: ' + (rec.fechaEvaluacion || '—') + '\n'
+      + '• Resultado: ' + (rec.resultadoCm !== '' && rec.resultadoCm !== undefined ? rec.resultadoCm + ' cm' : '—') + '\n'
+      + '• Percentil de referencia: ' + (rec.percentilReferencia || '—') + '\n'
+      + '• Clasificación: ' + (rec.clasificacion || '—') + '\n'
+      + (customMsg ? '• Nota: ' + customMsg + '\n' : '')
+      + '📄 Descargar PDF: ' + pdfUrl;
+
+    var enviados = [];
     var sentEmails = [];
     var waLinks = [];
     var wabaSent = [];
+    var errores = [];
 
-    var subject = 'Informe Flexibilidad (Sit and Reach) — ' + (rec.deportistas || '') + ' (' + (rec.codEvaluacion || '') + ')';
-    var baseBody = 'Hola,\n\nCompartimos el informe de la evaluación de Flexibilidad (Sit and Reach) de '
-      + (rec.deportistas || 'Deportista') + ' (' + (rec.equipo || '') + ').\n'
-      + '• Código: ' + (rec.codEvaluacion || '') + '\n'
-      + '• Fecha: ' + (rec.fechaEvaluacion || '') + '\n'
-      + '• Resultado: ' + (rec.resultadoCm !== '' ? rec.resultadoCm + ' cm' : '—') + '\n'
-      + '• Percentil de referencia: ' + (rec.percentilReferencia || '—') + '\n'
-      + '• Clasificación: ' + (rec.clasificacion || '—') + '\n'
-      + (customMsg ? '\nNota del entrenador: ' + customMsg + '\n' : '')
-      + '\nEnlace al PDF: ' + pdfData.pdfUrl + '\n\n'
-      + ((club && club.name) || 'SoccerTraining');
-
-    if (channels.email) {
-      var emailTargets = [];
-      if (recipients.alumno && rec.correoDeportista) emailTargets.push(rec.correoDeportista);
-      if (recipients.acudiente && rec.correoAcudiente) emailTargets.push(rec.correoAcudiente);
-      emailTargets = emailTargets.filter(function (v, i, a) { return v && a.indexOf(v) === i; });
-      emailTargets.forEach(function (addr) {
+    if (canales.emailAlumno && rec.correoDeportista) {
+      try {
         MailApp.sendEmail({
-          to: addr,
+          to: String(rec.correoDeportista).trim(),
           subject: subject,
-          body: baseBody,
-          attachments: [pdfFile.getAs(MimeType.PDF)]
+          body: 'Hola ' + (rec.deportistas || '') + ',\n\nAdjuntamos tu informe de evaluación de Flexibilidad (Sit and Reach) (' + (rec.codEvaluacion || '') + ').\n\n'
+            + '• Resultado: ' + (rec.resultadoCm !== '' ? rec.resultadoCm + ' cm' : '—') + '\n'
+            + '• Percentil de referencia: ' + (rec.percentilReferencia || '—') + '\n'
+            + '• Clasificación: ' + (rec.clasificacion || '—') + '\n'
+            + (customMsg ? '\nNota del entrenador: ' + customMsg + '\n' : '')
+            + '\nEnlace en Drive: ' + pdfUrl + '\n\nAtentamente,\n' + clubName,
+          attachments: [pdfBlob]
         });
-        sentEmails.push(addr);
-      });
+        sentEmails.push(rec.correoDeportista);
+        enviados.push('Correo Alumno (' + rec.correoDeportista + ')');
+      } catch (eAlu) {
+        errores.push('Correo Alumno: ' + (eAlu.message || String(eAlu)));
+      }
     }
 
-    if (channels.whatsapp) {
-      var phoneTargets = [];
-      if (recipients.alumno && rec.whatsappDeportista) phoneTargets.push({ role: 'Deportista', phone: rec.whatsappDeportista });
-      if (recipients.acudiente && rec.whatsappAcudiente) phoneTargets.push({ role: 'Acudiente', phone: rec.whatsappAcudiente });
-      var wabaPhoneId = PropertiesService.getScriptProperties().getProperty('ST_WABA_PHONE_ID');
-      var wabaToken = PropertiesService.getScriptProperties().getProperty('ST_WABA_TOKEN');
+    if (canales.emailAcudiente && rec.correoAcudiente) {
+      try {
+        MailApp.sendEmail({
+          to: String(rec.correoAcudiente).trim(),
+          subject: subject,
+          body: 'Cordial saludo ' + (rec.nombreAcudiente || 'Acudiente') + ',\n\nAdjuntamos el informe de evaluación de Flexibilidad (Sit and Reach) de ' + (rec.deportistas || '') + ' (' + (rec.codEvaluacion || '') + ').\n\n'
+            + '• Resultado: ' + (rec.resultadoCm !== '' ? rec.resultadoCm + ' cm' : '—') + '\n'
+            + '• Percentil de referencia: ' + (rec.percentilReferencia || '—') + '\n'
+            + '• Clasificación: ' + (rec.clasificacion || '—') + '\n'
+            + (customMsg ? '\nNota del entrenador: ' + customMsg + '\n' : '')
+            + '\nEnlace en Drive: ' + pdfUrl + '\n\nAtentamente,\n' + clubName,
+          attachments: [pdfBlob]
+        });
+        sentEmails.push(rec.correoAcudiente);
+        enviados.push('Correo Acudiente (' + rec.correoAcudiente + ')');
+      } catch (eAcu) {
+        errores.push('Correo Acudiente: ' + (eAcu.message || String(eAcu)));
+      }
+    }
 
-      phoneTargets.forEach(function (t) {
-        var digits = String(t.phone || '').replace(/\D/g, '');
-        if (!digits) return;
-        if (digits.length === 10) digits = '57' + digits;
-        var waUrl = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(baseBody);
-        waLinks.push({ role: t.role, phone: digits, url: waUrl });
+    var props = PropertiesService.getScriptProperties();
+    var wabaPhoneId = props.getProperty('ST_WABA_PHONE_ID');
+    var wabaToken = props.getProperty('ST_WABA_TOKEN');
 
-        if (wabaPhoneId && wabaToken) {
-          try {
-            var resp = UrlFetchApp.fetch('https://graph.facebook.com/v19.0/' + wabaPhoneId + '/messages', {
-              method: 'post',
-              contentType: 'application/json',
-              headers: { Authorization: 'Bearer ' + wabaToken },
-              payload: JSON.stringify({
-                messaging_product: 'whatsapp',
-                to: digits,
-                type: 'text',
-                text: { preview_url: true, body: baseBody }
-              }),
-              muteHttpExceptions: true
-            });
-            if (resp.getResponseCode() >= 200 && resp.getResponseCode() < 300) {
-              wabaSent.push(digits);
-            }
-          } catch (wErr) {}
-        }
-      });
+    function normWa_(num) {
+      var d = String(num || '').replace(/\D/g, '');
+      if (!d) return '';
+      return d.length === 10 ? ('57' + d) : d;
+    }
+
+    function sendWa_(label, rawPhone) {
+      var phone = normWa_(rawPhone);
+      if (!phone) return;
+      if (wabaPhoneId && wabaToken) {
+        try {
+          var resp = UrlFetchApp.fetch('https://graph.facebook.com/v19.0/' + wabaPhoneId + '/messages', {
+            method: 'post',
+            contentType: 'application/json',
+            headers: { Authorization: 'Bearer ' + wabaToken },
+            payload: JSON.stringify({
+              messaging_product: 'whatsapp',
+              to: phone,
+              type: 'text',
+              text: { preview_url: true, body: resumenTxt }
+            }),
+            muteHttpExceptions: true
+          });
+          if (resp.getResponseCode() >= 200 && resp.getResponseCode() < 300) {
+            wabaSent.push(phone);
+            enviados.push('WhatsApp Business ' + label + ' (+' + phone + ')');
+            return;
+          }
+        } catch (wErr) {}
+      }
+      var waUrl = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(resumenTxt);
+      waLinks.push({ label: label, role: label, phone: phone, url: waUrl });
+      enviados.push('WhatsApp ' + label + ' (+' + phone + ')');
+    }
+
+    if (canales.waAlumno && rec.whatsappDeportista) {
+      sendWa_('Alumno', rec.whatsappDeportista);
+    }
+    if (canales.waAcudiente && rec.whatsappAcudiente) {
+      sendWa_('Acudiente', rec.whatsappAcudiente);
+    }
+
+    if (!enviados.length && errores.length) {
+      return { status: 'error', ok: false, message: errores.join(' | '), data: null };
     }
 
     return {
@@ -825,9 +886,11 @@ function enviarInformeFlexibilidad(payload) {
       message: 'Enviado Correctamente',
       data: {
         pdf: pdfData,
+        enviados: enviados,
         sentEmails: sentEmails,
         waLinks: waLinks,
-        wabaSent: wabaSent
+        wabaSent: wabaSent,
+        errores: errores
       }
     };
   } catch (err) {
