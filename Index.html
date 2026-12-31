@@ -3587,12 +3587,71 @@
           <div class="sa-view-header">
             <div>
               <h1 id="cfgHeading">Configuración del Club</h1>
-              <p class="sa-view-subtitle">Personalización exclusiva para el rol <strong>Propietario / Administrador</strong>.</p>
+              <p class="sa-view-subtitle">Acceso exclusivo para el <strong>Propietario</strong> · Sincronización bidireccional con <code>Configuracion</code>.</p>
             </div>
-            <span class="sa-badge sa-badge-accent"><i class="fa-solid fa-crown"></i> Rol Propietario</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="cfgOwnerStatusBadge" class="sa-badge sa-badge-neutral"><i class="fa-solid fa-lock"></i> Bloqueado</span>
+              <button type="button" id="btnCfgSyncSheet" class="btn btn-outline btn-sm" style="display:none;" onclick="cfgSyncFromSheet()">
+                <i class="fa-solid fa-arrows-rotate"></i> Sincronizar desde Sheet
+              </button>
+              <button type="button" id="btnCfgLockOwner" class="btn btn-soft btn-sm" style="display:none;" onclick="cfgLockOwnerPanel()">
+                <i class="fa-solid fa-lock"></i> Bloquear
+              </button>
+            </div>
           </div>
 
-          <form id="ownerConfigForm" onsubmit="handleSaveOwnerConfig(event)" class="sa-grid" novalidate>
+          <!-- PANTALLA DE BLOQUEO EXCLUSIVO DEL PROPIETARIO -->
+          <article id="cfgOwnerLockGate" class="sa-card mb-16" style="max-width:480px; margin:16px auto; text-align:center;">
+            <div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding:10px 6px;">
+              <div style="width:66px; height:66px; border-radius:18px; background:var(--sa-soft); color:var(--sa-primary); display:flex; align-items:center; justify-content:center; font-size:1.7rem; border:2px solid var(--sa-border);">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <h2 style="font-size:1.12rem; color:var(--sa-primary); margin:0;">Acceso Exclusivo del Propietario</h2>
+              <p class="sa-help-text" style="margin:0;">Verifica tu correo y PIN de propietario para administrar la configuración y las 13 tablas de <code>🟢SoccerTraining → Configuracion</code>.</p>
+
+              <div class="sa-field" style="width:100%; text-align:left;">
+                <label class="sa-label" for="cfgOwnerEmailInput">Correo del Propietario</label>
+                <input type="email" id="cfgOwnerEmailInput" class="sa-input" placeholder="cunfutbol@gmail.com" autocomplete="username">
+              </div>
+              <div class="sa-field" style="width:100%; text-align:left;">
+                <label class="sa-label" for="cfgOwnerPinInput">PIN / Clave del Propietario</label>
+                <input type="password" id="cfgOwnerPinInput" class="sa-input" placeholder="Ingresa tu PIN" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();cfgUnlockOwnerPanel();}">
+              </div>
+              <button type="button" id="btnCfgUnlockOwner" class="btn btn-primary" style="width:100%;" onclick="cfgUnlockOwnerPanel()">
+                <i class="fa-solid fa-unlock-keyhole"></i> Desbloquear Configuración
+              </button>
+              <p id="cfgOwnerLockError" style="display:none; color:var(--sa-danger); font-size:0.83rem; font-weight:700; margin:0;"></p>
+            </div>
+          </article>
+
+          <!-- PANEL DESBLOQUEADO (SOLO VISIBLE TRAS VERIFICAR PROPIETARIO) -->
+          <div id="cfgOwnerUnlockedPanel" style="display:none;">
+            <div class="sa-card mb-16" style="padding:12px 16px; display:flex; flex-wrap:wrap; gap:8px;" id="cfgMainTabs">
+              <button type="button" class="btn btn-primary btn-sm cfg-tab-btn" data-cfg-tab="cfgTabIdentidad" onclick="cfgOpenMainTab('cfgTabIdentidad')">
+                <i class="fa-solid fa-palette"></i> Identidad, Tema y Drive
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabClubSheet" onclick="cfgOpenMainTab('cfgTabClubSheet')">
+                <i class="fa-solid fa-building-shield"></i> 1. Club (R:V)
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabCategorias" onclick="cfgOpenMainTab('cfgTabCategorias')">
+                <i class="fa-solid fa-people-group"></i> 2. Categorías y Staff (A:F)
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabCatalogos" onclick="cfgOpenMainTab('cfgTabCatalogos')">
+                <i class="fa-solid fa-list-check"></i> 3. Catálogos (6 tablas)
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabTestsAct" onclick="cfgOpenMainTab('cfgTabTestsAct')">
+                <i class="fa-solid fa-clipboard-list"></i> 4. Tests y Actividad (2 tablas)
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabBaremos" onclick="cfgOpenMainTab('cfgTabBaremos')">
+                <i class="fa-solid fa-chart-line"></i> 5. Baremos Técnicos (3 tablas)
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabSeguridad" onclick="cfgOpenMainTab('cfgTabSeguridad')">
+                <i class="fa-solid fa-key"></i> 6. Seguridad Propietario
+              </button>
+            </div>
+
+            <div id="cfgTabIdentidad" class="cfg-tab-pane">
+              <form id="ownerConfigForm" onsubmit="handleSaveOwnerConfig(event)" class="sa-grid" novalidate>
 
             <!-- TARJETA 1: MOTOR DE TEMAS DINÁMICO -->
             <article class="card card-accent-primary">
@@ -3770,6 +3829,165 @@
               </button>
             </div>
           </form>
+            </div>
+
+            <!-- TAB 1: CLUB EN SHEET (Tabla 1: Cols R:V) -->
+            <div id="cfgTabClubSheet" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card">
+                <div class="dep-section-header">
+                  <div><h2 class="dep-section-title">Tabla 1 · Datos del Club en Google Sheet (Cols R:V)</h2></div>
+                </div>
+                <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                  <div class="sa-field"><label class="sa-label" for="cfgShClubNombre">Club (Col S)</label><input type="text" id="cfgShClubNombre" class="sa-input"></div>
+                  <div class="sa-field"><label class="sa-label" for="cfgShClubDir">Dirección (Col T)</label><input type="text" id="cfgShClubDir" class="sa-input"></div>
+                  <div class="sa-field"><label class="sa-label" for="cfgShClubCorreo">Correo (Col U)</label><input type="email" id="cfgShClubCorreo" class="sa-input"></div>
+                  <div class="sa-field"><label class="sa-label" for="cfgShClubWeb">Web (Col V)</label><input type="text" id="cfgShClubWeb" class="sa-input"></div>
+                </div>
+                <div class="flex-end mt-12">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="cfgGuardarClubEnSheet()">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Club en Sheet
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <!-- TAB 2: CATEGORÍAS Y CUERPO TÉCNICO (Tabla 2: Cols A:F) -->
+            <div id="cfgTabCategorias" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 2 · Categorías y Cuerpo Técnico (Cols A:F) <span class="sa-badge sa-badge-neutral" id="cfgCnt_categorias">0</span></h2>
+                  <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('categorias')"><i class="fa-solid fa-plus"></i> Agregar fila</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="cfgSaveTables(['categorias'])"><i class="fa-solid fa-floppy-disk"></i> Guardar en Sheet</button>
+                  </div>
+                </div>
+                <div class="sa-table-wrap" style="max-height:420px; overflow:auto;"><table class="sa-table" id="cfgTbl_categorias"></table></div>
+              </article>
+            </div>
+
+            <!-- TAB 3: 6 CATÁLOGOS DEPORTIVOS (Tablas 3..8) -->
+            <div id="cfgTabCatalogos" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px;">
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 3 · Posiciones (K:L) <span class="sa-badge sa-badge-neutral" id="cfgCnt_posiciones">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('posiciones')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_posiciones"></table></div>
+                  </div>
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 4 · Perfil Dominante (I) <span class="sa-badge sa-badge-neutral" id="cfgCnt_perfiles">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('perfiles')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_perfiles"></table></div>
+                  </div>
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 5 · Sexo (O:P) <span class="sa-badge sa-badge-neutral" id="cfgCnt_sexo">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('sexo')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_sexo"></table></div>
+                  </div>
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 6 · Periodo Entrenamiento (Y) <span class="sa-badge sa-badge-neutral" id="cfgCnt_periodos">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('periodos')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_periodos"></table></div>
+                  </div>
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 7 · Estados (BA) <span class="sa-badge sa-badge-neutral" id="cfgCnt_estados">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('estados')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_estados"></table></div>
+                  </div>
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 8 · Grados Escolares (BD) <span class="sa-badge sa-badge-neutral" id="cfgCnt_grados">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('grados')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_grados"></table></div>
+                  </div>
+                </div>
+                <div class="flex-end mt-12">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="cfgSaveTables(['posiciones','perfiles','sexo','periodos','estados','grados'])">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar los 6 Catálogos en Sheet
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <!-- TAB 4: TESTS Y NIVEL DE ACTIVIDAD (Tablas 9 y 10) -->
+            <div id="cfgTabTestsAct" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card mb-16">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 9 · Catálogo de Tests (Cols AB:AI) <span class="sa-badge sa-badge-neutral" id="cfgCnt_tests">0</span></h2>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('tests')"><i class="fa-solid fa-plus"></i> Agregar fila</button>
+                </div>
+                <div class="sa-table-wrap" style="max-height:320px; overflow:auto;"><table class="sa-table" id="cfgTbl_tests"></table></div>
+              </article>
+              <article class="sa-card">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 10 · Nivel de Actividad / Factor GET (Cols BG:BI) <span class="sa-badge sa-badge-neutral" id="cfgCnt_actividad">0</span></h2>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('actividad')"><i class="fa-solid fa-plus"></i> Agregar fila</button>
+                </div>
+                <div class="sa-table-wrap" style="max-height:320px; overflow:auto;"><table class="sa-table" id="cfgTbl_actividad"></table></div>
+                <div class="flex-end mt-12">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="cfgSaveTables(['tests','actividad'])">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Tests y Actividad en Sheet
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <!-- TAB 5: BAREMOS TÉCNICOS (Tablas 11, 12 y 13) -->
+            <div id="cfgTabBaremos" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card mb-16">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 11 · Baremo Flexibilidad Sit &amp; Reach (Cols BL:BS) <span class="sa-badge sa-badge-neutral" id="cfgCnt_baremoFlex">0</span></h2>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('baremoFlex')"><i class="fa-solid fa-plus"></i> Agregar</button>
+                </div>
+                <div class="sa-table-wrap" style="max-height:340px; overflow:auto;"><table class="sa-table" id="cfgTbl_baremoFlex"></table></div>
+              </article>
+
+              <article class="sa-card mb-16">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 12 · Yoyo Test R1 (Cols AN:AR) <span class="sa-badge sa-badge-neutral" id="cfgCnt_yoyo">0</span></h2>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="search" id="cfgSearch_yoyo" class="sa-input" style="max-width:190px;" placeholder="Filtrar nivel..." oninput="cfgRenderTable('yoyo', this.value)">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('yoyo')"><i class="fa-solid fa-plus"></i></button>
+                  </div>
+                </div>
+                <div class="sa-table-wrap" style="max-height:340px; overflow:auto;"><table class="sa-table" id="cfgTbl_yoyo"></table></div>
+              </article>
+
+              <article class="sa-card">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 13 · % Edad / Sexo (Cols AU:AX) <span class="sa-badge sa-badge-neutral" id="cfgCnt_edadSexo">0</span></h2>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="search" id="cfgSearch_edadSexo" class="sa-input" style="max-width:190px;" placeholder="Filtrar edad/sexo..." oninput="cfgRenderTable('edadSexo', this.value)">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('edadSexo')"><i class="fa-solid fa-plus"></i></button>
+                  </div>
+                </div>
+                <div class="sa-table-wrap" style="max-height:340px; overflow:auto;"><table class="sa-table" id="cfgTbl_edadSexo"></table></div>
+                <div class="flex-end mt-12">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="cfgSaveTables(['baremoFlex','yoyo','edadSexo'])">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Baremos Técnicos en Sheet
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <!-- TAB 6: SEGURIDAD DEL PROPIETARIO -->
+            <div id="cfgTabSeguridad" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card">
+                <div class="dep-section-header">
+                  <div><h2 class="dep-section-title">Seguridad y Credenciales del Propietario</h2></div>
+                </div>
+                <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                  <div class="sa-field">
+                    <label class="sa-label" for="cfgSecNewEmail">Correo Autorizado del Propietario</label>
+                    <input type="email" id="cfgSecNewEmail" class="sa-input" placeholder="cunfutbol@gmail.com">
+                  </div>
+                  <div class="sa-field">
+                    <label class="sa-label" for="cfgSecNewPin">Nuevo PIN (mín. 4 caracteres, opcional)</label>
+                    <input type="password" id="cfgSecNewPin" class="sa-input" placeholder="Dejar vacío para mantener PIN actual">
+                  </div>
+                </div>
+                <p class="sa-help-text mt-12">El PIN se resguarda cifrado con <strong>SHA-256</strong> en <code>PropertiesService</code> del servidor Apps Script.</p>
+                <div class="flex-end mt-12">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="cfgActualizarSeguridad()">
+                    <i class="fa-solid fa-shield-check"></i> Actualizar Acceso de Propietario
+                  </button>
+                </div>
+              </article>
+            </div>
+          </div>
         </section>
 
       </main>
@@ -5559,5 +5777,6 @@
   <?!= include('Velocidad30Script'); ?>
   <?!= include('ResVelocidadScript'); ?>
   <?!= include('FlexibilidadScript'); ?>
+  <?!= include('ConfiguracionScript'); ?>
 </body>
 </html>

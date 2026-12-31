@@ -37,6 +37,8 @@ function doGet(e) {
         data = getResVelocidadBootstrap();
       } else if (action === 'fleBootstrap') {
         data = getFlexibilidadBootstrap();
+      } else if (action === 'cfgBootstrap') {
+        data = getConfiguracionPublica();
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -158,6 +160,14 @@ function doPost(e) {
       res = generarInformeFlexibilidadPdf(payload);
     } else if (action === 'fleEnviarFlexibilidad') {
       res = enviarInformeFlexibilidad(payload);
+    } else if (action === 'cfgVerificarPropietario') {
+      res = verificarPropietarioConfiguracion(payload);
+    } else if (action === 'cfgGuardarClub') {
+      res = guardarConfiguracionClub(payload);
+    } else if (action === 'cfgGuardarTabla') {
+      res = guardarTablaConfiguracion(payload);
+    } else if (action === 'cfgActualizarSeguridad') {
+      res = actualizarSeguridadPropietario(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }

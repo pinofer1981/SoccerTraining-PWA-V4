@@ -6625,12 +6625,71 @@ dialog.sa-modal {
           <div class="sa-view-header">
             <div>
               <h1 id="cfgHeading">Configuración del Club</h1>
-              <p class="sa-view-subtitle">Personalización exclusiva para el rol <strong>Propietario / Administrador</strong>.</p>
+              <p class="sa-view-subtitle">Acceso exclusivo para el <strong>Propietario</strong> · Sincronización bidireccional con <code>Configuracion</code>.</p>
             </div>
-            <span class="sa-badge sa-badge-accent"><i class="fa-solid fa-crown"></i> Rol Propietario</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="cfgOwnerStatusBadge" class="sa-badge sa-badge-neutral"><i class="fa-solid fa-lock"></i> Bloqueado</span>
+              <button type="button" id="btnCfgSyncSheet" class="btn btn-outline btn-sm" style="display:none;" onclick="cfgSyncFromSheet()">
+                <i class="fa-solid fa-arrows-rotate"></i> Sincronizar desde Sheet
+              </button>
+              <button type="button" id="btnCfgLockOwner" class="btn btn-soft btn-sm" style="display:none;" onclick="cfgLockOwnerPanel()">
+                <i class="fa-solid fa-lock"></i> Bloquear
+              </button>
+            </div>
           </div>
 
-          <form id="ownerConfigForm" onsubmit="handleSaveOwnerConfig(event)" class="sa-grid" novalidate>
+          <!-- PANTALLA DE BLOQUEO EXCLUSIVO DEL PROPIETARIO -->
+          <article id="cfgOwnerLockGate" class="sa-card mb-16" style="max-width:480px; margin:16px auto; text-align:center;">
+            <div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding:10px 6px;">
+              <div style="width:66px; height:66px; border-radius:18px; background:var(--sa-soft); color:var(--sa-primary); display:flex; align-items:center; justify-content:center; font-size:1.7rem; border:2px solid var(--sa-border);">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <h2 style="font-size:1.12rem; color:var(--sa-primary); margin:0;">Acceso Exclusivo del Propietario</h2>
+              <p class="sa-help-text" style="margin:0;">Verifica tu correo y PIN de propietario para administrar la configuración y las 13 tablas de <code>🟢SoccerTraining → Configuracion</code>.</p>
+
+              <div class="sa-field" style="width:100%; text-align:left;">
+                <label class="sa-label" for="cfgOwnerEmailInput">Correo del Propietario</label>
+                <input type="email" id="cfgOwnerEmailInput" class="sa-input" placeholder="cunfutbol@gmail.com" autocomplete="username">
+              </div>
+              <div class="sa-field" style="width:100%; text-align:left;">
+                <label class="sa-label" for="cfgOwnerPinInput">PIN / Clave del Propietario</label>
+                <input type="password" id="cfgOwnerPinInput" class="sa-input" placeholder="Ingresa tu PIN" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();cfgUnlockOwnerPanel();}">
+              </div>
+              <button type="button" id="btnCfgUnlockOwner" class="btn btn-primary" style="width:100%;" onclick="cfgUnlockOwnerPanel()">
+                <i class="fa-solid fa-unlock-keyhole"></i> Desbloquear Configuración
+              </button>
+              <p id="cfgOwnerLockError" style="display:none; color:var(--sa-danger); font-size:0.83rem; font-weight:700; margin:0;"></p>
+            </div>
+          </article>
+
+          <!-- PANEL DESBLOQUEADO (SOLO VISIBLE TRAS VERIFICAR PROPIETARIO) -->
+          <div id="cfgOwnerUnlockedPanel" style="display:none;">
+            <div class="sa-card mb-16" style="padding:12px 16px; display:flex; flex-wrap:wrap; gap:8px;" id="cfgMainTabs">
+              <button type="button" class="btn btn-primary btn-sm cfg-tab-btn" data-cfg-tab="cfgTabIdentidad" onclick="cfgOpenMainTab('cfgTabIdentidad')">
+                <i class="fa-solid fa-palette"></i> Identidad, Tema y Drive
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabClubSheet" onclick="cfgOpenMainTab('cfgTabClubSheet')">
+                <i class="fa-solid fa-building-shield"></i> 1. Club (R:V)
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabCategorias" onclick="cfgOpenMainTab('cfgTabCategorias')">
+                <i class="fa-solid fa-people-group"></i> 2. Categorías y Staff (A:F)
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabCatalogos" onclick="cfgOpenMainTab('cfgTabCatalogos')">
+                <i class="fa-solid fa-list-check"></i> 3. Catálogos (6 tablas)
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabTestsAct" onclick="cfgOpenMainTab('cfgTabTestsAct')">
+                <i class="fa-solid fa-clipboard-list"></i> 4. Tests y Actividad (2 tablas)
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabBaremos" onclick="cfgOpenMainTab('cfgTabBaremos')">
+                <i class="fa-solid fa-chart-line"></i> 5. Baremos Técnicos (3 tablas)
+              </button>
+              <button type="button" class="btn btn-outline btn-sm cfg-tab-btn" data-cfg-tab="cfgTabSeguridad" onclick="cfgOpenMainTab('cfgTabSeguridad')">
+                <i class="fa-solid fa-key"></i> 6. Seguridad Propietario
+              </button>
+            </div>
+
+            <div id="cfgTabIdentidad" class="cfg-tab-pane">
+              <form id="ownerConfigForm" onsubmit="handleSaveOwnerConfig(event)" class="sa-grid" novalidate>
 
             <!-- TARJETA 1: MOTOR DE TEMAS DINÁMICO -->
             <article class="card card-accent-primary">
@@ -6808,6 +6867,165 @@ dialog.sa-modal {
               </button>
             </div>
           </form>
+            </div>
+
+            <!-- TAB 1: CLUB EN SHEET (Tabla 1: Cols R:V) -->
+            <div id="cfgTabClubSheet" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card">
+                <div class="dep-section-header">
+                  <div><h2 class="dep-section-title">Tabla 1 · Datos del Club en Google Sheet (Cols R:V)</h2></div>
+                </div>
+                <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                  <div class="sa-field"><label class="sa-label" for="cfgShClubNombre">Club (Col S)</label><input type="text" id="cfgShClubNombre" class="sa-input"></div>
+                  <div class="sa-field"><label class="sa-label" for="cfgShClubDir">Dirección (Col T)</label><input type="text" id="cfgShClubDir" class="sa-input"></div>
+                  <div class="sa-field"><label class="sa-label" for="cfgShClubCorreo">Correo (Col U)</label><input type="email" id="cfgShClubCorreo" class="sa-input"></div>
+                  <div class="sa-field"><label class="sa-label" for="cfgShClubWeb">Web (Col V)</label><input type="text" id="cfgShClubWeb" class="sa-input"></div>
+                </div>
+                <div class="flex-end mt-12">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="cfgGuardarClubEnSheet()">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Club en Sheet
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <!-- TAB 2: CATEGORÍAS Y CUERPO TÉCNICO (Tabla 2: Cols A:F) -->
+            <div id="cfgTabCategorias" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 2 · Categorías y Cuerpo Técnico (Cols A:F) <span class="sa-badge sa-badge-neutral" id="cfgCnt_categorias">0</span></h2>
+                  <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('categorias')"><i class="fa-solid fa-plus"></i> Agregar fila</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="cfgSaveTables(['categorias'])"><i class="fa-solid fa-floppy-disk"></i> Guardar en Sheet</button>
+                  </div>
+                </div>
+                <div class="sa-table-wrap" style="max-height:420px; overflow:auto;"><table class="sa-table" id="cfgTbl_categorias"></table></div>
+              </article>
+            </div>
+
+            <!-- TAB 3: 6 CATÁLOGOS DEPORTIVOS (Tablas 3..8) -->
+            <div id="cfgTabCatalogos" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px;">
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 3 · Posiciones (K:L) <span class="sa-badge sa-badge-neutral" id="cfgCnt_posiciones">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('posiciones')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_posiciones"></table></div>
+                  </div>
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 4 · Perfil Dominante (I) <span class="sa-badge sa-badge-neutral" id="cfgCnt_perfiles">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('perfiles')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_perfiles"></table></div>
+                  </div>
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 5 · Sexo (O:P) <span class="sa-badge sa-badge-neutral" id="cfgCnt_sexo">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('sexo')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_sexo"></table></div>
+                  </div>
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 6 · Periodo Entrenamiento (Y) <span class="sa-badge sa-badge-neutral" id="cfgCnt_periodos">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('periodos')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_periodos"></table></div>
+                  </div>
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 7 · Estados (BA) <span class="sa-badge sa-badge-neutral" id="cfgCnt_estados">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('estados')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_estados"></table></div>
+                  </div>
+                  <div>
+                    <div class="dep-section-header" style="justify-content:space-between;"><h2 class="dep-section-title" style="font-size:0.94rem;">Tabla 8 · Grados Escolares (BD) <span class="sa-badge sa-badge-neutral" id="cfgCnt_grados">0</span></h2><button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('grados')"><i class="fa-solid fa-plus"></i></button></div>
+                    <div class="sa-table-wrap" style="max-height:300px; overflow:auto;"><table class="sa-table" id="cfgTbl_grados"></table></div>
+                  </div>
+                </div>
+                <div class="flex-end mt-12">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="cfgSaveTables(['posiciones','perfiles','sexo','periodos','estados','grados'])">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar los 6 Catálogos en Sheet
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <!-- TAB 4: TESTS Y NIVEL DE ACTIVIDAD (Tablas 9 y 10) -->
+            <div id="cfgTabTestsAct" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card mb-16">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 9 · Catálogo de Tests (Cols AB:AI) <span class="sa-badge sa-badge-neutral" id="cfgCnt_tests">0</span></h2>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('tests')"><i class="fa-solid fa-plus"></i> Agregar fila</button>
+                </div>
+                <div class="sa-table-wrap" style="max-height:320px; overflow:auto;"><table class="sa-table" id="cfgTbl_tests"></table></div>
+              </article>
+              <article class="sa-card">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 10 · Nivel de Actividad / Factor GET (Cols BG:BI) <span class="sa-badge sa-badge-neutral" id="cfgCnt_actividad">0</span></h2>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('actividad')"><i class="fa-solid fa-plus"></i> Agregar fila</button>
+                </div>
+                <div class="sa-table-wrap" style="max-height:320px; overflow:auto;"><table class="sa-table" id="cfgTbl_actividad"></table></div>
+                <div class="flex-end mt-12">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="cfgSaveTables(['tests','actividad'])">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Tests y Actividad en Sheet
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <!-- TAB 5: BAREMOS TÉCNICOS (Tablas 11, 12 y 13) -->
+            <div id="cfgTabBaremos" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card mb-16">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 11 · Baremo Flexibilidad Sit &amp; Reach (Cols BL:BS) <span class="sa-badge sa-badge-neutral" id="cfgCnt_baremoFlex">0</span></h2>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('baremoFlex')"><i class="fa-solid fa-plus"></i> Agregar</button>
+                </div>
+                <div class="sa-table-wrap" style="max-height:340px; overflow:auto;"><table class="sa-table" id="cfgTbl_baremoFlex"></table></div>
+              </article>
+
+              <article class="sa-card mb-16">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 12 · Yoyo Test R1 (Cols AN:AR) <span class="sa-badge sa-badge-neutral" id="cfgCnt_yoyo">0</span></h2>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="search" id="cfgSearch_yoyo" class="sa-input" style="max-width:190px;" placeholder="Filtrar nivel..." oninput="cfgRenderTable('yoyo', this.value)">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('yoyo')"><i class="fa-solid fa-plus"></i></button>
+                  </div>
+                </div>
+                <div class="sa-table-wrap" style="max-height:340px; overflow:auto;"><table class="sa-table" id="cfgTbl_yoyo"></table></div>
+              </article>
+
+              <article class="sa-card">
+                <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+                  <h2 class="dep-section-title">Tabla 13 · % Edad / Sexo (Cols AU:AX) <span class="sa-badge sa-badge-neutral" id="cfgCnt_edadSexo">0</span></h2>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="search" id="cfgSearch_edadSexo" class="sa-input" style="max-width:190px;" placeholder="Filtrar edad/sexo..." oninput="cfgRenderTable('edadSexo', this.value)">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="cfgAddRow('edadSexo')"><i class="fa-solid fa-plus"></i></button>
+                  </div>
+                </div>
+                <div class="sa-table-wrap" style="max-height:340px; overflow:auto;"><table class="sa-table" id="cfgTbl_edadSexo"></table></div>
+                <div class="flex-end mt-12">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="cfgSaveTables(['baremoFlex','yoyo','edadSexo'])">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Baremos Técnicos en Sheet
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <!-- TAB 6: SEGURIDAD DEL PROPIETARIO -->
+            <div id="cfgTabSeguridad" class="cfg-tab-pane" style="display:none;">
+              <article class="sa-card">
+                <div class="dep-section-header">
+                  <div><h2 class="dep-section-title">Seguridad y Credenciales del Propietario</h2></div>
+                </div>
+                <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                  <div class="sa-field">
+                    <label class="sa-label" for="cfgSecNewEmail">Correo Autorizado del Propietario</label>
+                    <input type="email" id="cfgSecNewEmail" class="sa-input" placeholder="cunfutbol@gmail.com">
+                  </div>
+                  <div class="sa-field">
+                    <label class="sa-label" for="cfgSecNewPin">Nuevo PIN (mín. 4 caracteres, opcional)</label>
+                    <input type="password" id="cfgSecNewPin" class="sa-input" placeholder="Dejar vacío para mantener PIN actual">
+                  </div>
+                </div>
+                <p class="sa-help-text mt-12">El PIN se resguarda cifrado con <strong>SHA-256</strong> en <code>PropertiesService</code> del servidor Apps Script.</p>
+                <div class="flex-end mt-12">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="cfgActualizarSeguridad()">
+                    <i class="fa-solid fa-shield-check"></i> Actualizar Acceso de Propietario
+                  </button>
+                </div>
+              </article>
+            </div>
+          </div>
         </section>
 
       </main>
@@ -19047,6 +19265,379 @@ dialog.sa-modal {
     if (v === 'eval-flexibilidad') {
       fleBootstrap(false);
     }
+  });
+})();
+</script>
+
+  <script>
+/* ============================================================================
+ * SOCCERTRAINING PWA — MÓDULO DE CONFIGURACIÓN EXCLUSIVA DEL PROPIETARIO
+ * Archivo: ConfiguracionScript.html
+ * Hoja: 🟢SoccerTraining → "Configuracion" (gid=666276908) — 13/13 Tablas Bidireccionales
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  var CFG_HEADERS = {
+    categorias: ['Categoría', 'Entrenador', 'Asistente Téc.', 'Prep. Físico', 'Fisioterapeuta', 'Delegado'],
+    posiciones: ['Posición', 'Abrev.'],
+    perfiles:   ['Perfil Dominante'],
+    sexo:       ['Sexo', 'Abrev.'],
+    periodos:   ['Periodo de Entrenamiento'],
+    estados:    ['Estado'],
+    grados:     ['Grado Escolar'],
+    tests:      ['Control Motor', 'Velocidad', 'Fuerza', 'Resistencia', 'Flexibilidad', 'Agilidad', 'Conducción', 'Equilibrio'],
+    actividad:  ['Nivel de Actividad', 'TMB × Factor', 'Descripción'],
+    baremoFlex: ['Clave', 'Sexo', 'P5', 'P25', 'P50', 'P75', 'P95', 'Edad'],
+    yoyo:       ['Nivel', 'Dist. (m)', 'Tiempo 40m', 'Vel Km/h', 'Acumulado'],
+    edadSexo:   ['Edad', '% Edad/Sexo', 'Sexo', 'Concatenar']
+  };
+
+  var cfgState = {
+    unlocked: false,
+    ownerEmail: '',
+    ownerPin: '',
+    tables: {
+      club: { nombre: '', direccion: '', correo: '', web: '' },
+      categorias: [],
+      posiciones: [],
+      perfiles: [],
+      sexo: [],
+      periodos: [],
+      estados: [],
+      grados: [],
+      tests: [],
+      actividad: [],
+      baremoFlex: [],
+      yoyo: [],
+      edadSexo: []
+    }
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function cfgEsc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function cfgHasGas() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function cfgGetGasUrl() {
+    try {
+      return (localStorage.getItem('st_gas_webapp_url') || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function cfgNotify(type, title, msg) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(msg || title, type === 'error' ? 'error' : (type === 'warning' ? 'warning' : 'success'));
+    } else if (typeof window.showDepStatusModal === 'function') {
+      window.showDepStatusModal(type, title, msg);
+    } else {
+      alert((title ? title + '\n' : '') + (msg || ''));
+    }
+  }
+
+  function cfgCallBackend(action, payload) {
+    return new Promise(function (resolve, reject) {
+      if (cfgHasGas()) {
+        var runner = google.script.run
+          .withSuccessHandler(function (res) { resolve(res); })
+          .withFailureHandler(function (err) { reject(err); });
+        if (action === 'cfgVerificarPropietario') { runner.verificarPropietarioConfiguracion(payload); return; }
+        if (action === 'cfgGuardarClub') { runner.guardarConfiguracionClub(payload); return; }
+        if (action === 'cfgGuardarTabla') { runner.guardarTablaConfiguracion(payload); return; }
+        if (action === 'cfgActualizarSeguridad') { runner.actualizarSeguridadPropietario(payload); return; }
+        reject(new Error('Acción de configuración no soportada: ' + action));
+        return;
+      }
+
+      var gasUrl = cfgGetGasUrl();
+      if (!gasUrl) {
+        resolve(null); // Sin WebApp URL configurada (permite desbloqueo local con PIN 1234 para configurar la URL)
+        return;
+      }
+
+      fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, payload: payload || {} })
+      })
+        .then(function (r) { return r.json(); })
+        .then(resolve)
+        .catch(reject);
+    });
+  }
+
+  function cfgApplyTables(tables) {
+    if (!tables) return;
+    cfgState.tables = Object.assign({}, cfgState.tables, tables);
+    var c = cfgState.tables.club || {};
+    if (el('cfgShClubNombre')) el('cfgShClubNombre').value = c.nombre || '';
+    if (el('cfgShClubDir')) el('cfgShClubDir').value = c.direccion || '';
+    if (el('cfgShClubCorreo')) el('cfgShClubCorreo').value = c.correo || '';
+    if (el('cfgShClubWeb')) el('cfgShClubWeb').value = c.web || '';
+    if (el('cfgSecNewEmail')) el('cfgSecNewEmail').value = cfgState.ownerEmail || '';
+
+    Object.keys(CFG_HEADERS).forEach(function (k) {
+      window.cfgRenderTable(k, '');
+    });
+  }
+
+  function cfgSetUnlockedUI(unlocked) {
+    cfgState.unlocked = unlocked;
+    if (el('cfgOwnerLockGate')) el('cfgOwnerLockGate').style.display = unlocked ? 'none' : 'block';
+    if (el('cfgOwnerUnlockedPanel')) el('cfgOwnerUnlockedPanel').style.display = unlocked ? 'block' : 'none';
+    if (el('btnCfgSyncSheet')) el('btnCfgSyncSheet').style.display = unlocked ? '' : 'none';
+    if (el('btnCfgLockOwner')) el('btnCfgLockOwner').style.display = unlocked ? '' : 'none';
+    var badge = el('cfgOwnerStatusBadge');
+    if (badge) {
+      badge.className = unlocked ? 'sa-badge sa-badge-accent' : 'sa-badge sa-badge-neutral';
+      badge.innerHTML = unlocked
+        ? '<i class="fa-solid fa-crown"></i> Propietario Verificado'
+        : '<i class="fa-solid fa-lock"></i> Bloqueado';
+    }
+  }
+
+  window.cfgUnlockOwnerPanel = function () {
+    var email = (el('cfgOwnerEmailInput') ? el('cfgOwnerEmailInput').value : '').trim().toLowerCase();
+    var pin = (el('cfgOwnerPinInput') ? el('cfgOwnerPinInput').value : '').trim();
+    var errEl = el('cfgOwnerLockError');
+    if (errEl) errEl.style.display = 'none';
+
+    if (!email || !pin) {
+      if (errEl) { errEl.textContent = 'Ingresa tu correo y PIN de propietario.'; errEl.style.display = 'block'; }
+      return;
+    }
+
+    var btn = el('btnCfgUnlockOwner');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verificando...'; }
+
+    cfgCallBackend('cfgVerificarPropietario', { email: email, pin: pin })
+      .then(function (res) {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole"></i> Desbloquear Configuración'; }
+        if (!res) {
+          // Modo local sin WebApp URL configurada aún: permitir acceso con PIN inicial 1234 para que el propietario pueda pegar su URL GAS
+          if (pin !== '1234') {
+            if (errEl) { errEl.textContent = 'Sin conexión a Apps Script aún. Usa el PIN inicial 1234 para ingresar y configurar tu URL.'; errEl.style.display = 'block'; }
+            return;
+          }
+          cfgState.ownerEmail = email;
+          cfgState.ownerPin = pin;
+          cfgSetUnlockedUI(true);
+          if (el('cfgSecNewEmail')) el('cfgSecNewEmail').value = email;
+          cfgNotify('warning', 'Modo Local', 'Desbloqueado en modo local. Configura tu URL de Apps Script para sincronizar las 13 tablas.');
+          return;
+        }
+
+        if (res.status === 'ok' || res.ok) {
+          cfgState.ownerEmail = (res.data && res.data.ownerEmail) || email;
+          cfgState.ownerPin = pin;
+          if (el('cfgOwnerPinInput')) el('cfgOwnerPinInput').value = '';
+          cfgSetUnlockedUI(true);
+          cfgApplyTables(res.data && res.data.tables);
+          cfgNotify('success', 'Propietario Verificado', '13 tablas sincronizadas desde Configuracion.');
+        } else {
+          if (errEl) { errEl.textContent = res.message || 'Credenciales incorrectas.'; errEl.style.display = 'block'; }
+        }
+      })
+      .catch(function (err) {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole"></i> Desbloquear Configuración'; }
+        if (errEl) { errEl.textContent = 'Error de conexión: ' + ((err && err.message) || String(err)); errEl.style.display = 'block'; }
+      });
+  };
+
+  window.cfgLockOwnerPanel = function () {
+    cfgState.ownerPin = '';
+    cfgSetUnlockedUI(false);
+    if (el('cfgOwnerPinInput')) el('cfgOwnerPinInput').value = '';
+    cfgNotify('info', 'Configuración Bloqueada', 'Panel de propietario bloqueado.');
+  };
+
+  window.cfgSyncFromSheet = function () {
+    if (!cfgState.unlocked) return;
+    var btn = el('btnCfgSyncSheet');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sincronizando...'; }
+
+    cfgCallBackend('cfgVerificarPropietario', { email: cfgState.ownerEmail, pin: cfgState.ownerPin })
+      .then(function (res) {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> Sincronizar desde Sheet'; }
+        if (res && (res.status === 'ok' || res.ok)) {
+          cfgApplyTables(res.data && res.data.tables);
+          cfgNotify('success', 'Sincronizado', 'Las 13 tablas fueron actualizadas desde Google Sheet Configuracion.');
+        } else {
+          cfgNotify('error', 'Error', (res && res.message) || 'No se pudo sincronizar desde Google Sheet.');
+        }
+      })
+      .catch(function (err) {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> Sincronizar desde Sheet'; }
+        cfgNotify('error', 'Error de conexión', (err && err.message) || String(err));
+      });
+  };
+
+  window.cfgOpenMainTab = function (tabId) {
+    document.querySelectorAll('#cfgOwnerUnlockedPanel .cfg-tab-pane').forEach(function (p) {
+      p.style.display = (p.id === tabId) ? 'block' : 'none';
+    });
+    document.querySelectorAll('#cfgMainTabs .cfg-tab-btn').forEach(function (b) {
+      var active = b.getAttribute('data-cfg-tab') === tabId;
+      b.classList.toggle('btn-primary', active);
+      b.classList.toggle('btn-outline', !active);
+    });
+  };
+
+  window.cfgRenderTable = function (key, filterTxt) {
+    var tbl = el('cfgTbl_' + key);
+    var cols = CFG_HEADERS[key];
+    if (!tbl || !cols) return;
+    var rows = cfgState.tables[key] || [];
+    var cnt = el('cfgCnt_' + key);
+    if (cnt) cnt.textContent = rows.length + ' filas';
+
+    var q = String(filterTxt || '').trim().toLowerCase();
+    var thead = '<thead><tr>' + cols.map(function (c) { return '<th>' + cfgEsc(c) + '</th>'; }).join('') + '<th style="width:44px;"></th></tr></thead>';
+    var bodyHtml = [];
+
+    rows.forEach(function (r, idx) {
+      if (q && r.join(' ').toLowerCase().indexOf(q) === -1) return;
+      var tds = cols.map(function (_, ci) {
+        return '<td style="padding:6px 8px;"><input type="text" class="sa-input" style="min-width:74px; padding:6px 8px; min-height:36px; font-size:0.82rem;" value="' + cfgEsc(r[ci] || '') + '" onchange="cfgUpdateCell(\'' + key + '\',' + idx + ',' + ci + ',this.value)"></td>';
+      }).join('');
+      bodyHtml.push('<tr>' + tds + '<td style="padding:6px 6px;"><button type="button" class="btn btn-danger btn-sm" title="Eliminar fila" onclick="cfgDeleteRow(\'' + key + '\',' + idx + ')"><i class="fa-solid fa-trash-can"></i></button></td></tr>');
+    });
+
+    if (!bodyHtml.length) {
+      bodyHtml.push('<tr><td colspan="' + (cols.length + 1) + '" style="text-align:center; padding:18px; color:var(--sa-muted);">Sin registros. Pulsa + para agregar.</td></tr>');
+    }
+    tbl.innerHTML = thead + '<tbody>' + bodyHtml.join('') + '</tbody>';
+  };
+
+  window.cfgUpdateCell = function (key, rIdx, cIdx, val) {
+    if (cfgState.tables[key] && cfgState.tables[key][rIdx]) {
+      cfgState.tables[key][rIdx][cIdx] = val;
+    }
+  };
+
+  window.cfgAddRow = function (key) {
+    var cols = CFG_HEADERS[key];
+    if (!cols) return;
+    if (!Array.isArray(cfgState.tables[key])) cfgState.tables[key] = [];
+    cfgState.tables[key].push(new Array(cols.length).fill(''));
+    var sEl = el('cfgSearch_' + key);
+    window.cfgRenderTable(key, sEl ? sEl.value : '');
+  };
+
+  window.cfgDeleteRow = function (key, rIdx) {
+    if (!Array.isArray(cfgState.tables[key])) return;
+    cfgState.tables[key].splice(rIdx, 1);
+    var sEl = el('cfgSearch_' + key);
+    window.cfgRenderTable(key, sEl ? sEl.value : '');
+  };
+
+  window.cfgGuardarClubEnSheet = function () {
+    if (!cfgState.unlocked) return;
+    var club = {
+      nombre: el('cfgShClubNombre') ? el('cfgShClubNombre').value.trim() : '',
+      direccion: el('cfgShClubDir') ? el('cfgShClubDir').value.trim() : '',
+      correo: el('cfgShClubCorreo') ? el('cfgShClubCorreo').value.trim() : '',
+      web: el('cfgShClubWeb') ? el('cfgShClubWeb').value.trim() : ''
+    };
+    cfgCallBackend('cfgGuardarClub', {
+      ownerEmail: cfgState.ownerEmail,
+      ownerPin: cfgState.ownerPin,
+      club: club
+    }).then(function (res) {
+      if (!res) {
+        cfgNotify('warning', 'Modo Local', 'Configura tu URL de Apps Script para guardar en Google Sheet.');
+        return;
+      }
+      if (res.status === 'ok' || res.ok) {
+        cfgState.tables.club = club;
+        // Sincronizar también en perfil local de la PWA
+        try {
+          var prof = JSON.parse(localStorage.getItem('st_club_profile') || '{}') || {};
+          if (club.nombre) prof.nombre = club.nombre;
+          if (club.correo) prof.email = club.correo;
+          localStorage.setItem('st_club_profile', JSON.stringify(prof));
+        } catch (e) {}
+        cfgNotify('success', 'Guardado en Sheet', 'Datos del Club guardados en Configuracion (S2:V2).');
+      } else {
+        cfgNotify('error', 'No se pudo guardar', res.message || 'Error al guardar datos del club.');
+      }
+    }).catch(function (err) {
+      cfgNotify('error', 'Error de conexión', (err && err.message) || String(err));
+    });
+  };
+
+  window.cfgSaveTables = function (keys) {
+    if (!cfgState.unlocked || !Array.isArray(keys) || !keys.length) return;
+    var batch = {};
+    keys.forEach(function (k) {
+      batch[k] = cfgState.tables[k] || [];
+    });
+    cfgCallBackend('cfgGuardarTabla', {
+      ownerEmail: cfgState.ownerEmail,
+      ownerPin: cfgState.ownerPin,
+      batch: batch
+    }).then(function (res) {
+      if (!res) {
+        cfgNotify('warning', 'Modo Local', 'Configura tu URL de Apps Script para guardar en Google Sheet.');
+        return;
+      }
+      if (res.status === 'ok' || res.ok) {
+        if (res.data && res.data.tables) cfgApplyTables(res.data.tables);
+        cfgNotify('success', 'Sincronizado en Sheet', 'Cambios guardados bidireccionalmente en Google Sheet Configuracion.');
+      } else {
+        cfgNotify('error', 'No se pudo guardar', res.message || 'Error al guardar las tablas.');
+      }
+    }).catch(function (err) {
+      cfgNotify('error', 'Error de conexión', (err && err.message) || String(err));
+    });
+  };
+
+  window.cfgActualizarSeguridad = function () {
+    if (!cfgState.unlocked) return;
+    var newEmail = el('cfgSecNewEmail') ? el('cfgSecNewEmail').value.trim() : '';
+    var newPin = el('cfgSecNewPin') ? el('cfgSecNewPin').value.trim() : '';
+    if (!newEmail && !newPin) {
+      cfgNotify('warning', 'Sin cambios', 'Ingresa un nuevo correo o un nuevo PIN.');
+      return;
+    }
+    cfgCallBackend('cfgActualizarSeguridad', {
+      ownerEmail: cfgState.ownerEmail,
+      ownerPin: cfgState.ownerPin,
+      newEmail: newEmail,
+      newPin: newPin
+    }).then(function (res) {
+      if (!res) {
+        cfgNotify('warning', 'Modo Local', 'Configura tu URL de Apps Script para actualizar la seguridad en PropertiesService.');
+        return;
+      }
+      if (res.status === 'ok' || res.ok) {
+        if (res.data && res.data.ownerEmail) cfgState.ownerEmail = res.data.ownerEmail;
+        if (newPin) cfgState.ownerPin = newPin;
+        if (el('cfgSecNewPin')) el('cfgSecNewPin').value = '';
+        cfgNotify('success', 'Seguridad Actualizada', 'Credenciales de Propietario guardadas con SHA-256 en PropertiesService.');
+      } else {
+        cfgNotify('error', 'No se pudo actualizar', res.message || 'Error al actualizar seguridad.');
+      }
+    }).catch(function (err) {
+      cfgNotify('error', 'Error de conexión', (err && err.message) || String(err));
+    });
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var em = el('cfgOwnerEmailInput');
+    if (em && !em.value) em.value = 'cunfutbol@gmail.com';
+    cfgSetUnlockedUI(false);
   });
 })();
 </script>
