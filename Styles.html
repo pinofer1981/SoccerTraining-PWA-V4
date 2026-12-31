@@ -75,6 +75,20 @@
   --sa-yyt-mal-bg: #FCE5CD; --sa-yyt-mal-text: #E69138;
   --sa-yyt-pes-bg: #F4CCCC; --sa-yyt-pes-text: #FF0000;
 
+  /* Colores oficiales de Formato Condicional — Velocidad 30 Mt (Vel30M) */
+  /* Resultado bruto: Excelente, Muy Bueno, Bueno, Suficiente, Debil / Muy Bajo */
+  --sa-vel-rb-exc-bg: #B7E1CD; --sa-vel-rb-exc-text: #137333;
+  --sa-vel-rb-mb-bg: #CFE2F3;  --sa-vel-rb-mb-text: #1155CC;
+  --sa-vel-rb-bue-bg: #D9D2E9; --sa-vel-rb-bue-text: #7C3AED;
+  --sa-vel-rb-suf-bg: #FFF2CC; --sa-vel-rb-suf-text: #7F6000;
+  --sa-vel-rb-deb-bg: #F4CCCC; --sa-vel-rb-deb-text: #CC0000;
+  /* Perfil Velocidad: Excelente, Muy Bueno, Bueno, A mejorar, Deficiente */
+  --sa-vel-pf-exc-bg: #B7E1CD; --sa-vel-pf-exc-text: #137333;
+  --sa-vel-pf-mb-bg: #CFE2F3;  --sa-vel-pf-mb-text: #0B57D0;
+  --sa-vel-pf-bue-bg: #FCE5CD; --sa-vel-pf-bue-text: #B45309;
+  --sa-vel-pf-mej-bg: #FFF2CC; --sa-vel-pf-mej-text: #783F04;
+  --sa-vel-pf-def-bg: #F4CCCC; --sa-vel-pf-def-text: #CC0000;
+
   /* Contraste sobre fondos primarios/acento */
   --sa-on-primary: #FFFFFF;
   --sa-on-accent: #FFFFFF;
@@ -2375,5 +2389,38 @@ dialog.ant-carta-modal {
 }
 .sa-input.yyt-cls-pesimo, .sa-badge.yyt-cls-pesimo {
   background: var(--sa-yyt-pes-bg); color: var(--sa-yyt-pes-text); border: 1px solid var(--sa-yyt-pes-text); font-weight: 700; opacity: 1;
+}
+
+/* Formato Condicional Exacto — Velocidad 30 Mt (Resultado bruto y Perfil Velocidad de Vel30M) */
+.sa-input.vel-rb-excelente, .sa-badge.vel-rb-excelente {
+  background: var(--sa-vel-rb-exc-bg); color: var(--sa-vel-rb-exc-text); border: 1px solid var(--sa-vel-rb-exc-text); font-weight: 700; opacity: 1;
+}
+.sa-input.vel-rb-muybueno, .sa-badge.vel-rb-muybueno {
+  background: var(--sa-vel-rb-mb-bg); color: var(--sa-vel-rb-mb-text); border: 1px solid var(--sa-vel-rb-mb-text); font-weight: 700; opacity: 1;
+}
+.sa-input.vel-rb-bueno, .sa-badge.vel-rb-bueno {
+  background: var(--sa-vel-rb-bue-bg); color: var(--sa-vel-rb-bue-text); border: 1px solid var(--sa-vel-rb-bue-text); font-weight: 700; opacity: 1;
+}
+.sa-input.vel-rb-suficiente, .sa-badge.vel-rb-suficiente {
+  background: var(--sa-vel-rb-suf-bg); color: var(--sa-vel-rb-suf-text); border: 1px solid var(--sa-vel-rb-suf-text); font-weight: 700; opacity: 1;
+}
+.sa-input.vel-rb-debil, .sa-badge.vel-rb-debil {
+  background: var(--sa-vel-rb-deb-bg); color: var(--sa-vel-rb-deb-text); border: 1px solid var(--sa-vel-rb-deb-text); font-weight: 700; opacity: 1;
+}
+
+.sa-input.vel-pf-excelente, .sa-badge.vel-pf-excelente {
+  background: var(--sa-vel-pf-exc-bg); color: var(--sa-vel-pf-exc-text); border: 1px solid var(--sa-vel-pf-exc-text); font-weight: 700; opacity: 1;
+}
+.sa-input.vel-pf-muybueno, .sa-badge.vel-pf-muybueno {
+  background: var(--sa-vel-pf-mb-bg); color: var(--sa-vel-pf-mb-text); border: 1px solid var(--sa-vel-pf-mb-text); font-weight: 700; opacity: 1;
+}
+.sa-input.vel-pf-bueno, .sa-badge.vel-pf-bueno {
+  background: var(--sa-vel-pf-bue-bg); color: var(--sa-vel-pf-bue-text); border: 1px solid var(--sa-vel-pf-bue-text); font-weight: 700; opacity: 1;
+}
+.sa-input.vel-pf-amejorar, .sa-badge.vel-pf-amejorar {
+  background: var(--sa-vel-pf-mej-bg); color: var(--sa-vel-pf-mej-text); border: 1px solid var(--sa-vel-pf-mej-text); font-weight: 700; opacity: 1;
+}
+.sa-input.vel-pf-deficiente, .sa-badge.vel-pf-deficiente {
+  background: var(--sa-vel-pf-def-bg); color: var(--sa-vel-pf-def-text); border: 1px solid var(--sa-vel-pf-def-text); font-weight: 700; opacity: 1;
 }
 </style>

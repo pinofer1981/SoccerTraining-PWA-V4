@@ -2850,17 +2850,236 @@
             </button>
             <span class="sa-badge sa-badge-neutral">Evaluación 07 / 09</span>
           </div>
+
           <div class="sa-view-header">
             <div>
               <h1 id="hEvalVel30"><i class="fa-solid fa-stopwatch" style="color:var(--sa-accent); margin-right:8px;"></i>Velocidad 30 Mt</h1>
-              <p class="sa-view-subtitle">Parciales 10m, 20m y 30m con velocidad máxima lineal.</p>
+              <p class="sa-view-subtitle">Evaluación de velocidad lineal 30m (Sprint 1 y Sprint 2) · Tabla <code>Vel30M</code> (<code>Vel 30M</code>)</p>
+            </div>
+            <div class="flex-row">
+              <span class="sa-badge sa-badge-accent" id="velModoBadge">Modo: Nuevo Registro</span>
             </div>
           </div>
-          <div id="form-container-velocidad-30m" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-stopwatch"></i></div>
-            <div class="sa-empty-title">Velocidad 30 Mt</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
-          </div>
+
+          <!-- Filtros Superiores en Cascada (Equipos -> Deportistas -> Cod Evaluación) -->
+          <article class="sa-card mb-16">
+            <div class="sa-card-head">
+              <h2 class="sa-card-title"><i class="fa-solid fa-filter"></i> Filtros de Consulta</h2>
+              <span class="sa-badge sa-badge-neutral" id="velTotalRegistrosBadge">0 evaluaciones</span>
+            </div>
+            <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+              <div class="sa-field">
+                <label class="sa-label" for="velFilterEquipo">Equipos</label>
+                <select id="velFilterEquipo" class="sa-select" onchange="velOnFilterEquipoChange()">
+                  <option value="">Todos los equipos...</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="velFilterDeportista">Deportistas (dependiente de Equipo)</label>
+                <select id="velFilterDeportista" class="sa-select" onchange="velOnFilterDeportistaChange()" disabled>
+                  <option value="">Seleccione un equipo primero...</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="velFilterCodEval">Cod Evaluación (dependiente de Deportista)</label>
+                <select id="velFilterCodEval" class="sa-select" onchange="velOnFilterCodEvalChange()" disabled>
+                  <option value="">Seleccione un deportista primero...</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- Formulario Principal: Velocidad 30 Mt (3 Secciones) -->
+          <form id="formVelocidad30" onsubmit="return false;" novalidate>
+            <!-- Sección 1. Datos Deportivos -->
+            <article class="sa-card mb-16">
+              <div class="sa-card-head">
+                <h2 class="sa-card-title"><i class="fa-solid fa-id-card"></i> Sección 1. Datos Deportivos</h2>
+                <span class="sa-badge sa-badge-neutral">Consulta automática por NUIP</span>
+              </div>
+
+              <div class="ant-datos-layout">
+                <!-- Foto Circular (Solo lectura, buscada en Deportistas -> Link de foto) -->
+                <div class="ant-foto-col">
+                  <div class="dep-avatar-ring" style="width:104px; height:104px;">
+                    <img id="velFotoPreview" src="" alt="Foto del deportista">
+                  </div>
+                  <span class="sa-help-text" style="text-align:center;">Foto del Deportista</span>
+                </div>
+
+                <!-- Campos Datos Deportivos -->
+                <div class="sa-form-grid" style="flex:1; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
+                  <div class="sa-field">
+                    <label class="sa-label" for="velNuip">NUIP <span class="req">*</span></label>
+                    <div class="dep-nuip-wrap">
+                      <input type="text" id="velNuip" class="sa-input sensitive-data" inputmode="numeric" maxlength="10" placeholder="Máx. 10 dígitos" required>
+                      <button type="button" class="btn btn-soft btn-sm" id="btnVelBuscarNuip" onclick="velBuscarPorNuip(true)" title="Buscar deportista por NUIP">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="sa-field">
+                    <label class="sa-label" for="velDeportista">Deportistas</label>
+                    <input type="text" id="velDeportista" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Autocompletado por NUIP">
+                  </div>
+                  <div class="sa-field">
+                    <label class="sa-label" for="velEquipo">Equipo</label>
+                    <input type="text" id="velEquipo" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Autocompletado">
+                  </div>
+                  <div class="sa-field">
+                    <label class="sa-label" for="velPosicion">Posición Principal</label>
+                    <input type="text" id="velPosicion" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Autocompletado">
+                  </div>
+                  <div class="sa-field">
+                    <label class="sa-label" for="velFechaNacimiento">Fecha de Nacimiento</label>
+                    <input type="date" id="velFechaNacimiento" class="sa-input dep-readonly" readonly tabindex="-1">
+                  </div>
+                  <div class="sa-field">
+                    <label class="sa-label" for="velEdad">Edad</label>
+                    <input type="text" id="velEdad" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="0.00">
+                  </div>
+                  <div class="sa-field">
+                    <label class="sa-label" for="velPeso">Peso (kg)</label>
+                    <input type="text" id="velPeso" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="0.00">
+                  </div>
+                  <div class="sa-field">
+                    <label class="sa-label" for="velTalla">Talla (Cm)</label>
+                    <input type="text" id="velTalla" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="0">
+                  </div>
+                  <div class="sa-field">
+                    <label class="sa-label" for="velSexo">Sexo</label>
+                    <input type="text" id="velSexo" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Autocompletado">
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Sección 2. Velocidad 30 Mt - Sprint 1 -->
+            <article class="sa-card mb-16">
+              <div class="sa-card-head">
+                <h2 class="sa-card-title"><i class="fa-solid fa-bolt"></i> Sección 2. Velocidad 30 Mt - Sprint 1</h2>
+                <span class="sa-badge sa-badge-accent">Parciales 0-10m · 10-20m · 20-30m</span>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="velCodEvaluacion">Cod Evaluación</label>
+                  <input type="text" id="velCodEvaluacion" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="VEL0001">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="velFechaEvaluacion">Fecha Evaluación <span class="req">*</span></label>
+                  <input type="date" id="velFechaEvaluacion" class="sa-input" required>
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="velS1_0_10">Sprint 1 0-10m (s) Tiempo <span class="req">*</span></label>
+                  <input type="number" id="velS1_0_10" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.75" oninput="velRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="velS1_10_20">Sprint 1 10-20m (s) Tiempo <span class="req">*</span></label>
+                  <input type="number" id="velS1_10_20" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.32" oninput="velRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="velS1_20_30">Sprint 1 20-30m (s) Tiempo <span class="req">*</span></label>
+                  <input type="number" id="velS1_20_30" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.25" oninput="velRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="velS1Total">Tiempo Total Sprint 1 (Seg)</label>
+                  <input type="text" id="velS1Total" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Calculado por tabla">
+                </div>
+              </div>
+            </article>
+
+            <!-- Sección 3. Velocidad 30 Mt - Sprint 2 y Clasificación -->
+            <article class="sa-card mb-16">
+              <div class="sa-card-head">
+                <h2 class="sa-card-title"><i class="fa-solid fa-gauge-high"></i> Sección 3. Velocidad 30 Mt - Sprint 2 y Clasificación</h2>
+                <span class="sa-badge sa-badge-neutral">Semáforo automático (Vel30M)</span>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="velS2_0_10">Sprint 2 0-10m (s) Tiempo</label>
+                  <input type="number" id="velS2_0_10" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.72" oninput="velRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="velS2_10_20">Sprint 2 10-20m (s) Tiempo</label>
+                  <input type="number" id="velS2_10_20" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.28" oninput="velRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="velS2_20_30">Sprint 2 20-30m (s) Tiempo</label>
+                  <input type="number" id="velS2_20_30" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.21" oninput="velRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="velS2Total">Tiempo Total Sprint 2 (Seg)</label>
+                  <input type="text" id="velS2Total" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Calculado por tabla">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="velResultadoBruto">Resultado bruto</label>
+                  <input type="text" id="velResultadoBruto" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Calculado por tabla">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="velPerfilVelocidad">Perfil Velocidad</label>
+                  <input type="text" id="velPerfilVelocidad" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Calculado por tabla">
+                </div>
+              </div>
+            </article>
+
+            <!-- Barra de Acciones (7 Botones) -->
+            <div class="ant-actions-bar mb-16">
+              <button type="button" id="btnVelNuevo" class="btn btn-soft btn-sm" onclick="velNuevoRegistro()">
+                <i class="fa-solid fa-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnVelGuardar" class="btn btn-primary btn-sm" onclick="velGuardarNuevo()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnVelEditar" class="btn btn-outline btn-sm" onclick="velActivarEdicion()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnVelGuardarEdicion" class="btn btn-accent btn-sm" onclick="velGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnVelEliminar" class="btn btn-danger btn-sm" onclick="velAbrirConfirmEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnVelLimpiar" class="btn btn-outline btn-sm" onclick="velLimpiarFormulario()">
+                <i class="fa-solid fa-eraser"></i> Limpiar
+              </button>
+              <button type="button" id="btnVelEnviar" class="btn btn-primary btn-sm" onclick="openEnviarVelocidadModal()" disabled>
+                <i class="fa-solid fa-paper-plane"></i> Enviar Velocidad 30m
+              </button>
+            </div>
+          </form>
+
+          <!-- Tabla de Históricos Velocidad 30m -->
+          <article class="sa-card">
+            <div class="sa-card-head">
+              <h2 class="sa-card-title"><i class="fa-solid fa-table-list"></i> Tabla de Históricos Velocidad 30m</h2>
+              <span class="sa-badge sa-badge-neutral" id="velHistoryCountBadge">Sin filtro activo</span>
+            </div>
+            <div class="sa-table-wrap">
+              <table class="sa-table" id="velHistoryTable">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>Mejor Tiempo Total (Seg)</th>
+                    <th>Mejor Vel. Max (km/h)</th>
+                    <th>Vel. Prom. (m/s)</th>
+                    <th>Perfil Velocidad</th>
+                  </tr>
+                </thead>
+                <tbody id="velHistoryBody">
+                  <tr>
+                    <td colspan="8" style="text-align:center; padding:24px; color:var(--sa-muted);">
+                      Aplica un filtro superior para consultar las evaluaciones de Velocidad 30 Mt.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-res-velocidad" class="view-pane" aria-labelledby="hEvalResVel">
@@ -3892,6 +4111,130 @@
     </div>
   </dialog>
 
+  <!-- Modal de Confirmación de Eliminación (Velocidad 30 Mt) -->
+  <dialog id="velConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="velDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="velDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación Velocidad 30 Mt?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>Vel30M</strong> (<code>Vel 30M</code>):</p>
+      <p id="velDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('velConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="velConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe PDF de Velocidad 30 Mt (Drive "Velocidad 30m" + WhatsApp / Correo) -->
+  <dialog id="velEnviarModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="velEnviarTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="velEnviarTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-file-pdf" style="color:var(--sa-accent); margin-right:6px;"></i>Enviar Informe Velocidad 30 Mt (PDF)
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Genera PDF en Drive (carpeta <code>Velocidad 30m</code>) y envía al Alumno y/o Acudiente por separado.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeEnviarVelocidadModal()" aria-label="Cerrar Enviar Velocidad 30m">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="velEnvCodEval">Cod Evaluación</label>
+          <input type="text" id="velEnvCodEval" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="velEnvDeportista">Deportista</label>
+          <input type="text" id="velEnvDeportista" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="velEnvResumen">Resumen Velocidad 30m</label>
+          <input type="text" id="velEnvResumen" class="sa-input dep-readonly" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <!-- Paso 1: Generar y guardar PDF en Drive (carpeta Velocidad 30m) -->
+      <div class="carta-channel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div id="velPdfStatus" style="flex:1; min-width:220px;">
+          <span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>Velocidad 30m</code> y descargarlo.</span>
+        </div>
+        <button type="button" id="btnVelGenerarPdf" class="btn btn-primary btn-sm" onclick="generarYGuardarVelocidadPdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Guardar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales (Alumno / Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkVelWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="velEnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkVelEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="velEnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkVelWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="velEnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkVelEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="velEnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="velWabaBadge">WhatsApp del Usuario (wa.me +57)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="velWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="velWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="velWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="velWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdeVelocidad()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarVelocidadModal()">Cancelar</button>
+      <button type="button" id="btnVelEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarVelocidadSeleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -4174,5 +4517,6 @@
   <?!= include('FuerzaRM1Script'); ?>
   <?!= include('AgilidadScript'); ?>
   <?!= include('YoyoTestScript'); ?>
+  <?!= include('Velocidad30Script'); ?>
 </body>
 </html>

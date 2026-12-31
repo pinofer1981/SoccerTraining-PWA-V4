@@ -31,6 +31,8 @@ function doGet(e) {
         data = getAgilidadBootstrap();
       } else if (action === 'yytBootstrap') {
         data = getYoyoTestBootstrap();
+      } else if (action === 'velBootstrap') {
+        data = getVelocidad30Bootstrap();
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -122,6 +124,16 @@ function doPost(e) {
       res = generarInformeYoyoPdf(payload);
     } else if (action === 'yytEnviarYoyo') {
       res = enviarInformeYoyo(payload);
+    } else if (action === 'velGuardar') {
+      res = guardarVelocidad30(payload);
+    } else if (action === 'velEditar') {
+      res = editarVelocidad30PorCodigo(payload);
+    } else if (action === 'velEliminar') {
+      res = eliminarVelocidad30PorCodigo(payload.codEvaluacion || '');
+    } else if (action === 'velGenerarPdf') {
+      res = generarInformeVelocidad30Pdf(payload);
+    } else if (action === 'velEnviarVelocidad') {
+      res = enviarInformeVelocidad30(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }
