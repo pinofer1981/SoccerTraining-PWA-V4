@@ -35,6 +35,8 @@ function doGet(e) {
         data = getVelocidad30Bootstrap();
       } else if (action === 'rvlBootstrap') {
         data = getResVelocidadBootstrap();
+      } else if (action === 'fleBootstrap') {
+        data = getFlexibilidadBootstrap();
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -146,6 +148,16 @@ function doPost(e) {
       res = generarInformeResVelocidadPdf(payload);
     } else if (action === 'rvlEnviarResVelocidad') {
       res = enviarInformeResVelocidad(payload);
+    } else if (action === 'fleGuardar') {
+      res = guardarFlexibilidad(payload);
+    } else if (action === 'fleEditar') {
+      res = editarFlexibilidadPorCodigo(payload);
+    } else if (action === 'fleEliminar') {
+      res = eliminarFlexibilidadPorCodigo(payload.codEvaluacion || '', payload.rowNumber || 0);
+    } else if (action === 'fleGenerarPdf') {
+      res = generarInformeFlexibilidadPdf(payload);
+    } else if (action === 'fleEnviarFlexibilidad') {
+      res = enviarInformeFlexibilidad(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }

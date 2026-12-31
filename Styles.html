@@ -99,6 +99,13 @@
   --sa-rvl-ace-bg: rgba(234, 179, 8, 0.30);  --sa-rvl-ace-text: #A16207;
   --sa-rvl-def-bg: rgba(220, 38, 38, 0.30);  --sa-rvl-def-text: #DC2626;
 
+  /* Flexibilidad (Sit and Reach) — Clasificación / Percentil (30% fondo + 100% negrilla) */
+  --sa-fle-ma-bg: rgba(5, 150, 105, 0.30);   --sa-fle-ma-text: #047857;
+  --sa-fle-alt-bg: rgba(22, 163, 74, 0.30);  --sa-fle-alt-text: #15803D;
+  --sa-fle-int-bg: rgba(234, 179, 8, 0.30);  --sa-fle-int-text: #A16207;
+  --sa-fle-baj-bg: rgba(249, 115, 22, 0.30); --sa-fle-baj-text: #C2410C;
+  --sa-fle-mb-bg: rgba(220, 38, 38, 0.30);   --sa-fle-mb-text: #DC2626;
+
   /* Fondo unificado para tarjetas y secciones de formulario */
   --sa-form-bg: #FFFFFF;
 
@@ -2641,13 +2648,16 @@ body.dark-mode .sa-input:disabled {
 .sa-input[readonly][class*="vel-rb-"],
 .sa-input[readonly][class*="vel-pf-"],
 .sa-input[readonly][class*="rvl-cls-"],
+.sa-input[readonly][class*="fle-cls-"],
+.sa-input[class*="fle-cls-"],
 .sa-badge[class*="cpt-imc-"],
 .sa-badge[class*="rm1-"],
 .sa-badge[class*="agi-sem-"],
 .sa-badge[class*="yyt-cls-"],
 .sa-badge[class*="vel-rb-"],
 .sa-badge[class*="vel-pf-"],
-.sa-badge[class*="rvl-cls-"] {
+.sa-badge[class*="rvl-cls-"],
+.sa-badge[class*="fle-cls-"] {
   font-weight: 800 !important;
   opacity: 1 !important;
   border-width: 1.5px;
@@ -2658,6 +2668,11 @@ body.dark-mode .sa-input:disabled {
 .sa-input[readonly].rvl-cls-bueno, .sa-badge.rvl-cls-bueno           { background: var(--sa-rvl-bue-bg); color: var(--sa-rvl-bue-text); border-color: var(--sa-rvl-bue-text); }
 .sa-input[readonly].rvl-cls-aceptable, .sa-badge.rvl-cls-aceptable   { background: var(--sa-rvl-ace-bg); color: var(--sa-rvl-ace-text); border-color: var(--sa-rvl-ace-text); }
 .sa-input[readonly].rvl-cls-deficiente, .sa-badge.rvl-cls-deficiente { background: var(--sa-rvl-def-bg); color: var(--sa-rvl-def-text); border-color: var(--sa-rvl-def-text); }
+.sa-input.fle-cls-muyalto, .sa-input[readonly].fle-cls-muyalto, .sa-badge.fle-cls-muyalto         { background: var(--sa-fle-ma-bg);  color: var(--sa-fle-ma-text);  border-color: var(--sa-fle-ma-text); }
+.sa-input.fle-cls-alto, .sa-input[readonly].fle-cls-alto, .sa-badge.fle-cls-alto                  { background: var(--sa-fle-alt-bg); color: var(--sa-fle-alt-text); border-color: var(--sa-fle-alt-text); }
+.sa-input.fle-cls-intermedio, .sa-input[readonly].fle-cls-intermedio, .sa-badge.fle-cls-intermedio { background: var(--sa-fle-int-bg); color: var(--sa-fle-int-text); border-color: var(--sa-fle-int-text); }
+.sa-input.fle-cls-bajo, .sa-input[readonly].fle-cls-bajo, .sa-badge.fle-cls-bajo                  { background: var(--sa-fle-baj-bg); color: var(--sa-fle-baj-text); border-color: var(--sa-fle-baj-text); }
+.sa-input.fle-cls-muybajo, .sa-input[readonly].fle-cls-muybajo, .sa-badge.fle-cls-muybajo         { background: var(--sa-fle-mb-bg);  color: var(--sa-fle-mb-text);  border-color: var(--sa-fle-mb-text); }
 /* Colores fijos Sección 2 — Resistencia / Velocidad (30% fondo + 100% negrilla) */
 #rvlPromedioTiempo,
 #rvlPromedioTiempo.sa-input[readonly] {
@@ -2939,6 +2954,7 @@ dialog.sa-modal {
   .dep-form-actions #btnYytEnviar,
   .dep-form-actions #btnVelEnviar,
   .dep-form-actions #btnRvlEnviar,
+  .dep-form-actions #btnFleEnviar,
   .dep-form-actions .btn:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }

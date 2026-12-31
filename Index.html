@@ -3327,19 +3327,221 @@
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 09 / 09</span>
-          </div>
-          <div class="sa-view-header">
-            <div>
-              <h1 id="hEvalFlex"><i class="fa-solid fa-child-reaching" style="color:var(--sa-accent); margin-right:8px;"></i>Flexibilidad</h1>
-              <p class="sa-view-subtitle">Test Sit &amp; Reach, movilidad posterior y percentiles.</p>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="fleModoBadge" class="sa-badge sa-badge-accent">Nuevo Registro</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 09 / 09</span>
             </div>
           </div>
-          <div id="form-container-flexibilidad" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-child-reaching"></i></div>
-            <div class="sa-empty-title">Flexibilidad</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalFlex"><i class="fa-solid fa-child-reaching" style="color:var(--sa-accent); margin-right:8px;"></i>Formulario Flexibilidad (Sit and Reach)</h1>
+            </div>
           </div>
+
+          <!-- Banner de Estado de Conexión -->
+          <div id="fleConnBanner" class="dep-conn-banner">
+            <div id="fleConnText">
+              <i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i> Conectando con <code>🟢SoccerTraining → Flexibilidad</code>...
+            </div>
+            <span id="fleTotalRegistrosBadge" class="sa-badge sa-badge-neutral">0 evaluaciones</span>
+          </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
+          <article class="sa-card mb-16">
+            <div class="dep-section-header" style="margin-bottom:12px;">
+              <span class="dep-section-badge"><i class="fa-solid fa-filter"></i></span>
+              <div>
+                <h2 class="dep-section-title">Filtros de Consulta Flexibilidad</h2>
+              </div>
+            </div>
+            <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+              <div class="sa-field">
+                <label class="sa-label" for="fleFilterEquipo">Equipos</label>
+                <select id="fleFilterEquipo" class="sa-select is-placeholder" onchange="fleOnFilterEquipoChange()">
+                  <option value="">— Todos los equipos —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="fleFilterDeportista">Deportistas</label>
+                <select id="fleFilterDeportista" class="sa-select is-placeholder" onchange="fleOnFilterDeportistaChange()" disabled>
+                  <option value="">— Seleccione primero un equipo —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="fleFilterCodigo">Cod Evaluación</label>
+                <select id="fleFilterCodigo" class="sa-select is-placeholder" onchange="fleOnFilterCodigoChange()" disabled>
+                  <option value="">— Seleccione primero un deportista —</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO FLEXIBILIDAD (2 SECCIONES) -->
+          <form id="formFlexibilidad" onsubmit="return false;" novalidate>
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <div>
+                  <h2 class="dep-section-title">Sección 1. Datos Deportivos</h2>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items:end;">
+                <!-- Foto Circular Limpia (sin indicaciones) -->
+                <div class="sa-field" style="align-items:center; justify-content:center;">
+                  <div class="ant-photo-wrap is-photo-only">
+                    <div class="ant-photo-circle">
+                      <img id="fleFotoImg" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23E0F2FE'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23144382' opacity='0.28'/%3E%3Cpath d='M24 104c6-22 22-32 36-32s30 10 36 32' fill='%23144382' opacity='0.28'/%3E%3C/svg%3E" alt="Foto Deportista">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="fleNuip">NUIP <span class="sa-required">*</span></label>
+                  <div class="dep-nuip-wrap">
+                    <input type="text" id="fleNuip" class="sa-input sensitive-data" inputmode="numeric" maxlength="10" placeholder="Ej. 1068434942" required>
+                    <button type="button" class="btn btn-soft btn-sm" id="btnFleBuscarNuip" onclick="fleBuscarPorNuip(true)" title="Buscar deportista por NUIP">
+                      <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="fleDeportistas">Deportistas</label>
+                  <input type="text" id="fleDeportistas" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="fleEquipo">Equipo</label>
+                  <input type="text" id="fleEquipo" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="flePosicion">Posición Principal</label>
+                  <input type="text" id="flePosicion" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="fleFechaNac">Fecha de Nacimiento</label>
+                  <input type="date" id="fleFechaNac" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="fleEdad">Edad</label>
+                  <input type="text" id="fleEdad" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="flePeso">Peso (kg)</label>
+                  <input type="text" id="flePeso" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="fleTalla">Talla (Cm)</label>
+                  <input type="text" id="fleTalla" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="fleSexo">Sexo</label>
+                  <input type="text" id="fleSexo" class="sa-input" readonly tabindex="-1">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: FLEXIBILIDAD (SIT AND REACH) -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <div>
+                  <h2 class="dep-section-title">Sección 2. Flexibilidad (Sit and Reach)</h2>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="fleCodEvaluacion">Cod Evaluación</label>
+                  <input type="text" id="fleCodEvaluacion" class="sa-input" readonly tabindex="-1">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="fleFechaEval">Fecha Evaluación <span class="sa-required">*</span></label>
+                  <input type="date" id="fleFechaEval" class="sa-input" required>
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="fleResultadoCm">Resultado (cm) <span class="sa-required">*</span></label>
+                  <input type="number" id="fleResultadoCm" class="sa-input" step="0.01" required>
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="flePercentil">Percentil de referencia</label>
+                  <input type="text" id="flePercentil" class="sa-input">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="fleClasificacion">Clasificación</label>
+                  <input type="text" id="fleClasificacion" class="sa-input" readonly tabindex="-1">
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN (7 Botones) -->
+            <div class="dep-form-actions mb-20">
+              <button type="button" id="btnFleNuevo" class="btn btn-soft btn-sm" onclick="fleNuevo()">
+                <i class="fa-solid fa-file-circle-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnFleGuardar" class="btn btn-primary btn-sm" onclick="fleGuardar()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnFleEditar" class="btn btn-outline btn-sm" onclick="fleActivarEdicion()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnFleGuardarEdicion" class="btn btn-accent btn-sm" onclick="fleGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnFleEliminar" class="btn btn-danger btn-sm" onclick="fleAbrirModalEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnFleLimpiar" class="btn btn-outline btn-sm" onclick="fleLimpiarFormulario()">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnFleEnviar" class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openEnviarFlexibilidadModal()" disabled>
+                <i class="fa-solid fa-file-pdf"></i> Enviar Flexibilidad
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE HISTÓRICOS FLEXIBILIDAD (DEBAJO DEL FORMULARIO) -->
+          <article class="sa-card">
+            <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="dep-section-badge"><i class="fa-solid fa-table-list"></i></span>
+                <div>
+                  <h2 class="dep-section-title">Tabla de Históricos Flexibilidad</h2>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral" id="fleHistoryCountBadge">Sin filtro activo</span>
+            </div>
+
+            <div class="sa-table-wrap">
+              <table class="sa-table" id="fleHistoryTable">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>Resultado (cm)</th>
+                    <th>Percentil de referencia</th>
+                    <th>Clasificación</th>
+                  </tr>
+                </thead>
+                <tbody id="fleHistoryBody">
+                  <tr>
+                    <td colspan="7" style="text-align:center; padding:24px; color:var(--sa-muted);">
+                      Aplica un filtro superior para consultar las evaluaciones de Flexibilidad.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-somatocarta" class="view-pane" aria-labelledby="somHeading">
@@ -4590,6 +4792,100 @@
     </div>
   </dialog>
 
+  <!-- Modal de Confirmación de Eliminación (Flexibilidad) -->
+  <dialog id="fleConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="fleDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="fleDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación de Flexibilidad?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>Flexibilidad</strong>:</p>
+      <p id="fleDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('fleConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="fleConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe PDF de Flexibilidad (Drive "Flexibilidad" + WhatsApp / Correo) -->
+  <dialog id="fleEnviarModal" class="sa-modal" style="max-width:640px;" closedby="any" aria-labelledby="fleEnvTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="fleEnvTitle" style="font-size:1.1rem; margin:0;"><i class="fa-solid fa-file-pdf" style="color:var(--sa-danger); margin-right:6px;"></i>Enviar Informe Flexibilidad</h1>
+        <p id="fleEnvSub" class="sa-help-text" style="margin:4px 0 0;"></p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" onclick="closeEnviarFlexibilidadModal()" aria-label="Cerrar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <!-- Paso 1: Generar y guardar PDF en Drive -->
+      <div class="carta-channel-card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:700; font-size:0.9rem; color:var(--sa-primary);">1. Informe PDF en Carpeta Drive "Flexibilidad"</div>
+          <div id="flePdfStatusText" class="sa-help-text">Genera y guarda el PDF oficial con los resultados Sit and Reach del jugador.</div>
+          <a id="flePdfLink" href="#" target="_blank" rel="noopener" style="display:none; font-size:0.84rem; font-weight:700; color:var(--sa-accent); margin-top:4px;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver PDF generado en Google Drive
+          </a>
+        </div>
+        <button type="button" id="btnFleGenerarPdf" class="btn btn-primary btn-sm" onclick="generarYGuardarFlexibilidadPdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Guardar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales (Alumno / Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkFleWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="fleEnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkFleEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="fleEnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkFleWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="fleEnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkFleEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="fleEnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <div class="sa-field">
+        <label class="sa-label" for="fleEnvNota">Nota opcional del entrenador</label>
+        <input type="text" id="fleEnvNota" class="sa-input" placeholder="Ej. Excelente progresión en movilidad isquiotibial.">
+      </div>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarFlexibilidadModal()">Cancelar</button>
+      <button type="button" id="btnFleEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarFlexibilidadSeleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -4975,5 +5271,6 @@
   <?!= include('YoyoTestScript'); ?>
   <?!= include('Velocidad30Script'); ?>
   <?!= include('ResVelocidadScript'); ?>
+  <?!= include('FlexibilidadScript'); ?>
 </body>
 </html>
