@@ -488,11 +488,14 @@
 
   window.rvlOnFilterCodEvalChange = function () {
     var cod = el('rvlFilterCodEval') ? el('rvlFilterCodEval').value : '';
+    var depName = el('rvlFilterDeportista') ? el('rvlFilterDeportista').value : '';
     if (!cod) {
       rvlRenderHistoryTable();
       return;
     }
-    var rec = rvlState.registros.find(function (r) { return r.codEvaluacion === cod; });
+    var rec = rvlState.registros.find(function (r) {
+      return r.codEvaluacion === cod && (!depName || r.deportistas === depName);
+    }) || rvlState.registros.find(function (r) { return r.codEvaluacion === cod; });
     if (rec) rvlLoadRecordIntoForm(rec);
     rvlRenderHistoryTable();
   };
@@ -534,12 +537,15 @@
     }
 
     tbody.innerHTML = filtered.map(function (r) {
-      var isSel = rvlState.selectedRec && rvlState.selectedRec.codEvaluacion === r.codEvaluacion;
+      var isSel = rvlState.selectedRec && (
+        (r.rowNumber && rvlState.selectedRec.rowNumber === r.rowNumber) ||
+        (!r.rowNumber && rvlState.selectedRec.codEvaluacion === r.codEvaluacion && rvlState.selectedRec.nuip === r.nuip)
+      );
       var cls = rvlGetClasifClass(r.clasificacion);
       var badgeHtml = r.clasificacion
         ? '<span class="sa-badge ' + rvlEsc(cls || 'sa-badge-neutral') + '">' + rvlEsc(r.clasificacion) + '</span>'
         : '<span class="sa-badge sa-badge-neutral">—</span>';
-      return '<tr class="' + (isSel ? 'is-selected' : '') + '" style="cursor:pointer;" onclick="rvlSelectRowByCode(\'' + rvlEsc(r.codEvaluacion) + '\')">'
+      return '<tr class="' + (isSel ? 'is-selected' : '') + '" style="cursor:pointer;" onclick="rvlSelectRowByCode(\'' + rvlEsc(r.codEvaluacion) + '\', ' + Number(r.rowNumber || 0) + ')">'
         + '<td>' + rvlEsc(r.equipo || '—') + '</td>'
         + '<td><strong>' + rvlEsc(r.deportistas || '—') + '</strong><div style="font-size:0.75rem;color:var(--sa-muted);">' + rvlEsc(r.codEvaluacion) + '</div></td>'
         + '<td>' + rvlEsc(r.fechaEvaluacion || '—') + '</td>'
@@ -551,8 +557,9 @@
     }).join('');
   }
 
-  window.rvlSelectRowByCode = function (cod) {
-    var rec = rvlState.registros.find(function (r) { return r.codEvaluacion === cod; });
+  window.rvlSelectRowByCode = function (cod, rowNumber) {
+    var rec = (rowNumber ? rvlState.registros.find(function (r) { return Number(r.rowNumber) === Number(rowNumber); }) : null)
+      || rvlState.registros.find(function (r) { return r.codEvaluacion === cod; });
     if (rec) {
       rvlLoadRecordIntoForm(rec);
       rvlRenderHistoryTable();
