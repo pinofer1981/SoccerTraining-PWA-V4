@@ -1,0 +1,1013 @@
+<script>
+/* ============================================================================
+ * SOCCERTRAINING PWA — FASE 2 (EVALUACIÓN 08/09): RESISTENCIA / VELOCIDAD (RSA)
+ * Archivo: ResVelocidadScript.html
+ * Hoja: 🟢SoccerTraining → "ResVelocidad" (Tabla resvelocidad, gid=2059251519)
+ * Carpeta Drive PDFs: "Resistencia / Velocidad"
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  var RVL_AVATAR_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'
+    + '<rect width="120" height="120" rx="60" fill="#E0F2FE"/>'
+    + '<circle cx="60" cy="46" r="22" fill="#144382" opacity="0.28"/>'
+    + '<path d="M24 104c6-22 22-32 36-32s30 10 36 32" fill="#144382" opacity="0.28"/>'
+    + '</svg>'
+  );
+
+  var rvlState = {
+    loaded: false,
+    loading: false,
+    usingDemo: false,
+    mode: 'new', // 'new' | 'view' | 'edit'
+    nextCodigo: 'RVL0001',
+    equipos: [],
+    deportistas: [],
+    depByNuip: {},
+    registros: [],
+    selectedRec: null,
+    lastPdfInfo: null,
+    wabaConfigured: false
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function rvlNormNuip(val) {
+    var d = String(val === null || val === undefined ? '' : val).replace(/\D/g, '');
+    if (!d) return '';
+    return d.length < 10 ? d.padStart(10, '0') : d.slice(0, 10);
+  }
+
+  function rvlEsc(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function rvlFmtNum(v, dec) {
+    if (v === '' || v === null || v === undefined) return '';
+    var n = Number(String(v).replace(',', '.'));
+    if (isNaN(n)) return String(v);
+    return n.toFixed(dec);
+  }
+
+  function rvlTodayISO() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function rvlHasGas() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function rvlGetGasUrl() {
+    try {
+      return (localStorage.getItem('st_gas_webapp_url') || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function rvlGetClubInfo() {
+    var cs = getComputedStyle(document.documentElement);
+    var club = {};
+    var theme = {};
+    try {
+      club = JSON.parse(localStorage.getItem('st_club_profile') || '{}') || {};
+      theme = JSON.parse(localStorage.getItem('st_theme_colors') || '{}') || {};
+    } catch (e) {}
+    return {
+      name: club.nombre || 'SoccerTraining — SPORTACADEMY V4.1',
+      motto: club.lema || 'Informe de Evaluación de Resistencia a la Velocidad (RSA — 7 Sprints)',
+      email: club.email || '',
+      whatsapp: club.whatsapp || '',
+      logo: club.logoUrl || '',
+      primary: theme.primary || (cs.getPropertyValue('--sa-primary') || '#144382').trim(),
+      secondary: theme.secondary || (cs.getPropertyValue('--sa-secondary') || '#0D2E5C').trim(),
+      accent: theme.accent || (cs.getPropertyValue('--sa-accent') || '#0284C7').trim()
+    };
+  }
+
+  /* ==========================================================================
+   * SEMÁFORO DE FORMATO CONDICIONAL (30% fondo + 100% negrilla — resvelocidad)
+   * ========================================================================== */
+  var RVL_CLS_CLASSES = ['rvl-cls-excelente', 'rvl-cls-muybueno', 'rvl-cls-bueno', 'rvl-cls-aceptable', 'rvl-cls-deficiente'];
+
+  function rvlGetClasifClass(val) {
+    var v = String(val || '').trim().toUpperCase();
+    if (!v) return '';
+    if (v === 'EXCELENTE') return 'rvl-cls-excelente';
+    if (v === 'MUY BUENO') return 'rvl-cls-muybueno';
+    if (v === 'BUENO') return 'rvl-cls-bueno';
+    if (v === 'ACEPTABLE') return 'rvl-cls-aceptable';
+    if (v.indexOf('DEFICIENTE') !== -1) return 'rvl-cls-deficiente';
+    return '';
+  }
+
+  function rvlApplySemaphore(clasif) {
+    var inp = el('rvlClasificacion');
+    if (!inp) return;
+    RVL_CLS_CLASSES.forEach(function (c) { inp.classList.remove(c); });
+    var cls = rvlGetClasifClass(clasif);
+    if (cls) inp.classList.add(cls);
+  }
+
+  /**
+   * Replica exactamente la fórmula de ResVelocidad (Col Y y AA):
+   * IFF % = ((SUM / (MIN * COUNT)) - 1) * 100
+   * <=5: Excelente | <=7.9: Muy Bueno | <=10.9: Bueno | <=14.9: Aceptable | <=19.9: Deficiente | >=20: Muy Deficiente
+   */
+  function rvlCalcStatsFromSprints(arr) {
+    var vals = arr.map(function (v) { return Number(String(v || '').replace(',', '.')); })
+      .filter(function (n) { return !isNaN(n) && n > 0; });
+    if (!vals.length) {
+      return { total: '', prom: '', mejor: '', peor: '', iff: '', clasif: '' };
+    }
+    var sum = vals.reduce(function (a, b) { return a + b; }, 0);
+    var prom = sum / vals.length;
+    var mejor = Math.min.apply(null, vals);
+    var peor = Math.max.apply(null, vals);
+    var iff = mejor > 0 ? (((sum / (mejor * vals.length)) - 1) * 100) : 0;
+    var clasif = '';
+    if (vals.length >= 2) {
+      if (iff <= 5) clasif = 'Excelente';
+      else if (iff <= 7.9) clasif = 'Muy Bueno';
+      else if (iff <= 10.9) clasif = 'Bueno';
+      else if (iff <= 14.9) clasif = 'Aceptable';
+      else if (iff <= 19.9) clasif = 'Deficiente';
+      else clasif = 'Muy Deficiente';
+    }
+    return {
+      total: Number(sum.toFixed(2)),
+      prom: Number(prom.toFixed(2)),
+      mejor: Number(mejor.toFixed(2)),
+      peor: Number(peor.toFixed(2)),
+      iff: Number(iff.toFixed(2)),
+      clasif: clasif
+    };
+  }
+
+  function rvlNormalizePhotoUrl(url) {
+    var s = String(url || '').trim();
+    if (!s) return '';
+    if (s.indexOf('drive.google.com/thumbnail') !== -1) return s;
+    var m = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+    if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w400';
+    return s;
+  }
+
+  function rvlSetAvatar(url) {
+    var img = el('rvlFotoPreview');
+    if (!img) return;
+    var resolved = rvlNormalizePhotoUrl(url);
+    img.onerror = function () { img.onerror = null; img.src = RVL_AVATAR_FALLBACK; };
+    img.src = resolved || RVL_AVATAR_FALLBACK;
+  }
+
+  function rvlSetConnBanner(isLive, msg) {
+    var t = el('rvlConnText');
+    if (!t) return;
+    t.innerHTML = isLive
+      ? '<i class="fa-solid fa-circle-check" style="color:var(--sa-success); margin-right:6px;"></i> ' + msg
+      : '<i class="fa-solid fa-circle-info" style="color:var(--sa-accent); margin-right:6px;"></i> ' + msg;
+  }
+
+  function rvlShowCenteredNotice(type, title, text) {
+    if (typeof window.showDepStatusModal === 'function') {
+      window.showDepStatusModal(type, title, text);
+      return;
+    }
+    if (typeof window.showToast === 'function') {
+      window.showToast(text || title, type === 'danger' ? 'error' : type);
+    }
+  }
+
+  /* ==========================================================================
+   * DATOS DEMO FALLBACK (vista preliminar local sin conexión GAS)
+   * ========================================================================== */
+  function rvlLoadDemoData() {
+    var demoDeps = [
+      {
+        nuip: '1068434942', deportistas: 'Abraham Abisaad Dumar', equipo: '2014 Evolución',
+        posicionPrincipal: 'Defensa Central', fechaNacimiento: '2014-05-05', edadDecimal: 12.7,
+        pesoKg: 46.5, tallaCm: 158, sexo: 'Masculino', fotoUrl: '', linkFoto: '',
+        whatsappDeportista: '573001112233', correoDeportista: 'abraham.demo@club.com',
+        acudiente: 'Carlos Abisaad', whatsappAcudiente: '573009998877', correoAcudiente: 'acudiente.abraham@club.com'
+      },
+      {
+        nuip: '1074003245', deportistas: 'Mateo Herrera Ríos', equipo: '2012 Evolución',
+        posicionPrincipal: 'Extremo Derecho', fechaNacimiento: '2012-08-14', edadDecimal: 14.38,
+        pesoKg: 56.2, tallaCm: 168, sexo: 'Masculino', fotoUrl: '', linkFoto: '',
+        whatsappDeportista: '573104445566', correoDeportista: 'mateo.demo@club.com',
+        acudiente: 'Lucía Ríos', whatsappAcudiente: '573107778899', correoAcudiente: 'lucia.rios@club.com'
+      },
+      {
+        nuip: '1095331204', deportistas: 'Valentina Gómez Cruz', equipo: 'Sub-17 Femenino',
+        posicionPrincipal: 'Delantera', fechaNacimiento: '2009-11-22', edadDecimal: 17.11,
+        pesoKg: 55.4, tallaCm: 165, sexo: 'Femenino', fotoUrl: '', linkFoto: '',
+        whatsappDeportista: '573205556677', correoDeportista: 'valentina.demo@club.com',
+        acudiente: 'Andrés Gómez', whatsappAcudiente: '573201119988', correoAcudiente: 'andres.gomez@club.com'
+      }
+    ];
+    var demoRegs = [
+      {
+        rowNumber: 3, nuip: '1068434942', deportistas: 'Abraham Abisaad Dumar', equipo: '2014 Evolución',
+        posicionPrincipal: 'Defensa Central', fechaNacimiento: '2014-05-05', edad: 12.7, pesoKg: 46.5, tallaCm: 158, sexo: 'Masculino',
+        codEvaluacion: 'RVL0001', fechaEvaluacion: '2026-11-24',
+        sprint1: 7.00, sprint2: 7.67, sprint3: 6.80, sprint4: 7.00, sprint5: 6.99, sprint6: 7.47, sprint7: 7.00,
+        tiempoTotal: 49.93, promedioTiempo: 7.13, mejorTiempo: 6.80, peorTiempo: 7.67,
+        ifBangsbo: 0.87, ifFitzsimons: 4.89, velMs: 5.15,
+        clasificacion: 'Excelente', interpretacion: 'Muy buena resistencia a sprints repetidos',
+        fotoUrl: '', whatsappDeportista: '573001112233', correoDeportista: 'abraham.demo@club.com',
+        acudiente: 'Carlos Abisaad', whatsappAcudiente: '573009998877', correoAcudiente: 'acudiente.abraham@club.com'
+      },
+      {
+        rowNumber: 4, nuip: '1074003245', deportistas: 'Mateo Herrera Ríos', equipo: '2012 Evolución',
+        posicionPrincipal: 'Extremo Derecho', fechaNacimiento: '2012-08-14', edad: 14.38, pesoKg: 56.2, tallaCm: 168, sexo: 'Masculino',
+        codEvaluacion: 'RVL0002', fechaEvaluacion: '2026-11-25',
+        sprint1: 6.60, sprint2: 6.85, sprint3: 7.02, sprint4: 7.15, sprint5: 7.22, sprint6: 7.30, sprint7: 7.38,
+        tiempoTotal: 49.52, promedioTiempo: 7.07, mejorTiempo: 6.60, peorTiempo: 7.38,
+        ifBangsbo: 0.78, ifFitzsimons: 7.19, velMs: 5.30,
+        clasificacion: 'Muy Bueno', interpretacion: 'Nivel adecuado para la mayoría de futbolistas competitivos',
+        fotoUrl: '', whatsappDeportista: '573104445566', correoDeportista: 'mateo.demo@club.com',
+        acudiente: 'Lucía Ríos', whatsappAcudiente: '573107778899', correoAcudiente: 'lucia.rios@club.com'
+      },
+      {
+        rowNumber: 5, nuip: '1095331204', deportistas: 'Valentina Gómez Cruz', equipo: 'Sub-17 Femenino',
+        posicionPrincipal: 'Delantera', fechaNacimiento: '2009-11-22', edad: 17.11, pesoKg: 55.4, tallaCm: 165, sexo: 'Femenino',
+        codEvaluacion: 'RVL0003', fechaEvaluacion: '2026-11-26',
+        sprint1: 6.90, sprint2: 7.20, sprint3: 7.55, sprint4: 7.80, sprint5: 7.95, sprint6: 8.15, sprint7: 8.40,
+        tiempoTotal: 53.95, promedioTiempo: 7.71, mejorTiempo: 6.90, peorTiempo: 8.40,
+        ifBangsbo: 1.50, ifFitzsimons: 11.70, velMs: 5.07,
+        clasificacion: 'Aceptable', interpretacion: 'Fatiga elevada durante esfuerzos repetidos.',
+        fotoUrl: '', whatsappDeportista: '573205556677', correoDeportista: 'valentina.demo@club.com',
+        acudiente: 'Andrés Gómez', whatsappAcudiente: '573201119988', correoAcudiente: 'andres.gomez@club.com'
+      }
+    ];
+    rvlApplyBootstrap({
+      nextCodigo: 'RVL0004',
+      equipos: ['2012 Evolución', '2014 Evolución', 'Sub-17 Femenino'],
+      deportistas: demoDeps,
+      registros: demoRegs,
+      wabaConfigured: false
+    });
+  }
+
+  function rvlApplyBootstrap(data) {
+    if (!data) return;
+    rvlState.nextCodigo = data.nextCodigo || 'RVL0001';
+    rvlState.equipos = data.equipos || [];
+    rvlState.deportistas = data.deportistas || [];
+    rvlState.registros = data.registros || [];
+    rvlState.wabaConfigured = !!data.wabaConfigured;
+    rvlState.depByNuip = {};
+    rvlState.deportistas.forEach(function (d) {
+      if (d.nuip) rvlState.depByNuip[rvlNormNuip(d.nuip)] = d;
+    });
+    rvlState.loaded = true;
+
+    var badge = el('rvlTotalRegistrosBadge');
+    if (badge) badge.textContent = rvlState.registros.length + ' evaluaciones RVL';
+
+    if (rvlHasGas() || rvlGetGasUrl()) {
+      rvlSetConnBanner(true, 'Conectado a <code>🟢SoccerTraining → ResVelocidad (resvelocidad)</code> · ' + rvlState.deportistas.length + ' deportistas sincronizados.');
+    } else {
+      rvlSetConnBanner(false, 'Modo Vista Preliminar local · <code>ResVelocidad (resvelocidad)</code>.');
+    }
+
+    var wabaBadge = el('rvlWabaBadge');
+    if (wabaBadge) {
+      wabaBadge.textContent = rvlState.wabaConfigured
+        ? 'WhatsApp Business API Conectado'
+        : 'WhatsApp del Usuario (wa.me +57)';
+    }
+
+    rvlPopulateFilterEquipos();
+    rvlRenderHistoryTable();
+
+    if (rvlState.mode === 'new') {
+      var codEl = el('rvlCodEvaluacion');
+      if (codEl && !codEl.value) codEl.value = rvlState.nextCodigo;
+    }
+  }
+
+  function rvlCallServer(action, payload, onSuccess, onError) {
+    var gasUrl = rvlGetGasUrl();
+    if (rvlHasGas()) {
+      var runner = google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && (res.status === 'ok' || res.ok)) onSuccess(res);
+          else onError((res && res.message) || 'Error desconocido en servidor.');
+        })
+        .withFailureHandler(function (err) {
+          onError((err && err.message) || String(err));
+        });
+      if (action === 'rvlBootstrap') runner.getResVelocidadBootstrap();
+      else if (action === 'rvlGuardar') runner.guardarResVelocidad(payload);
+      else if (action === 'rvlEditar') runner.editarResVelocidadPorCodigo(payload);
+      else if (action === 'rvlEliminar') runner.eliminarResVelocidadPorCodigo(payload.codEvaluacion);
+      else if (action === 'rvlGenerarPdf') runner.generarInformeResVelocidadPdf(payload);
+      else if (action === 'rvlEnviarResVelocidad') runner.enviarInformeResVelocidad(payload);
+      return;
+    }
+
+    if (gasUrl) {
+      var isGet = action === 'rvlBootstrap';
+      var url = isGet ? (gasUrl + (gasUrl.indexOf('?') === -1 ? '?' : '&') + 'action=' + encodeURIComponent(action)) : gasUrl;
+      var opts = isGet
+        ? { method: 'GET' }
+        : { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, payload: payload || {} }) };
+      fetch(url, opts)
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && (res.status === 'ok' || res.ok)) onSuccess(res);
+          else onError((res && res.message) || 'Respuesta inválida del servidor.');
+        })
+        .catch(function (err) { onError(err.message || String(err)); });
+      return;
+    }
+
+    // Modo demo local (sin GAS)
+    setTimeout(function () {
+      if (action === 'rvlBootstrap') {
+        rvlLoadDemoData();
+        onSuccess({ status: 'ok', data: rvlState });
+      } else if (action === 'rvlGuardar') {
+        var newCod = rvlState.nextCodigo;
+        var dep = rvlState.depByNuip[rvlNormNuip(payload.nuip)] || {};
+        var st = rvlCalcStatsFromSprints([payload.sprint1, payload.sprint2, payload.sprint3, payload.sprint4, payload.sprint5, payload.sprint6, payload.sprint7]);
+        var rec = {
+          rowNumber: rvlState.registros.length + 3,
+          nuip: rvlNormNuip(payload.nuip),
+          deportistas: dep.deportistas || '',
+          equipo: dep.equipo || '',
+          posicionPrincipal: dep.posicionPrincipal || '',
+          fechaNacimiento: dep.fechaNacimiento || '',
+          edad: dep.edadDecimal || '',
+          pesoKg: dep.pesoKg || '',
+          tallaCm: dep.tallaCm || '',
+          sexo: dep.sexo || '',
+          codEvaluacion: newCod,
+          fechaEvaluacion: payload.fechaEvaluacion,
+          sprint1: payload.sprint1, sprint2: payload.sprint2, sprint3: payload.sprint3,
+          sprint4: payload.sprint4, sprint5: payload.sprint5, sprint6: payload.sprint6, sprint7: payload.sprint7,
+          tiempoTotal: st.total, promedioTiempo: st.prom, mejorTiempo: st.mejor, peorTiempo: st.peor,
+          ifFitzsimons: st.iff, clasificacion: st.clasif,
+          fotoUrl: dep.fotoUrl || '', whatsappDeportista: dep.whatsappDeportista || '',
+          correoDeportista: dep.correoDeportista || '', acudiente: dep.acudiente || '',
+          whatsappAcudiente: dep.whatsappAcudiente || '', correoAcudiente: dep.correoAcudiente || ''
+        };
+        rvlState.registros.push(rec);
+        var nextNum = parseInt(newCod.replace(/\D/g, ''), 10) + 1;
+        rvlState.nextCodigo = 'RVL' + String(nextNum).padStart(4, '0');
+        onSuccess({ status: 'ok', message: 'Evaluación Resistencia / Velocidad ' + newCod + ' guardada (Vista Previa).', data: { codEvaluacion: newCod, registro: rec, bootstrap: rvlState } });
+      } else if (action === 'rvlEditar') {
+        var idx = rvlState.registros.findIndex(function (r) { return r.codEvaluacion === payload.codEvaluacion; });
+        if (idx >= 0) {
+          var r = rvlState.registros[idx];
+          r.fechaEvaluacion = payload.fechaEvaluacion;
+          r.sprint1 = payload.sprint1; r.sprint2 = payload.sprint2; r.sprint3 = payload.sprint3;
+          r.sprint4 = payload.sprint4; r.sprint5 = payload.sprint5; r.sprint6 = payload.sprint6; r.sprint7 = payload.sprint7;
+          var ste = rvlCalcStatsFromSprints([r.sprint1, r.sprint2, r.sprint3, r.sprint4, r.sprint5, r.sprint6, r.sprint7]);
+          r.tiempoTotal = ste.total; r.promedioTiempo = ste.prom; r.mejorTiempo = ste.mejor; r.peorTiempo = ste.peor;
+          r.ifFitzsimons = ste.iff; r.clasificacion = ste.clasif;
+          onSuccess({ status: 'ok', message: 'Evaluación Resistencia / Velocidad ' + r.codEvaluacion + ' editada (Vista Previa).', data: { codEvaluacion: r.codEvaluacion, registro: r, bootstrap: rvlState } });
+        } else {
+          onError('Registro no encontrado.');
+        }
+      } else if (action === 'rvlEliminar') {
+        rvlState.registros = rvlState.registros.filter(function (r) { return r.codEvaluacion !== payload.codEvaluacion; });
+        onSuccess({ status: 'ok', message: 'Evaluación ' + payload.codEvaluacion + ' eliminada (Vista Previa).', data: { codEvaluacion: payload.codEvaluacion, bootstrap: rvlState } });
+      } else if (action === 'rvlGenerarPdf') {
+        var rPdf = payload.registro || {};
+        onSuccess({
+          status: 'ok',
+          message: 'PDF generado en modo Vista Previa.',
+          data: {
+            fileId: 'DEMO_RVL_PDF',
+            fileName: (rPdf.codEvaluacion || 'RVL') + ' - ' + (rPdf.deportistas || 'Deportista') + '.pdf',
+            driveUrl: 'https://drive.google.com/drive/folders/1hRB222ucHCbMfS_btkSn97CZNNZxMcFu',
+            base64: ''
+          }
+        });
+      } else if (action === 'rvlEnviarResVelocidad') {
+        var waLinks = [];
+        var recEnv = payload.registro || {};
+        var ch = payload.canales || {};
+        var msg = 'Informe Resistencia / Velocidad (' + (recEnv.codEvaluacion || '') + ') - ' + (recEnv.deportistas || '');
+        if (ch.waAlumno && recEnv.whatsappDeportista) {
+          waLinks.push({ label: 'Alumno', phone: recEnv.whatsappDeportista, url: 'https://wa.me/' + recEnv.whatsappDeportista + '?text=' + encodeURIComponent(msg) });
+        }
+        if (ch.waAcudiente && recEnv.whatsappAcudiente) {
+          waLinks.push({ label: 'Acudiente', phone: recEnv.whatsappAcudiente, url: 'https://wa.me/' + recEnv.whatsappAcudiente + '?text=' + encodeURIComponent(msg) });
+        }
+        onSuccess({ status: 'ok', message: 'Enviado Correctamente', data: { enviados: ['Simulación'], waLinks: waLinks, pdfInfo: payload.pdfInfo } });
+      }
+    }, 240);
+  }
+
+  /* ==========================================================================
+   * FILTROS EN CASCADA (Equipos -> Deportistas -> Cod Evaluación)
+   * ========================================================================== */
+  function rvlPopulateFilterEquipos() {
+    var sel = el('rvlFilterEquipo');
+    if (!sel) return;
+    var current = sel.value;
+    var html = '<option value="">— Todos los equipos —</option>';
+    rvlState.equipos.forEach(function (eq) {
+      html += '<option value="' + rvlEsc(eq) + '">' + rvlEsc(eq) + '</option>';
+    });
+    sel.innerHTML = html;
+    if (current && rvlState.equipos.indexOf(current) !== -1) sel.value = current;
+  }
+
+  window.rvlOnFilterEquipoChange = function () {
+    var eq = el('rvlFilterEquipo') ? el('rvlFilterEquipo').value : '';
+    var selDep = el('rvlFilterDeportista');
+    var selCod = el('rvlFilterCodEval');
+    if (selCod) {
+      selCod.innerHTML = '<option value="">— Seleccione primero un deportista —</option>';
+      selCod.disabled = true;
+    }
+    if (!selDep) return;
+    if (!eq) {
+      selDep.innerHTML = '<option value="">— Seleccione primero un equipo —</option>';
+      selDep.disabled = true;
+      rvlRenderHistoryTable();
+      return;
+    }
+    var depMap = {};
+    rvlState.deportistas.forEach(function (d) {
+      if (d.equipo === eq && d.deportistas) depMap[d.deportistas] = d.nuip;
+    });
+    rvlState.registros.forEach(function (r) {
+      if (r.equipo === eq && r.deportistas) depMap[r.deportistas] = r.nuip;
+    });
+    var names = Object.keys(depMap).sort();
+    var html = '<option value="">— Todos los deportistas del equipo —</option>';
+    names.forEach(function (n) {
+      html += '<option value="' + rvlEsc(n) + '">' + rvlEsc(n) + '</option>';
+    });
+    selDep.innerHTML = html;
+    selDep.disabled = false;
+    rvlRenderHistoryTable();
+  };
+
+  window.rvlOnFilterDeportistaChange = function () {
+    var eq = el('rvlFilterEquipo') ? el('rvlFilterEquipo').value : '';
+    var depName = el('rvlFilterDeportista') ? el('rvlFilterDeportista').value : '';
+    var selCod = el('rvlFilterCodEval');
+    if (!selCod) return;
+    if (!depName) {
+      selCod.innerHTML = '<option value="">— Seleccione primero un deportista —</option>';
+      selCod.disabled = true;
+      rvlRenderHistoryTable();
+      return;
+    }
+    var evals = rvlState.registros.filter(function (r) {
+      return (!eq || r.equipo === eq) && r.deportistas === depName;
+    });
+    if (!evals.length) {
+      selCod.innerHTML = '<option value="">— Sin evaluaciones registradas —</option>';
+      selCod.disabled = true;
+    } else {
+      var html = '<option value="">— Seleccione una evaluación (' + evals.length + ') —</option>';
+      evals.forEach(function (r) {
+        html += '<option value="' + rvlEsc(r.codEvaluacion) + '">' + rvlEsc(r.codEvaluacion) + ' · ' + rvlEsc(r.fechaEvaluacion || '') + '</option>';
+      });
+      selCod.innerHTML = html;
+      selCod.disabled = false;
+    }
+    rvlRenderHistoryTable();
+  };
+
+  window.rvlOnFilterCodEvalChange = function () {
+    var cod = el('rvlFilterCodEval') ? el('rvlFilterCodEval').value : '';
+    if (!cod) {
+      rvlRenderHistoryTable();
+      return;
+    }
+    var rec = rvlState.registros.find(function (r) { return r.codEvaluacion === cod; });
+    if (rec) rvlLoadRecordIntoForm(rec);
+    rvlRenderHistoryTable();
+  };
+
+  /* ==========================================================================
+   * TABLA DE HISTÓRICOS RESISTENCIA / VELOCIDAD (vacía si no hay filtros activos)
+   * ========================================================================== */
+  function rvlRenderHistoryTable() {
+    var tbody = el('rvlHistoryBody');
+    var countBadge = el('rvlHistoryCountBadge');
+    if (!tbody) return;
+
+    var eq = el('rvlFilterEquipo') ? el('rvlFilterEquipo').value : '';
+    var dep = el('rvlFilterDeportista') ? el('rvlFilterDeportista').value : '';
+    var cod = el('rvlFilterCodEval') ? el('rvlFilterCodEval').value : '';
+
+    if (!eq && !dep && !cod) {
+      if (countBadge) countBadge.textContent = 'Sin filtro activo';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--sa-muted);">'
+        + 'Aplica un filtro superior (Equipo, Deportista o Cod Evaluación) para consultar la Tabla de Históricos Resistencia / Velocidad.'
+        + '</td></tr>';
+      return;
+    }
+
+    var filtered = rvlState.registros.filter(function (r) {
+      if (eq && r.equipo !== eq) return false;
+      if (dep && r.deportistas !== dep) return false;
+      if (cod && r.codEvaluacion !== cod) return false;
+      return true;
+    });
+
+    if (countBadge) countBadge.textContent = filtered.length + ' registro' + (filtered.length === 1 ? '' : 's');
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--sa-muted);">'
+        + 'No se encontraron evaluaciones de Resistencia / Velocidad para el filtro seleccionado.'
+        + '</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(function (r) {
+      var isSel = rvlState.selectedRec && rvlState.selectedRec.codEvaluacion === r.codEvaluacion;
+      var cls = rvlGetClasifClass(r.clasificacion);
+      var badgeHtml = r.clasificacion
+        ? '<span class="sa-badge ' + rvlEsc(cls || 'sa-badge-neutral') + '">' + rvlEsc(r.clasificacion) + '</span>'
+        : '<span class="sa-badge sa-badge-neutral">—</span>';
+      return '<tr class="' + (isSel ? 'is-selected' : '') + '" style="cursor:pointer;" onclick="rvlSelectRowByCode(\'' + rvlEsc(r.codEvaluacion) + '\')">'
+        + '<td>' + rvlEsc(r.equipo || '—') + '</td>'
+        + '<td><strong>' + rvlEsc(r.deportistas || '—') + '</strong><div style="font-size:0.75rem;color:var(--sa-muted);">' + rvlEsc(r.codEvaluacion) + '</div></td>'
+        + '<td>' + rvlEsc(r.fechaEvaluacion || '—') + '</td>'
+        + '<td>' + rvlEsc(r.posicionPrincipal || '—') + '</td>'
+        + '<td><strong>' + rvlEsc(r.tiempoTotal !== '' ? rvlFmtNum(r.tiempoTotal, 2) + ' s' : '—') + '</strong></td>'
+        + '<td>' + rvlEsc(r.promedioTiempo !== '' ? rvlFmtNum(r.promedioTiempo, 2) + ' s' : '—') + '</td>'
+        + '<td>' + badgeHtml + '</td>'
+        + '</tr>';
+    }).join('');
+  }
+
+  window.rvlSelectRowByCode = function (cod) {
+    var rec = rvlState.registros.find(function (r) { return r.codEvaluacion === cod; });
+    if (rec) {
+      rvlLoadRecordIntoForm(rec);
+      rvlRenderHistoryTable();
+    }
+  };
+
+  /* ==========================================================================
+   * CARGA DE REGISTRO, MODOS Y CÁLCULO EN VIVO
+   * ========================================================================== */
+  function rvlSetEditableFieldsDisabled(disabled) {
+    ['rvlNuip', 'rvlFechaEvaluacion', 'rvlSprint1', 'rvlSprint2', 'rvlSprint3', 'rvlSprint4', 'rvlSprint5', 'rvlSprint6', 'rvlSprint7'].forEach(function (id) {
+      var node = el(id);
+      if (node) node.disabled = disabled;
+    });
+    var btnSearch = el('btnRvlBuscarNuip');
+    if (btnSearch) btnSearch.disabled = disabled;
+  }
+
+  function rvlSetMode(mode) {
+    rvlState.mode = mode;
+    var badge = el('rvlModoBadge');
+    var bGuardar = el('btnRvlGuardar');
+    var bEditar = el('btnRvlEditar');
+    var bGuardarEd = el('btnRvlGuardarEdicion');
+    var bEliminar = el('btnRvlEliminar');
+    var bEnviar = el('btnRvlEnviar');
+
+    if (mode === 'new') {
+      if (badge) badge.textContent = 'Nuevo Registro';
+      rvlSetEditableFieldsDisabled(false);
+      if (bGuardar) bGuardar.disabled = false;
+      if (bEditar) bEditar.disabled = true;
+      if (bGuardarEd) bGuardarEd.disabled = true;
+      if (bEliminar) bEliminar.disabled = true;
+      if (bEnviar) bEnviar.disabled = true;
+    } else if (mode === 'view') {
+      if (badge) badge.textContent = 'Consulta (' + (rvlState.selectedRec ? rvlState.selectedRec.codEvaluacion : '') + ')';
+      rvlSetEditableFieldsDisabled(true);
+      if (bGuardar) bGuardar.disabled = true;
+      if (bEditar) bEditar.disabled = false;
+      if (bGuardarEd) bGuardarEd.disabled = true;
+      if (bEliminar) bEliminar.disabled = false;
+      if (bEnviar) bEnviar.disabled = false;
+    } else if (mode === 'edit') {
+      if (badge) badge.textContent = 'Edición (' + (rvlState.selectedRec ? rvlState.selectedRec.codEvaluacion : '') + ')';
+      rvlSetEditableFieldsDisabled(false);
+      if (el('rvlNuip')) el('rvlNuip').disabled = true;
+      if (el('btnRvlBuscarNuip')) el('btnRvlBuscarNuip').disabled = true;
+      if (bGuardar) bGuardar.disabled = true;
+      if (bEditar) bEditar.disabled = true;
+      if (bGuardarEd) bGuardarEd.disabled = false;
+      if (bEliminar) bEliminar.disabled = false;
+      if (bEnviar) bEnviar.disabled = false;
+    }
+  }
+
+  function rvlLoadRecordIntoForm(rec) {
+    rvlState.selectedRec = rec;
+    rvlState.lastPdfInfo = null;
+    if (el('rvlNuip')) el('rvlNuip').value = rec.nuip || '';
+    if (el('rvlDeportista')) el('rvlDeportista').value = rec.deportistas || '';
+    if (el('rvlEquipo')) el('rvlEquipo').value = rec.equipo || '';
+    if (el('rvlPosicion')) el('rvlPosicion').value = rec.posicionPrincipal || '';
+    if (el('rvlFechaNacimiento')) el('rvlFechaNacimiento').value = rec.fechaNacimiento || '';
+    if (el('rvlEdad')) el('rvlEdad').value = rec.edad !== '' ? rvlFmtNum(rec.edad, 2) : '';
+    if (el('rvlPeso')) el('rvlPeso').value = rec.pesoKg !== '' ? rvlFmtNum(rec.pesoKg, 2) : '';
+    if (el('rvlTalla')) el('rvlTalla').value = rec.tallaCm !== '' ? String(rec.tallaCm) : '';
+    if (el('rvlSexo')) el('rvlSexo').value = rec.sexo || '';
+    rvlSetAvatar(rec.fotoUrl || rec.linkFoto || '');
+
+    if (el('rvlCodEvaluacion')) el('rvlCodEvaluacion').value = rec.codEvaluacion || '';
+    if (el('rvlFechaEvaluacion')) el('rvlFechaEvaluacion').value = rec.fechaEvaluacion || '';
+    for (var i = 1; i <= 7; i++) {
+      var val = rec['sprint' + i];
+      if (el('rvlSprint' + i)) el('rvlSprint' + i).value = val !== '' && val !== undefined ? rvlFmtNum(val, 2) : '';
+    }
+    if (el('rvlTiempoTotal')) el('rvlTiempoTotal').value = rec.tiempoTotal !== '' ? rvlFmtNum(rec.tiempoTotal, 2) : '';
+    if (el('rvlPromedioTiempo')) el('rvlPromedioTiempo').value = rec.promedioTiempo !== '' ? rvlFmtNum(rec.promedioTiempo, 2) : '';
+    if (el('rvlMejorTiempo')) el('rvlMejorTiempo').value = rec.mejorTiempo !== '' ? rvlFmtNum(rec.mejorTiempo, 2) : '';
+    if (el('rvlPeorTiempo')) el('rvlPeorTiempo').value = rec.peorTiempo !== '' ? rvlFmtNum(rec.peorTiempo, 2) : '';
+    if (el('rvlClasificacion')) el('rvlClasificacion').value = rec.clasificacion || '';
+    rvlApplySemaphore(rec.clasificacion);
+
+    rvlSetMode('view');
+  }
+
+  window.rvlRecalcPreview = function () {
+    var sprints = [];
+    for (var i = 1; i <= 7; i++) {
+      sprints.push(el('rvlSprint' + i) ? el('rvlSprint' + i).value : '');
+    }
+    var st = rvlCalcStatsFromSprints(sprints);
+    if (el('rvlTiempoTotal')) el('rvlTiempoTotal').value = st.total !== '' ? st.total.toFixed(2) : '';
+    if (el('rvlPromedioTiempo')) el('rvlPromedioTiempo').value = st.prom !== '' ? st.prom.toFixed(2) : '';
+    if (el('rvlMejorTiempo')) el('rvlMejorTiempo').value = st.mejor !== '' ? st.mejor.toFixed(2) : '';
+    if (el('rvlPeorTiempo')) el('rvlPeorTiempo').value = st.peor !== '' ? st.peor.toFixed(2) : '';
+    if (el('rvlClasificacion')) el('rvlClasificacion').value = st.clasif || '';
+    rvlApplySemaphore(st.clasif);
+  };
+
+  window.rvlBuscarPorNuip = function (showAlertIfMissing) {
+    var nuipInput = el('rvlNuip');
+    if (!nuipInput) return false;
+    var norm = rvlNormNuip(nuipInput.value);
+    if (!norm) {
+      if (showAlertIfMissing) rvlShowCenteredNotice('warning', 'NUIP Requerido', 'Ingresa un número de NUIP para consultar.');
+      return false;
+    }
+    nuipInput.value = norm;
+    var dep = rvlState.depByNuip[norm];
+    if (!dep) {
+      ['rvlDeportista', 'rvlEquipo', 'rvlPosicion', 'rvlFechaNacimiento', 'rvlEdad', 'rvlPeso', 'rvlTalla', 'rvlSexo'].forEach(function (id) {
+        if (el(id)) el(id).value = '';
+      });
+      rvlSetAvatar('');
+      if (showAlertIfMissing) {
+        rvlShowCenteredNotice('danger', 'No se Encuentra Registrado', 'No se Encuentra Registrado');
+      }
+      return false;
+    }
+    if (el('rvlDeportista')) el('rvlDeportista').value = dep.deportistas || '';
+    if (el('rvlEquipo')) el('rvlEquipo').value = dep.equipo || '';
+    if (el('rvlPosicion')) el('rvlPosicion').value = dep.posicionPrincipal || '';
+    if (el('rvlFechaNacimiento')) el('rvlFechaNacimiento').value = dep.fechaNacimiento || '';
+    if (el('rvlEdad')) el('rvlEdad').value = dep.edadDecimal !== '' ? rvlFmtNum(dep.edadDecimal, 2) : '';
+    if (el('rvlPeso')) el('rvlPeso').value = dep.pesoKg !== '' ? rvlFmtNum(dep.pesoKg, 2) : '';
+    if (el('rvlTalla')) el('rvlTalla').value = dep.tallaCm !== '' ? String(dep.tallaCm) : '';
+    if (el('rvlSexo')) el('rvlSexo').value = dep.sexo || '';
+    rvlSetAvatar(dep.fotoUrl || dep.linkFoto || '');
+    return true;
+  };
+
+  /* ==========================================================================
+   * ACCIONES DEL FORMULARIO (Nuevo, Guardar, Editar, Guardar Edición, Eliminar, Limpiar)
+   * ========================================================================== */
+  window.rvlLimpiarFormulario = function () {
+    rvlState.selectedRec = null;
+    rvlState.lastPdfInfo = null;
+    [
+      'rvlNuip', 'rvlDeportista', 'rvlEquipo', 'rvlPosicion', 'rvlFechaNacimiento',
+      'rvlEdad', 'rvlPeso', 'rvlTalla', 'rvlSexo',
+      'rvlSprint1', 'rvlSprint2', 'rvlSprint3', 'rvlSprint4', 'rvlSprint5', 'rvlSprint6', 'rvlSprint7',
+      'rvlTiempoTotal', 'rvlPromedioTiempo', 'rvlMejorTiempo', 'rvlPeorTiempo', 'rvlClasificacion'
+    ].forEach(function (id) {
+      if (el(id)) el(id).value = '';
+    });
+    if (el('rvlCodEvaluacion')) el('rvlCodEvaluacion').value = rvlState.nextCodigo || 'RVL0001';
+    if (el('rvlFechaEvaluacion')) el('rvlFechaEvaluacion').value = rvlTodayISO();
+    rvlApplySemaphore('');
+    rvlSetAvatar('');
+    if (el('rvlFilterEquipo')) el('rvlFilterEquipo').value = '';
+    if (el('rvlFilterDeportista')) {
+      el('rvlFilterDeportista').innerHTML = '<option value="">— Seleccione primero un equipo —</option>';
+      el('rvlFilterDeportista').disabled = true;
+    }
+    if (el('rvlFilterCodEval')) {
+      el('rvlFilterCodEval').innerHTML = '<option value="">— Seleccione primero un deportista —</option>';
+      el('rvlFilterCodEval').disabled = true;
+    }
+    rvlSetMode('new');
+    rvlRenderHistoryTable();
+  };
+
+  window.rvlNuevoRegistro = function () {
+    rvlLimpiarFormulario();
+    if (el('rvlNuip')) el('rvlNuip').focus();
+    if (typeof window.showToast === 'function') window.showToast('Formulario listo para nueva evaluación Resistencia / Velocidad.', 'info');
+  };
+
+  window.rvlActivarEdicion = function () {
+    if (!rvlState.selectedRec) return;
+    rvlSetMode('edit');
+    if (el('rvlFechaEvaluacion')) el('rvlFechaEvaluacion').focus();
+  };
+
+  function rvlCollectPayload() {
+    return {
+      codEvaluacion: el('rvlCodEvaluacion') ? el('rvlCodEvaluacion').value.trim() : '',
+      nuip: rvlNormNuip(el('rvlNuip') ? el('rvlNuip').value : ''),
+      fechaEvaluacion: el('rvlFechaEvaluacion') ? el('rvlFechaEvaluacion').value : '',
+      sprint1: el('rvlSprint1') ? el('rvlSprint1').value : '',
+      sprint2: el('rvlSprint2') ? el('rvlSprint2').value : '',
+      sprint3: el('rvlSprint3') ? el('rvlSprint3').value : '',
+      sprint4: el('rvlSprint4') ? el('rvlSprint4').value : '',
+      sprint5: el('rvlSprint5') ? el('rvlSprint5').value : '',
+      sprint6: el('rvlSprint6') ? el('rvlSprint6').value : '',
+      sprint7: el('rvlSprint7') ? el('rvlSprint7').value : ''
+    };
+  }
+
+  function rvlValidateForm(p) {
+    if (!p.nuip) {
+      rvlShowCenteredNotice('warning', 'NUIP Obligatorio', 'Ingresa un NUIP válido antes de guardar.');
+      return false;
+    }
+    if (!rvlState.depByNuip[p.nuip]) {
+      rvlShowCenteredNotice('danger', 'No se Encuentra Registrado', 'No se Encuentra Registrado');
+      return false;
+    }
+    if (!p.fechaEvaluacion) {
+      rvlShowCenteredNotice('warning', 'Fecha Requerida', 'Selecciona la Fecha de Evaluación.');
+      return false;
+    }
+    var hasAny = [p.sprint1, p.sprint2, p.sprint3, p.sprint4, p.sprint5, p.sprint6, p.sprint7].some(function (v) {
+      return v !== '' && !isNaN(Number(v)) && Number(v) > 0;
+    });
+    if (!hasAny) {
+      rvlShowCenteredNotice('warning', 'Tiempos Requeridos', 'Ingresa al menos un tiempo de Sprint válido (Sprint 1 a Sprint 7).');
+      return false;
+    }
+    return true;
+  }
+
+  window.rvlGuardarNuevo = function () {
+    var p = rvlCollectPayload();
+    if (!rvlValidateForm(p)) return;
+    var btn = el('btnRvlGuardar');
+    if (btn) btn.disabled = true;
+    rvlCallServer('rvlGuardar', p, function (res) {
+      if (res.data && res.data.bootstrap) rvlApplyBootstrap(res.data.bootstrap);
+      rvlLimpiarFormulario();
+      rvlShowCenteredNotice('success', 'Guardado con Éxito', res.message || 'Evaluación Resistencia / Velocidad guardada correctamente.');
+    }, function (errMsg) {
+      if (btn) btn.disabled = false;
+      rvlShowCenteredNotice('danger', 'Error al Guardar', errMsg);
+    });
+  };
+
+  window.rvlGuardarEdicion = function () {
+    var p = rvlCollectPayload();
+    if (!p.codEvaluacion) return;
+    if (!rvlValidateForm(p)) return;
+    var btn = el('btnRvlGuardarEdicion');
+    if (btn) btn.disabled = true;
+    rvlCallServer('rvlEditar', p, function (res) {
+      if (res.data && res.data.bootstrap) rvlApplyBootstrap(res.data.bootstrap);
+      rvlLimpiarFormulario();
+      rvlShowCenteredNotice('success', 'Edición Guardada', res.message || 'Evaluación Resistencia / Velocidad actualizada correctamente.');
+    }, function (errMsg) {
+      if (btn) btn.disabled = false;
+      rvlShowCenteredNotice('danger', 'Error al Editar', errMsg);
+    });
+  };
+
+  window.rvlAbrirConfirmEliminar = function () {
+    if (!rvlState.selectedRec) return;
+    var lbl = el('rvlDeleteTargetLabel');
+    if (lbl) {
+      lbl.textContent = rvlState.selectedRec.codEvaluacion + ' — ' + (rvlState.selectedRec.deportistas || '') + ' (' + (rvlState.selectedRec.fechaEvaluacion || '') + ')';
+    }
+    var dlg = el('rvlConfirmDeleteModal');
+    if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+  };
+
+  window.rvlConfirmarEliminar = function () {
+    if (!rvlState.selectedRec) return;
+    var cod = rvlState.selectedRec.codEvaluacion;
+    var dlg = el('rvlConfirmDeleteModal');
+    if (dlg) dlg.close();
+    rvlCallServer('rvlEliminar', { codEvaluacion: cod }, function (res) {
+      if (res.data && res.data.bootstrap) rvlApplyBootstrap(res.data.bootstrap);
+      rvlLimpiarFormulario();
+      rvlShowCenteredNotice('success', 'Eliminado Correctamente', res.message || 'Registro eliminado de resvelocidad.');
+    }, function (errMsg) {
+      rvlShowCenteredNotice('danger', 'Error al Eliminar', errMsg);
+    });
+  };
+
+  /* ==========================================================================
+   * MODAL ENVIAR RESISTENCIA / VELOCIDAD (PDF EN DRIVE + WHATSAPP / CORREO)
+   * ========================================================================== */
+  window.openEnviarResVelocidadModal = function () {
+    if (!rvlState.selectedRec) {
+      rvlShowCenteredNotice('warning', 'Selecciona una Evaluación', 'Primero guarda o selecciona una evaluación de Resistencia / Velocidad.');
+      return;
+    }
+    var rec = rvlState.selectedRec;
+    rvlState.lastPdfInfo = null;
+    if (el('rvlEnvCodEval')) el('rvlEnvCodEval').value = rec.codEvaluacion || '';
+    if (el('rvlEnvDeportista')) el('rvlEnvDeportista').value = rec.deportistas || '';
+    if (el('rvlEnvResumen')) {
+      el('rvlEnvResumen').value = (rec.tiempoTotal !== '' ? rvlFmtNum(rec.tiempoTotal, 2) + ' s' : '—')
+        + ' · Prom: ' + (rec.promedioTiempo !== '' ? rvlFmtNum(rec.promedioTiempo, 2) + ' s' : '—')
+        + ' · ' + (rec.clasificacion || '—');
+    }
+    if (el('rvlEnvWaAlumno')) el('rvlEnvWaAlumno').value = rec.whatsappDeportista || '';
+    if (el('rvlEnvEmailAlumno')) el('rvlEnvEmailAlumno').value = rec.correoDeportista || '';
+    if (el('rvlEnvWaAcudiente')) el('rvlEnvWaAcudiente').value = rec.whatsappAcudiente || '';
+    if (el('rvlEnvEmailAcudiente')) el('rvlEnvEmailAcudiente').value = rec.correoAcudiente || '';
+
+    if (el('chkRvlWaAlumno')) el('chkRvlWaAlumno').checked = !!rec.whatsappDeportista;
+    if (el('chkRvlEmailAlumno')) el('chkRvlEmailAlumno').checked = !!rec.correoDeportista;
+    if (el('chkRvlWaAcudiente')) el('chkRvlWaAcudiente').checked = !!rec.whatsappAcudiente;
+    if (el('chkRvlEmailAcudiente')) el('chkRvlEmailAcudiente').checked = !!rec.correoAcudiente;
+
+    if (el('rvlPdfStatus')) {
+      el('rvlPdfStatus').innerHTML = '<span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>Resistencia / Velocidad</code> y descargarlo.</span>';
+    }
+    if (el('btnRvlEnviarConfirm')) el('btnRvlEnviarConfirm').disabled = true;
+
+    var dlg = el('rvlEnviarModal');
+    if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+  };
+
+  window.closeEnviarResVelocidadModal = function () {
+    var dlg = el('rvlEnviarModal');
+    if (dlg) dlg.close();
+  };
+
+  window.generarYGuardarResVelocidadPdf = function () {
+    if (!rvlState.selectedRec) return;
+    var btn = el('btnRvlGenerarPdf');
+    var statusEl = el('rvlPdfStatus');
+    if (btn) btn.disabled = true;
+    if (statusEl) statusEl.innerHTML = '<span class="sa-badge sa-badge-accent"><i class="fa-solid fa-spinner fa-spin"></i> Generando PDF en Drive (Resistencia / Velocidad)...</span>';
+
+    rvlCallServer('rvlGenerarPdf', {
+      registro: rvlState.selectedRec,
+      club: rvlGetClubInfo()
+    }, function (res) {
+      if (btn) btn.disabled = false;
+      rvlState.lastPdfInfo = res.data || null;
+      if (el('btnRvlEnviarConfirm')) el('btnRvlEnviarConfirm').disabled = false;
+      if (statusEl && res.data) {
+        statusEl.innerHTML = '<span class="sa-badge sa-badge-success"><i class="fa-solid fa-circle-check"></i> PDF listo: '
+          + rvlEsc(res.data.fileName) + '</span> '
+          + '<a href="' + rvlEsc(res.data.driveUrl) + '" target="_blank" rel="noopener" class="sa-link" style="font-size:0.82rem; margin-left:6px;">Abrir en Drive</a>';
+      }
+      if (res.data && res.data.base64) {
+        var a = document.createElement('a');
+        a.href = 'data:application/pdf;base64,' + res.data.base64;
+        a.download = res.data.fileName || 'ResistenciaVelocidad.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+    }, function (errMsg) {
+      if (btn) btn.disabled = false;
+      if (statusEl) statusEl.innerHTML = '<span class="sa-badge sa-badge-danger">' + rvlEsc(errMsg) + '</span>';
+    });
+  };
+
+  window.enviarResVelocidadSeleccionados = function () {
+    if (!rvlState.selectedRec) return;
+    var canales = {
+      waAlumno: !!(el('chkRvlWaAlumno') && el('chkRvlWaAlumno').checked),
+      emailAlumno: !!(el('chkRvlEmailAlumno') && el('chkRvlEmailAlumno').checked),
+      waAcudiente: !!(el('chkRvlWaAcudiente') && el('chkRvlWaAcudiente').checked),
+      emailAcudiente: !!(el('chkRvlEmailAcudiente') && el('chkRvlEmailAcudiente').checked)
+    };
+    if (!canales.waAlumno && !canales.emailAlumno && !canales.waAcudiente && !canales.emailAcudiente) {
+      rvlShowCenteredNotice('warning', 'Selecciona un Canal', 'Marca al menos un canal de envío (WhatsApp o Correo).');
+      return;
+    }
+
+    var recPayload = Object.assign({}, rvlState.selectedRec, {
+      whatsappDeportista: el('rvlEnvWaAlumno') ? el('rvlEnvWaAlumno').value.trim() : '',
+      correoDeportista: el('rvlEnvEmailAlumno') ? el('rvlEnvEmailAlumno').value.trim() : '',
+      whatsappAcudiente: el('rvlEnvWaAcudiente') ? el('rvlEnvWaAcudiente').value.trim() : '',
+      correoAcudiente: el('rvlEnvEmailAcudiente') ? el('rvlEnvEmailAcudiente').value.trim() : ''
+    });
+
+    var btn = el('btnRvlEnviarConfirm');
+    if (btn) btn.disabled = true;
+
+    rvlCallServer('rvlEnviarResVelocidad', {
+      registro: recPayload,
+      club: rvlGetClubInfo(),
+      canales: canales,
+      pdfInfo: rvlState.lastPdfInfo
+    }, function (res) {
+      if (btn) btn.disabled = false;
+      closeEnviarResVelocidadModal();
+      if (res.data && Array.isArray(res.data.waLinks)) {
+        res.data.waLinks.forEach(function (w) {
+          if (w && w.url) window.open(w.url, '_blank', 'noopener');
+        });
+      }
+      rvlShowCenteredNotice('success', 'Enviado Correctamente', 'Enviado Correctamente');
+    }, function (errMsg) {
+      if (btn) btn.disabled = false;
+      rvlShowCenteredNotice('danger', 'Error al Enviar', errMsg);
+    });
+  };
+
+  window.guardarWabaConfigDesdeResVelocidad = function () {
+    var phoneId = el('rvlWabaPhoneId') ? el('rvlWabaPhoneId').value.trim() : '';
+    var token = el('rvlWabaToken') ? el('rvlWabaToken').value.trim() : '';
+    if (!phoneId || !token) {
+      rvlShowCenteredNotice('warning', 'Campos Incompletos', 'Ingresa Phone Number ID y Access Token de WhatsApp Business.');
+      return;
+    }
+    if (rvlHasGas() && typeof google.script.run.configurarWhatsAppBusiness === 'function') {
+      google.script.run
+        .withSuccessHandler(function () {
+          rvlState.wabaConfigured = true;
+          if (el('rvlWabaBadge')) el('rvlWabaBadge').textContent = 'WhatsApp Business API Conectado';
+          rvlShowCenteredNotice('success', 'WhatsApp Business Guardado', 'Credenciales guardadas de forma segura en PropertiesService.');
+        })
+        .withFailureHandler(function (err) {
+          rvlShowCenteredNotice('danger', 'Error', err.message || String(err));
+        })
+        .configurarWhatsAppBusiness(phoneId, token);
+    } else {
+      rvlShowCenteredNotice('info', 'Modo Vista Previa', 'Las credenciales WABA se guardan en PropertiesService al ejecutar en Google Apps Script.');
+    }
+  };
+
+  /* ==========================================================================
+   * INICIALIZACIÓN PEREZOSA AL ABRIR LA VISTA eval-res-velocidad
+   * ========================================================================== */
+  function rvlEnsureLoaded() {
+    if (rvlState.loading) return;
+    if (rvlState.loaded && !(rvlState.usingDemo && (rvlHasGas() || rvlGetGasUrl()))) return;
+    rvlState.loading = true;
+    rvlSetAvatar('');
+    if (el('rvlFechaEvaluacion') && !el('rvlFechaEvaluacion').value) {
+      el('rvlFechaEvaluacion').value = rvlTodayISO();
+    }
+    rvlCallServer('rvlBootstrap', null, function (res) {
+      rvlState.loading = false;
+      rvlState.usingDemo = !(rvlHasGas() || rvlGetGasUrl());
+      if (res && res.data && res.data.registros) {
+        rvlApplyBootstrap(res.data);
+      }
+    }, function () {
+      rvlState.loading = false;
+      rvlState.usingDemo = true;
+      rvlLoadDemoData();
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var nuipEl = el('rvlNuip');
+    if (nuipEl) {
+      nuipEl.addEventListener('blur', function () {
+        if (nuipEl.value.trim()) rvlBuscarPorNuip(true);
+      });
+      nuipEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          rvlBuscarPorNuip(true);
+        }
+      });
+    }
+    var pane = el('view-eval-res-velocidad');
+    if (pane && pane.classList.contains('active')) {
+      rvlEnsureLoaded();
+    }
+  });
+
+  document.addEventListener('st:view-shown', function (ev) {
+    if (ev && ev.detail && ev.detail.viewId === 'eval-res-velocidad') {
+      rvlEnsureLoaded();
+    }
+  });
+})();
+</script>

@@ -92,6 +92,13 @@
   --sa-vel-pf-mej-bg: rgba(234, 179, 8, 0.30);  --sa-vel-pf-mej-text: #A16207;
   --sa-vel-pf-def-bg: rgba(220, 38, 38, 0.30);  --sa-vel-pf-def-text: #DC2626;
 
+  /* Resistencia / Velocidad (resvelocidad) — Clasificación RSA (30% fondo + 100% negrilla) */
+  --sa-rvl-exc-bg: rgba(22, 163, 74, 0.30);  --sa-rvl-exc-text: #15803D;
+  --sa-rvl-mb-bg: rgba(2, 132, 199, 0.30);   --sa-rvl-mb-text: #0369A1;
+  --sa-rvl-bue-bg: rgba(249, 115, 22, 0.30); --sa-rvl-bue-text: #C2410C;
+  --sa-rvl-ace-bg: rgba(234, 179, 8, 0.30);  --sa-rvl-ace-text: #A16207;
+  --sa-rvl-def-bg: rgba(220, 38, 38, 0.30);  --sa-rvl-def-text: #DC2626;
+
   /* Fondo unificado para tarjetas y secciones de formulario */
   --sa-form-bg: #FFFFFF;
 
@@ -2633,17 +2640,24 @@ body.dark-mode .sa-input:disabled {
 .sa-input[readonly][class*="yyt-cls-"],
 .sa-input[readonly][class*="vel-rb-"],
 .sa-input[readonly][class*="vel-pf-"],
+.sa-input[readonly][class*="rvl-cls-"],
 .sa-badge[class*="cpt-imc-"],
 .sa-badge[class*="rm1-"],
 .sa-badge[class*="agi-sem-"],
 .sa-badge[class*="yyt-cls-"],
 .sa-badge[class*="vel-rb-"],
-.sa-badge[class*="vel-pf-"] {
+.sa-badge[class*="vel-pf-"],
+.sa-badge[class*="rvl-cls-"] {
   font-weight: 800 !important;
   opacity: 1 !important;
   border-width: 1.5px;
   border-style: solid;
 }
+.sa-input[readonly].rvl-cls-excelente, .sa-badge.rvl-cls-excelente   { background: var(--sa-rvl-exc-bg); color: var(--sa-rvl-exc-text); border-color: var(--sa-rvl-exc-text); }
+.sa-input[readonly].rvl-cls-muybueno, .sa-badge.rvl-cls-muybueno     { background: var(--sa-rvl-mb-bg);  color: var(--sa-rvl-mb-text);  border-color: var(--sa-rvl-mb-text); }
+.sa-input[readonly].rvl-cls-bueno, .sa-badge.rvl-cls-bueno           { background: var(--sa-rvl-bue-bg); color: var(--sa-rvl-bue-text); border-color: var(--sa-rvl-bue-text); }
+.sa-input[readonly].rvl-cls-aceptable, .sa-badge.rvl-cls-aceptable   { background: var(--sa-rvl-ace-bg); color: var(--sa-rvl-ace-text); border-color: var(--sa-rvl-ace-text); }
+.sa-input[readonly].rvl-cls-deficiente, .sa-badge.rvl-cls-deficiente { background: var(--sa-rvl-def-bg); color: var(--sa-rvl-def-text); border-color: var(--sa-rvl-def-text); }
 .sa-input[readonly].cpt-imc-normopeso { background: var(--sa-imc-normo-bg); color: var(--sa-imc-normo-text); border-color: var(--sa-imc-normo-text); }
 .sa-input[readonly].cpt-imc-bajopeso  { background: var(--sa-imc-bajo-bg);  color: var(--sa-imc-bajo-text);  border-color: var(--sa-imc-bajo-text); }
 .sa-input[readonly].cpt-imc-sobrepeso { background: var(--sa-imc-sobre-bg); color: var(--sa-imc-sobre-text); border-color: var(--sa-imc-sobre-text); }
@@ -2896,6 +2910,7 @@ dialog.sa-modal {
   .dep-form-actions #btnAgiEnviar,
   .dep-form-actions #btnYytEnviar,
   .dep-form-actions #btnVelEnviar,
+  .dep-form-actions #btnRvlEnviar,
   .dep-form-actions .btn:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }

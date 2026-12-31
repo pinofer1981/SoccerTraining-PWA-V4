@@ -3062,19 +3062,264 @@
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 08 / 09</span>
-          </div>
-          <div class="sa-view-header">
-            <div>
-              <h1 id="hEvalResVel"><i class="fa-solid fa-bolt" style="color:var(--sa-accent); margin-right:8px;"></i>Resistencia a la Velocidad</h1>
-              <p class="sa-view-subtitle">Sprints repetidos (RSA), mejor tiempo e índice de fatiga.</p>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="rvlModoBadge" class="sa-badge sa-badge-accent">Nuevo Registro</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 08 / 09</span>
             </div>
           </div>
-          <div id="form-container-res-velocidad" class="sa-empty-state">
-            <div class="sa-empty-icon"><i class="fa-solid fa-bolt"></i></div>
-            <div class="sa-empty-title">Resistencia a la Velocidad</div>
-            <p class="sa-empty-desc">Módulo listo para construir el formulario en la siguiente etapa.</p>
+
+          <div class="sa-view-header">
+            <div>
+              <h1 id="hEvalResVel"><i class="fa-solid fa-bolt" style="color:var(--sa-accent); margin-right:8px;"></i>Formulario Resistencia / Velocidad</h1>
+              <p class="sa-view-subtitle">Sprints repetidos (RSA — 7 sprints), tiempos acumulados, promedios y clasificación de fatiga en <code>resvelocidad</code>.</p>
+            </div>
           </div>
+
+          <!-- Banner de Estado de Conexión -->
+          <div id="rvlConnBanner" class="dep-conn-banner">
+            <div id="rvlConnText">
+              <i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i> Conectando con <code>🟢SoccerTraining → ResVelocidad (resvelocidad)</code>...
+            </div>
+            <span id="rvlTotalRegistrosBadge" class="sa-badge sa-badge-neutral">0 evaluaciones</span>
+          </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
+          <article class="sa-card mb-16">
+            <div class="dep-section-header" style="margin-bottom:12px;">
+              <span class="dep-section-badge"><i class="fa-solid fa-filter"></i></span>
+              <div>
+                <h2 class="dep-section-title">Filtros de Consulta Resistencia / Velocidad</h2>
+                <p class="sa-help-text">Selecciona Equipo, luego Deportista y finalmente el Código de Evaluación RVL.</p>
+              </div>
+            </div>
+            <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+              <div class="sa-field">
+                <label class="sa-label" for="rvlFilterEquipo">Equipos</label>
+                <select id="rvlFilterEquipo" class="sa-select is-placeholder" onchange="rvlOnFilterEquipoChange()">
+                  <option value="">— Todos los equipos —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="rvlFilterDeportista">Deportistas</label>
+                <select id="rvlFilterDeportista" class="sa-select is-placeholder" onchange="rvlOnFilterDeportistaChange()" disabled>
+                  <option value="">— Seleccione primero un equipo —</option>
+                </select>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="rvlFilterCodEval">Cod Evaluación</label>
+                <select id="rvlFilterCodEval" class="sa-select is-placeholder" onchange="rvlOnFilterCodEvalChange()" disabled>
+                  <option value="">— Seleccione primero un deportista —</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <!-- FORMULARIO RESISTENCIA / VELOCIDAD (2 SECCIONES) -->
+          <form id="formResVelocidad" onsubmit="return false;" novalidate>
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <div>
+                  <h2 class="dep-section-title">Sección 1. Datos Deportivos</h2>
+                  <p class="sa-help-text">Ingresa el NUIP para consultar al deportista. Los campos no editables son no seleccionables y saltan con <code>TAB</code>.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items:end;">
+                <!-- Foto Circular Limpia (sin indicaciones) -->
+                <div class="sa-field" style="align-items:center; justify-content:center;">
+                  <div class="ant-photo-wrap is-photo-only">
+                    <div class="ant-photo-circle">
+                      <img id="rvlFotoPreview" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23E0F2FE'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23144382' opacity='0.28'/%3E%3Cpath d='M24 104c6-22 22-32 36-32s30 10 36 32' fill='%23144382' opacity='0.28'/%3E%3C/svg%3E" alt="Foto Deportista">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlNuip">NUIP <span class="sa-required">*</span></label>
+                  <div class="dep-nuip-wrap">
+                    <input type="text" id="rvlNuip" class="sa-input sensitive-data" inputmode="numeric" maxlength="10" placeholder="Ej. 1068434942" required>
+                    <button type="button" class="btn btn-soft btn-sm" id="btnRvlBuscarNuip" onclick="rvlBuscarPorNuip(true)" title="Buscar deportista por NUIP">
+                      <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlDeportista">Deportistas</label>
+                  <input type="text" id="rvlDeportista" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlEquipo">Equipo</label>
+                  <input type="text" id="rvlEquipo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlPosicion">Posición Principal</label>
+                  <input type="text" id="rvlPosicion" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlFechaNacimiento">Fecha de Nacimiento</label>
+                  <input type="date" id="rvlFechaNacimiento" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlEdad">Edad</label>
+                  <input type="text" id="rvlEdad" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlPeso">Peso (kg)</label>
+                  <input type="text" id="rvlPeso" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlTalla">Talla (Cm)</label>
+                  <input type="text" id="rvlTalla" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlSexo">Sexo</label>
+                  <input type="text" id="rvlSexo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+              </div>
+            </article>
+
+            <!-- SECCIÓN 2: RESISTENCIA / VELOCIDAD -->
+            <article class="sa-card mb-16">
+              <div class="dep-section-header">
+                <div>
+                  <h2 class="dep-section-title">Sección 2. Resistencia / Velocidad</h2>
+                  <p class="sa-help-text">Registra la fecha y los tiempos de los 7 sprints (en segundos). Tiempo Total, Promedio, Mejor, Peor y Clasificación se calculan automáticamente.</p>
+                </div>
+              </div>
+
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));">
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlCodEvaluacion">Cod Evaluación</label>
+                  <input type="text" id="rvlCodEvaluacion" class="sa-input" readonly tabindex="-1" placeholder="RVL0001">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlFechaEvaluacion">Fecha Evaluación <span class="sa-required">*</span></label>
+                  <input type="date" id="rvlFechaEvaluacion" class="sa-input" required>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlSprint1">Sprint 1 (Seg) <span class="sa-required">*</span></label>
+                  <input type="number" id="rvlSprint1" class="sa-input" step="0.01" min="1.00" max="30.00" placeholder="Ej. 7.00" oninput="rvlRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlSprint2">Sprint 2 (Seg)</label>
+                  <input type="number" id="rvlSprint2" class="sa-input" step="0.01" min="1.00" max="30.00" placeholder="Ej. 7.15" oninput="rvlRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlSprint3">Sprint 3 (Seg)</label>
+                  <input type="number" id="rvlSprint3" class="sa-input" step="0.01" min="1.00" max="30.00" placeholder="Ej. 6.95" oninput="rvlRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlSprint4">Sprint 4 (Seg)</label>
+                  <input type="number" id="rvlSprint4" class="sa-input" step="0.01" min="1.00" max="30.00" placeholder="Ej. 7.10" oninput="rvlRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlSprint5">Sprint 5 (Seg)</label>
+                  <input type="number" id="rvlSprint5" class="sa-input" step="0.01" min="1.00" max="30.00" placeholder="Ej. 7.20" oninput="rvlRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlSprint6">Sprint 6 (Seg)</label>
+                  <input type="number" id="rvlSprint6" class="sa-input" step="0.01" min="1.00" max="30.00" placeholder="Ej. 7.35" oninput="rvlRecalcPreview()">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlSprint7">Sprint 7 (Seg)</label>
+                  <input type="number" id="rvlSprint7" class="sa-input" step="0.01" min="1.00" max="30.00" placeholder="Ej. 7.40" oninput="rvlRecalcPreview()">
+                </div>
+
+                <!-- Indicadores Calculados (solo lectura) -->
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlTiempoTotal">Tiempo Total (Seg)</label>
+                  <input type="text" id="rvlTiempoTotal" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlPromedioTiempo">Promedio Tiempo (Seg)</label>
+                  <input type="text" id="rvlPromedioTiempo" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlMejorTiempo">Mejor Tiempo (Seg)</label>
+                  <input type="text" id="rvlMejorTiempo" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlPeorTiempo">Peor Tiempo (Seg)</label>
+                  <input type="text" id="rvlPeorTiempo" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+                <div class="sa-field">
+                  <label class="sa-label" for="rvlClasificacion">Clasificación</label>
+                  <input type="text" id="rvlClasificacion" class="sa-input" readonly tabindex="-1" placeholder="Semáforo RSA">
+                </div>
+              </div>
+            </article>
+
+            <!-- BOTONES DE ACCIÓN (7 Botones) -->
+            <div class="dep-form-actions mb-20">
+              <button type="button" id="btnRvlNuevo" class="btn btn-soft btn-sm" onclick="rvlNuevoRegistro()">
+                <i class="fa-solid fa-file-circle-plus"></i> Nuevo
+              </button>
+              <button type="button" id="btnRvlGuardar" class="btn btn-primary btn-sm" onclick="rvlGuardarNuevo()">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar
+              </button>
+              <button type="button" id="btnRvlEditar" class="btn btn-outline btn-sm" onclick="rvlActivarEdicion()" disabled>
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" id="btnRvlGuardarEdicion" class="btn btn-accent btn-sm" onclick="rvlGuardarEdicion()" disabled>
+                <i class="fa-solid fa-check-double"></i> Guardar Edición
+              </button>
+              <button type="button" id="btnRvlEliminar" class="btn btn-danger btn-sm" onclick="rvlAbrirConfirmEliminar()" disabled>
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+              </button>
+              <button type="button" id="btnRvlLimpiar" class="btn btn-outline btn-sm" onclick="rvlLimpiarFormulario()">
+                <i class="fa-solid fa-broom"></i> Limpiar
+              </button>
+              <button type="button" id="btnRvlEnviar" class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openEnviarResVelocidadModal()" disabled>
+                <i class="fa-solid fa-file-pdf"></i> Enviar Resistencia / Velocidad
+              </button>
+            </div>
+          </form>
+
+          <!-- TABLA DE HISTÓRICOS RESISTENCIA / VELOCIDAD (DEBAJO DEL FORMULARIO) -->
+          <article class="sa-card">
+            <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="dep-section-badge"><i class="fa-solid fa-table-list"></i></span>
+                <div>
+                  <h2 class="dep-section-title">Tabla de Históricos Resistencia / Velocidad</h2>
+                  <p class="sa-help-text">Haz clic en cualquier fila para cargarla en el formulario superior.</p>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral" id="rvlHistoryCountBadge">Sin filtro activo</span>
+            </div>
+            <div class="sa-table-wrap">
+              <table class="sa-table" id="rvlHistoryTable">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Deportistas</th>
+                    <th>Fecha Evaluación</th>
+                    <th>Posición principal</th>
+                    <th>Tiempo Total (Seg)</th>
+                    <th>Promedio Tiempo (Seg)</th>
+                    <th>Clasificación</th>
+                  </tr>
+                </thead>
+                <tbody id="rvlHistoryBody">
+                  <tr>
+                    <td colspan="7" style="text-align:center; padding:24px; color:var(--sa-muted);">
+                      Aplica un filtro superior para consultar las evaluaciones de Resistencia / Velocidad.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <section id="view-eval-flexibilidad" class="view-pane" aria-labelledby="hEvalFlex">
@@ -4221,6 +4466,130 @@
     </div>
   </dialog>
 
+  <!-- Modal de Confirmación de Eliminación (Resistencia / Velocidad) -->
+  <dialog id="rvlConfirmDeleteModal" class="sa-modal dep-status-modal" closedby="any" aria-labelledby="rvlDeleteTitle">
+    <div class="dep-status-body">
+      <div class="dep-status-icon is-danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h1 id="rvlDeleteTitle" style="font-size: 1.12rem;">¿Eliminar Evaluación Resistencia / Velocidad?</h1>
+      <p class="sa-help-text">Esta acción eliminará permanentemente el registro seleccionado de la tabla <strong>resvelocidad</strong> (<code>ResVelocidad</code>):</p>
+      <p id="rvlDeleteTargetLabel" style="font-weight:700; color:var(--sa-text); margin:6px 0 12px;"></p>
+      <div class="flex-end" style="justify-content:center; gap:10px; width:100%;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('rvlConfirmDeleteModal').close()">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="rvlConfirmarEliminar()">
+          <i class="fa-solid fa-trash-can"></i> Sí, Eliminar
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Enviar Informe PDF de Resistencia / Velocidad (Drive "Resistencia / Velocidad" + WhatsApp / Correo) -->
+  <dialog id="rvlEnviarModal" class="sa-modal ant-carta-modal" closedby="any" aria-labelledby="rvlEnviarTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="rvlEnviarTitle" style="font-size: 1.08rem; margin:0;">
+          <i class="fa-solid fa-file-pdf" style="color:var(--sa-accent); margin-right:6px;"></i>Enviar Informe Resistencia / Velocidad (PDF)
+        </h1>
+        <p class="sa-help-text" style="margin:2px 0 0;">Genera PDF en Drive (carpeta <code>Resistencia / Velocidad</code>) y envía al Alumno y/o Acudiente por separado.</p>
+      </div>
+      <button type="button" class="sa-icon-btn" onclick="closeEnviarResVelocidadModal()" aria-label="Cerrar Enviar Resistencia / Velocidad">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="sa-field">
+          <label class="sa-label" for="rvlEnvCodEval">Cod Evaluación</label>
+          <input type="text" id="rvlEnvCodEval" class="sa-input" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="rvlEnvDeportista">Deportista</label>
+          <input type="text" id="rvlEnvDeportista" class="sa-input" readonly tabindex="-1">
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="rvlEnvResumen">Resumen RSA</label>
+          <input type="text" id="rvlEnvResumen" class="sa-input" readonly tabindex="-1">
+        </div>
+      </div>
+
+      <!-- Paso 1: Generar y guardar PDF en Drive (carpeta Resistencia / Velocidad) -->
+      <div class="carta-channel-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div id="rvlPdfStatus" style="flex:1; min-width:220px;">
+          <span class="sa-help-text">Pulsa <strong>Generar y Guardar PDF</strong> para crear el informe en la carpeta Drive <code>Resistencia / Velocidad</code> y descargarlo.</span>
+        </div>
+        <button type="button" id="btnRvlGenerarPdf" class="btn btn-primary btn-sm" onclick="generarYGuardarResVelocidadPdf()">
+          <i class="fa-solid fa-file-arrow-down"></i> Generar y Guardar PDF
+        </button>
+      </div>
+
+      <!-- Paso 2: Selección de canales (Alumno / Acudiente por separado) -->
+      <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-graduate"></i> Alumno / Deportista
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkRvlWaAlumno">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Alumno (+57)</span>
+          </label>
+          <input type="tel" id="rvlEnvWaAlumno" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkRvlEmailAlumno">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Alumno</span>
+          </label>
+          <input type="email" id="rvlEnvEmailAlumno" class="sa-input sensitive-data" placeholder="alumno@correo.com">
+        </div>
+
+        <div class="carta-channel-card">
+          <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:8px;">
+            <i class="fa-solid fa-user-shield"></i> Acudiente
+          </div>
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkRvlWaAcudiente">
+            <span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp Acudiente (+57)</span>
+          </label>
+          <input type="tel" id="rvlEnvWaAcudiente" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:8px;">
+
+          <label class="carta-check-row">
+            <input type="checkbox" id="chkRvlEmailAcudiente">
+            <span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente</span>
+          </label>
+          <input type="email" id="rvlEnvEmailAcudiente" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+        </div>
+      </div>
+
+      <details class="carta-channel-card">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span><i class="fa-brands fa-whatsapp"></i> Conexión WhatsApp Business (Opcional)</span>
+          <span class="sa-badge sa-badge-accent" id="rvlWabaBadge">WhatsApp del Usuario (wa.me +57)</span>
+        </summary>
+        <div class="sa-form-grid mt-12" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          <div class="sa-field">
+            <label class="sa-label" for="rvlWabaPhoneId">Phone Number ID (Meta WABA)</label>
+            <input type="text" id="rvlWabaPhoneId" class="sa-input" placeholder="Ej. 109876543210987">
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="rvlWabaToken">Access Token (resguardado en servidor)</label>
+            <input type="password" id="rvlWabaToken" class="sa-input" placeholder="EAAG...">
+          </div>
+        </div>
+        <div class="flex-end mt-12">
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarWabaConfigDesdeResVelocidad()">
+            <i class="fa-solid fa-key"></i> Guardar WhatsApp Business
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEnviarResVelocidadModal()">Cancelar</button>
+      <button type="button" id="btnRvlEnviarConfirm" class="btn btn-accent btn-sm" onclick="enviarResVelocidadSeleccionados()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -4605,5 +4974,6 @@
   <?!= include('AgilidadScript'); ?>
   <?!= include('YoyoTestScript'); ?>
   <?!= include('Velocidad30Script'); ?>
+  <?!= include('ResVelocidadScript'); ?>
 </body>
 </html>
