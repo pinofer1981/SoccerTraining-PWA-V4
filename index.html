@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" id="metaThemeColor" content="#0B2249">
+  <meta name="theme-color" id="metaThemeColor" content="#144382">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SoccerTraining">
@@ -47,18 +47,21 @@
    ========================================================================== */
 
 :root {
-  /* Paleta Principal Configurable por el Propietario */
-  --sa-primary: #0B2249;
-  --sa-secondary: #153E7E;
+  /* Paleta Principal Institucional 60-30-10 (Configurable por el Propietario) */
+  --sa-primary: #144382;
+  --sa-secondary: #0D2E5C;
   --sa-accent: #0284C7;
+  --sa-nav-active-border: #38BDF8;
 
-  /* Superficies y Neutros (Modo Claro) */
+  /* Superficies y Neutros Azul Cielo Pastel (Modo Claro) */
+  --sa-bg: #F0F7FF;
   --sa-surface: #FFFFFF;
-  --sa-bg: #F4F7FC;
-  --sa-soft: #EFF6FF;
-  --sa-border: #DBE4F0;
+  --sa-readonly-bg: #E0F2FE;
+  --sa-soft: #E0F2FE;
+  --sa-border: #BAE6FD;
+  --sa-divider: #E0F2FE;
   --sa-text: #0F172A;
-  --sa-muted: #475569;
+  --sa-muted: #334155;
 
   /* Semáforos y Estados Semánticos */
   --sa-success: #166534;
@@ -70,66 +73,69 @@
   --sa-info: #0369A1;
   --sa-info-bg: #E0F2FE;
 
-  /* Formato Condicional Exacto — Clasificación IMC Actual (Tabla Pesos) */
-  --sa-imc-normo-bg: #B2FFB2;
-  --sa-imc-normo-text: #009900;
-  --sa-imc-bajo-bg: #FFF2B2;
-  --sa-imc-bajo-text: #CC9900;
-  --sa-imc-sobre-bg: #FFB2B2;
-  --sa-imc-sobre-text: #FF0000;
+  /* Semáforos de Formato Condicional — 30% Fondo + 100% Fuente Negrilla */
+  /* Control Peso / Talla — Clasificación IMC Actual */
+  --sa-imc-normo-bg: rgba(22, 163, 74, 0.30);
+  --sa-imc-normo-text: #15803D;
+  --sa-imc-bajo-bg: rgba(234, 179, 8, 0.30);
+  --sa-imc-bajo-text: #A16207;
+  --sa-imc-sobre-bg: rgba(220, 38, 38, 0.30);
+  --sa-imc-sobre-text: #DC2626;
 
-  /* Formato Condicional Exacto — Fuerza RM1 (Tabla FX_RM_Est: Nivel TI, Nivel TS e Interpretación) */
-  --sa-rm1-def-bg: #FADAD8;
-  --sa-rm1-def-text: #78281F;
-  --sa-rm1-mej-bg: #FDEBD0;
-  --sa-rm1-mej-text: #7D5009;
-  --sa-rm1-bue-bg: #FBF2CF;
-  --sa-rm1-bue-text: #7D6608;
-  --sa-rm1-mb-bg: #D5F5E3;
-  --sa-rm1-mb-text: #135932;
-  --sa-rm1-exc-bg: #D5E9F7;
-  --sa-rm1-exc-text: #1B4E72;
+  /* Fuerza RM1 — Nivel TI, Nivel TS e Interpretación */
+  --sa-rm1-def-bg: rgba(220, 38, 38, 0.30);
+  --sa-rm1-def-text: #DC2626;
+  --sa-rm1-mej-bg: rgba(249, 115, 22, 0.30);
+  --sa-rm1-mej-text: #C2410C;
+  --sa-rm1-bue-bg: rgba(234, 179, 8, 0.30);
+  --sa-rm1-bue-text: #A16207;
+  --sa-rm1-mb-bg: rgba(22, 163, 74, 0.30);
+  --sa-rm1-mb-text: #15803D;
+  --sa-rm1-exc-bg: rgba(2, 132, 199, 0.30);
+  --sa-rm1-exc-text: #0369A1;
 
-  --sa-rm1-int-psup-bg: #F9DADD;
-  --sa-rm1-int-psup-text: #6B1D2E;
-  --sa-rm1-int-tsup-bg: #FCE2C7;
-  --sa-rm1-int-tsup-text: #793D00;
-  --sa-rm1-int-eq-bg: #D3EEDF;
-  --sa-rm1-int-eq-text: #135A31;
-  --sa-rm1-int-tinf-bg: #FBF3CF;
-  --sa-rm1-int-tinf-text: #7C6607;
-  --sa-rm1-int-pinf-bg: #D5EAF8;
-  --sa-rm1-int-pinf-text: #1B4F71;
+  --sa-rm1-int-psup-bg: rgba(220, 38, 38, 0.30);
+  --sa-rm1-int-psup-text: #DC2626;
+  --sa-rm1-int-tsup-bg: rgba(249, 115, 22, 0.30);
+  --sa-rm1-int-tsup-text: #C2410C;
+  --sa-rm1-int-eq-bg: rgba(22, 163, 74, 0.30);
+  --sa-rm1-int-eq-text: #15803D;
+  --sa-rm1-int-tinf-bg: rgba(234, 179, 8, 0.30);
+  --sa-rm1-int-tinf-text: #A16207;
+  --sa-rm1-int-pinf-bg: rgba(2, 132, 199, 0.30);
+  --sa-rm1-int-pinf-text: #0369A1;
 
-  /* Formato Condicional Exacto — Agilidad Test 505 (Tabla Cambiodireccion: Perfil y Recomendación) */
-  --sa-agi-exc-bg: #B7E0CD;
-  --sa-agi-exc-text: #137333;
-  --sa-agi-bue-bg: #FBE8B1;
-  --sa-agi-bue-text: #AF5F00;
-  --sa-agi-def-bg: #F4C6C3;
-  --sa-agi-def-text: #A40E0E;
+  /* Agilidad Test 505 — Perfil y Recomendación */
+  --sa-agi-exc-bg: rgba(22, 163, 74, 0.30);
+  --sa-agi-exc-text: #15803D;
+  --sa-agi-bue-bg: rgba(234, 179, 8, 0.30);
+  --sa-agi-bue-text: #A16207;
+  --sa-agi-def-bg: rgba(220, 38, 38, 0.30);
+  --sa-agi-def-text: #DC2626;
 
-  /* Formato Condicional Exacto — Yoyo Test R1 (Tabla yoyotestdatos: Clasificación 6 niveles) */
-  --sa-yyt-exc-bg: #B7E1CD; --sa-yyt-exc-text: #38761D;
-  --sa-yyt-mb-bg: #FFE599;  --sa-yyt-mb-text: #7F6000;
-  --sa-yyt-bue-bg: #D9D2E9; --sa-yyt-bue-text: #674EA7;
-  --sa-yyt-reg-bg: #CFE2F3; --sa-yyt-reg-text: #1155CC;
-  --sa-yyt-mal-bg: #FCE5CD; --sa-yyt-mal-text: #E69138;
-  --sa-yyt-pes-bg: #F4CCCC; --sa-yyt-pes-text: #FF0000;
+  /* Yoyo Test R1 — Clasificación (6 niveles semáforo) */
+  --sa-yyt-exc-bg: rgba(22, 163, 74, 0.30);   --sa-yyt-exc-text: #15803D;
+  --sa-yyt-mb-bg: rgba(2, 132, 199, 0.30);    --sa-yyt-mb-text: #0369A1;
+  --sa-yyt-bue-bg: rgba(124, 58, 237, 0.30);  --sa-yyt-bue-text: #6D28D9;
+  --sa-yyt-reg-bg: rgba(234, 179, 8, 0.30);   --sa-yyt-reg-text: #A16207;
+  --sa-yyt-mal-bg: rgba(249, 115, 22, 0.30);  --sa-yyt-mal-text: #C2410C;
+  --sa-yyt-pes-bg: rgba(220, 38, 38, 0.30);   --sa-yyt-pes-text: #DC2626;
 
-  /* Colores oficiales de Formato Condicional — Velocidad 30 Mt (Vel30M) */
-  /* Resultado bruto: Excelente, Muy Bueno, Bueno, Suficiente, Debil / Muy Bajo */
-  --sa-vel-rb-exc-bg: #B7E1CD; --sa-vel-rb-exc-text: #137333;
-  --sa-vel-rb-mb-bg: #CFE2F3;  --sa-vel-rb-mb-text: #1155CC;
-  --sa-vel-rb-bue-bg: #D9D2E9; --sa-vel-rb-bue-text: #7C3AED;
-  --sa-vel-rb-suf-bg: #FFF2CC; --sa-vel-rb-suf-text: #7F6000;
-  --sa-vel-rb-deb-bg: #F4CCCC; --sa-vel-rb-deb-text: #CC0000;
-  /* Perfil Velocidad: Excelente, Muy Bueno, Bueno, A mejorar, Deficiente */
-  --sa-vel-pf-exc-bg: #B7E1CD; --sa-vel-pf-exc-text: #137333;
-  --sa-vel-pf-mb-bg: #CFE2F3;  --sa-vel-pf-mb-text: #0B57D0;
-  --sa-vel-pf-bue-bg: #FCE5CD; --sa-vel-pf-bue-text: #B45309;
-  --sa-vel-pf-mej-bg: #FFF2CC; --sa-vel-pf-mej-text: #783F04;
-  --sa-vel-pf-def-bg: #F4CCCC; --sa-vel-pf-def-text: #CC0000;
+  /* Velocidad 30 Mt — Resultado bruto y Perfil Velocidad */
+  --sa-vel-rb-exc-bg: rgba(22, 163, 74, 0.30);  --sa-vel-rb-exc-text: #15803D;
+  --sa-vel-rb-mb-bg: rgba(2, 132, 199, 0.30);   --sa-vel-rb-mb-text: #0369A1;
+  --sa-vel-rb-bue-bg: rgba(124, 58, 237, 0.30); --sa-vel-rb-bue-text: #6D28D9;
+  --sa-vel-rb-suf-bg: rgba(234, 179, 8, 0.30);  --sa-vel-rb-suf-text: #A16207;
+  --sa-vel-rb-deb-bg: rgba(220, 38, 38, 0.30);  --sa-vel-rb-deb-text: #DC2626;
+
+  --sa-vel-pf-exc-bg: rgba(22, 163, 74, 0.30);  --sa-vel-pf-exc-text: #15803D;
+  --sa-vel-pf-mb-bg: rgba(2, 132, 199, 0.30);   --sa-vel-pf-mb-text: #0369A1;
+  --sa-vel-pf-bue-bg: rgba(249, 115, 22, 0.30); --sa-vel-pf-bue-text: #C2410C;
+  --sa-vel-pf-mej-bg: rgba(234, 179, 8, 0.30);  --sa-vel-pf-mej-text: #A16207;
+  --sa-vel-pf-def-bg: rgba(220, 38, 38, 0.30);  --sa-vel-pf-def-text: #DC2626;
+
+  /* Fondo unificado para tarjetas y secciones de formulario */
+  --sa-form-bg: #FFFFFF;
 
   /* Contraste sobre fondos primarios/acento */
   --sa-on-primary: #FFFFFF;
@@ -147,9 +153,9 @@
   --sa-radius: 14px;
   --sa-radius-sm: 10px;
   --sa-radius-pill: 9999px;
-  --sa-shadow: 0 4px 16px rgba(11, 34, 73, 0.05);
-  --sa-shadow-md: 0 10px 28px rgba(11, 34, 73, 0.09);
-  --sa-shadow-lg: 0 20px 44px rgba(11, 34, 73, 0.16);
+  --sa-shadow: 0 2px 8px rgba(20, 67, 130, 0.06);
+  --sa-shadow-md: 0 8px 22px rgba(20, 67, 130, 0.10);
+  --sa-shadow-lg: 0 18px 40px rgba(20, 67, 130, 0.14);
   --sa-font: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   /* Dimensiones de Layout */
@@ -179,9 +185,12 @@
 html.dark-mode,
 body.dark-mode {
   --sa-surface: #111C30;
+  --sa-form-bg: #111C30;
   --sa-bg: #070D19;
+  --sa-readonly-bg: #1B2B46;
   --sa-soft: #17253D;
-  --sa-border: #243656;
+  --sa-border: #334155;
+  --sa-divider: #243656;
   --sa-text: #F1F5F9;
   --sa-muted: #94A3B8;
 
@@ -2465,6 +2474,545 @@ dialog.ant-carta-modal {
 .sa-input.vel-pf-deficiente, .sa-badge.vel-pf-deficiente {
   background: var(--sa-vel-pf-def-bg); color: var(--sa-vel-pf-def-text); border: 1px solid var(--sa-vel-pf-def-text); font-weight: 700; opacity: 1;
 }
+
+/* ==========================================================================
+   REDISEÑO VISUAL 60-30-10 (BLANCO + GRISES ALTO CONTRASTE + #144382 SÓLIDO)
+   ========================================================================== */
+
+/* 1. Sidebar y Topbar: Azul Institucional Sólido (#144382) sin degradados */
+.sa-sidebar {
+  background: var(--sa-primary);
+  color: var(--sa-on-primary);
+  border-right: 1px solid var(--sa-secondary);
+}
+
+.sa-nav-btn {
+  border-radius: var(--sa-radius-sm);
+  color: rgba(255, 255, 255, 0.9);
+  border-left: 3px solid transparent;
+}
+
+.sa-nav-btn:hover {
+  background: var(--sa-secondary);
+  color: var(--sa-on-primary);
+}
+
+.sa-nav-btn.active,
+html.dark-mode .sa-nav-btn.active,
+body.dark-mode .sa-nav-btn.active {
+  background: var(--sa-secondary);
+  color: var(--sa-on-primary);
+  border: 0;
+  border-left: 3px solid var(--sa-nav-active-border);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.sa-nav-btn.active i {
+  color: var(--sa-on-primary);
+}
+
+.sa-subnav-btn {
+  border-left: 3px solid transparent;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.sa-subnav-btn:hover {
+  background: var(--sa-secondary);
+  color: var(--sa-on-primary);
+}
+
+.sa-subnav-btn.active,
+html.dark-mode .sa-subnav-btn.active,
+body.dark-mode .sa-subnav-btn.active {
+  background: var(--sa-secondary);
+  color: var(--sa-on-primary);
+  border: 0;
+  border-left: 3px solid var(--sa-nav-active-border);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.sa-subnav-btn.active i {
+  color: var(--sa-on-primary);
+}
+
+.sa-topbar {
+  background: var(--sa-primary);
+  color: var(--sa-on-primary);
+  border-bottom: 1px solid var(--sa-secondary);
+  backdrop-filter: none;
+}
+
+.sa-topbar .sa-greeting-title {
+  color: var(--sa-on-primary);
+}
+
+.sa-topbar .sa-greeting-sub {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.sa-topbar .sa-topbar-mobile-logo {
+  background: var(--sa-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--sa-on-primary);
+}
+
+.sa-topbar .sa-icon-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: var(--sa-on-primary);
+}
+
+.sa-topbar .sa-icon-btn:hover,
+.sa-topbar .sa-icon-btn.active {
+  background: var(--sa-secondary);
+  border-color: var(--sa-accent);
+  color: var(--sa-on-primary);
+}
+
+.sa-topbar .net-badge.online {
+  background: #16A34A;
+  color: #FFFFFF;
+  border-color: #15803D;
+}
+
+.sa-topbar .net-badge.offline {
+  background: #D97706;
+  color: #FFFFFF;
+  border-color: #B45309;
+}
+
+/* 2. Tarjetas (Dashboard, Formularios y las 9 Evaluaciones) */
+.sa-card,
+form .sa-card,
+.dep-section-card {
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius);
+  box-shadow: var(--sa-shadow);
+}
+
+.sa-card-head,
+.dep-section-header {
+  border-bottom-color: var(--sa-divider);
+}
+
+.eval-card {
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius);
+  box-shadow: var(--sa-shadow);
+}
+
+.eval-card:hover {
+  border-color: var(--sa-accent);
+  box-shadow: var(--sa-shadow-md);
+}
+
+.eval-card-hero {
+  background: var(--sa-primary);
+}
+
+.eval-card-hero::before {
+  display: none;
+}
+
+.eval-card-index {
+  background: var(--sa-soft);
+  border: 1px solid var(--sa-border);
+  color: var(--sa-primary);
+  backdrop-filter: none;
+  font-weight: 800;
+}
+
+html.dark-mode .eval-card-index,
+body.dark-mode .eval-card-index {
+  background: var(--sa-secondary);
+  border-color: var(--sa-accent);
+  color: var(--sa-on-primary);
+}
+
+/* 3. Formularios e Inputs: Editable vs Solo Lectura / Calculado */
+.sa-input,
+.sa-select,
+.sa-textarea {
+  background: var(--sa-surface);
+  border: 1.5px solid var(--sa-border);
+  color: var(--sa-text);
+}
+
+.sa-input:focus,
+.sa-select:focus,
+.sa-textarea:focus {
+  border-color: var(--sa-accent);
+  background: var(--sa-surface);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+}
+
+.sa-input[readonly],
+.sa-input:disabled,
+.sa-select:disabled,
+.sa-select.sa-readonly-select {
+  background: var(--sa-readonly-bg);
+  border: 1px solid var(--sa-border);
+  color: var(--sa-primary);
+  font-weight: 700;
+  opacity: 1;
+}
+
+html.dark-mode .sa-input[readonly],
+body.dark-mode .sa-input[readonly],
+html.dark-mode .sa-input:disabled,
+body.dark-mode .sa-input:disabled {
+  color: #93C5FD;
+}
+
+/* Preservar semáforos condicionales (30% fondo + 100% texto en negrilla) sobre [readonly] */
+.sa-input[readonly][class*="cpt-imc-"],
+.sa-input[readonly][class*="rm1-"],
+.sa-input[readonly][class*="agi-sem-"],
+.sa-input[readonly][class*="yyt-cls-"],
+.sa-input[readonly][class*="vel-rb-"],
+.sa-input[readonly][class*="vel-pf-"],
+.sa-badge[class*="cpt-imc-"],
+.sa-badge[class*="rm1-"],
+.sa-badge[class*="agi-sem-"],
+.sa-badge[class*="yyt-cls-"],
+.sa-badge[class*="vel-rb-"],
+.sa-badge[class*="vel-pf-"] {
+  font-weight: 800 !important;
+  opacity: 1 !important;
+  border-width: 1.5px;
+  border-style: solid;
+}
+.sa-input[readonly].cpt-imc-normopeso { background: var(--sa-imc-normo-bg); color: var(--sa-imc-normo-text); border-color: var(--sa-imc-normo-text); }
+.sa-input[readonly].cpt-imc-bajopeso  { background: var(--sa-imc-bajo-bg);  color: var(--sa-imc-bajo-text);  border-color: var(--sa-imc-bajo-text); }
+.sa-input[readonly].cpt-imc-sobrepeso { background: var(--sa-imc-sobre-bg); color: var(--sa-imc-sobre-text); border-color: var(--sa-imc-sobre-text); }
+.sa-input[readonly].rm1-lvl-deficiente { background: var(--sa-rm1-def-bg); color: var(--sa-rm1-def-text); border-color: var(--sa-rm1-def-text); }
+.sa-input[readonly].rm1-lvl-mejorar    { background: var(--sa-rm1-mej-bg); color: var(--sa-rm1-mej-text); border-color: var(--sa-rm1-mej-text); }
+.sa-input[readonly].rm1-lvl-bueno      { background: var(--sa-rm1-bue-bg); color: var(--sa-rm1-bue-text); border-color: var(--sa-rm1-bue-text); }
+.sa-input[readonly].rm1-lvl-muybueno   { background: var(--sa-rm1-mb-bg);  color: var(--sa-rm1-mb-text);  border-color: var(--sa-rm1-mb-text); }
+.sa-input[readonly].rm1-lvl-excelente  { background: var(--sa-rm1-exc-bg); color: var(--sa-rm1-exc-text); border-color: var(--sa-rm1-exc-text); }
+.sa-input[readonly].rm1-int-psup       { background: var(--sa-rm1-int-psup-bg); color: var(--sa-rm1-int-psup-text); border-color: var(--sa-rm1-int-psup-text); }
+.sa-input[readonly].rm1-int-tsup       { background: var(--sa-rm1-int-tsup-bg); color: var(--sa-rm1-int-tsup-text); border-color: var(--sa-rm1-int-tsup-text); }
+.sa-input[readonly].rm1-int-equilibrado{ background: var(--sa-rm1-int-eq-bg);   color: var(--sa-rm1-int-eq-text);   border-color: var(--sa-rm1-int-eq-text); }
+.sa-input[readonly].rm1-int-tinf       { background: var(--sa-rm1-int-tinf-bg); color: var(--sa-rm1-int-tinf-text); border-color: var(--sa-rm1-int-tinf-text); }
+.sa-input[readonly].rm1-int-pinf       { background: var(--sa-rm1-int-pinf-bg); color: var(--sa-rm1-int-pinf-text); border-color: var(--sa-rm1-int-pinf-text); }
+.sa-input[readonly].agi-sem-excelente  { background: var(--sa-agi-exc-bg); color: var(--sa-agi-exc-text); border-color: var(--sa-agi-exc-text); }
+.sa-input[readonly].agi-sem-bueno      { background: var(--sa-agi-bue-bg); color: var(--sa-agi-bue-text); border-color: var(--sa-agi-bue-text); }
+.sa-input[readonly].agi-sem-deficit    { background: var(--sa-agi-def-bg); color: var(--sa-agi-def-text); border-color: var(--sa-agi-def-text); }
+.sa-input[readonly].yyt-cls-excelente  { background: var(--sa-yyt-exc-bg); color: var(--sa-yyt-exc-text); border-color: var(--sa-yyt-exc-text); }
+.sa-input[readonly].yyt-cls-muybueno   { background: var(--sa-yyt-mb-bg);  color: var(--sa-yyt-mb-text);  border-color: var(--sa-yyt-mb-text); }
+.sa-input[readonly].yyt-cls-bueno      { background: var(--sa-yyt-bue-bg); color: var(--sa-yyt-bue-text); border-color: var(--sa-yyt-bue-text); }
+.sa-input[readonly].yyt-cls-regular    { background: var(--sa-yyt-reg-bg); color: var(--sa-yyt-reg-text); border-color: var(--sa-yyt-reg-text); }
+.sa-input[readonly].yyt-cls-malo       { background: var(--sa-yyt-mal-bg); color: var(--sa-yyt-mal-text); border-color: var(--sa-yyt-mal-text); }
+.sa-input[readonly].yyt-cls-pesimo     { background: var(--sa-yyt-pes-bg); color: var(--sa-yyt-pes-text); border-color: var(--sa-yyt-pes-text); }
+.sa-input[readonly].vel-rb-excelente   { background: var(--sa-vel-rb-exc-bg); color: var(--sa-vel-rb-exc-text); border-color: var(--sa-vel-rb-exc-text); }
+.sa-input[readonly].vel-rb-muybueno    { background: var(--sa-vel-rb-mb-bg);  color: var(--sa-vel-rb-mb-text);  border-color: var(--sa-vel-rb-mb-text); }
+.sa-input[readonly].vel-rb-bueno       { background: var(--sa-vel-rb-bue-bg); color: var(--sa-vel-rb-bue-text); border-color: var(--sa-vel-rb-bue-text); }
+.sa-input[readonly].vel-rb-suficiente  { background: var(--sa-vel-rb-suf-bg); color: var(--sa-vel-rb-suf-text); border-color: var(--sa-vel-rb-suf-text); }
+.sa-input[readonly].vel-rb-debil       { background: var(--sa-vel-rb-deb-bg); color: var(--sa-vel-rb-deb-text); border-color: var(--sa-vel-rb-deb-text); }
+.sa-input[readonly].vel-pf-excelente   { background: var(--sa-vel-pf-exc-bg); color: var(--sa-vel-pf-exc-text); border-color: var(--sa-vel-pf-exc-text); }
+.sa-input[readonly].vel-pf-muybueno    { background: var(--sa-vel-pf-mb-bg);  color: var(--sa-vel-pf-mb-text);  border-color: var(--sa-vel-pf-mb-text); }
+.sa-input[readonly].vel-pf-bueno       { background: var(--sa-vel-pf-bue-bg); color: var(--sa-vel-pf-bue-text); border-color: var(--sa-vel-pf-bue-text); }
+.sa-input[readonly].vel-pf-amejorar    { background: var(--sa-vel-pf-mej-bg); color: var(--sa-vel-pf-mej-text); border-color: var(--sa-vel-pf-mej-text); }
+.sa-input[readonly].vel-pf-deficiente  { background: var(--sa-vel-pf-def-bg); color: var(--sa-vel-pf-def-text); border-color: var(--sa-vel-pf-def-text); }
+
+/* 4. Botones Sólidos y Modales */
+.btn-primary,
+.btn-accent {
+  background: var(--sa-primary);
+  color: var(--sa-on-primary);
+  border: 1.5px solid var(--sa-primary);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-accent:hover:not(:disabled) {
+  background: var(--sa-secondary);
+  border-color: var(--sa-secondary);
+  filter: none;
+}
+
+.btn-outline,
+.btn-soft {
+  background: var(--sa-surface);
+  color: var(--sa-primary);
+  border: 1.5px solid var(--sa-primary);
+}
+
+.btn-outline:hover:not(:disabled),
+.btn-soft:hover:not(:disabled) {
+  background: var(--sa-soft);
+  color: var(--sa-secondary);
+  border-color: var(--sa-secondary);
+}
+
+.btn-danger {
+  background: #DC2626;
+  color: #FFFFFF;
+  border: 1.5px solid #DC2626;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #B91C1C;
+  border-color: #B91C1C;
+  color: #FFFFFF;
+}
+
+dialog.sa-modal {
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-border);
+}
+
+.sa-modal-head,
+.sa-modal-foot {
+  border-color: var(--sa-divider);
+}
+
+/* 5. Tablas Limpias sin Bordes (Encabezado Azul Institucional #144382 + Texto Blanco) */
+.sa-table-wrap,
+.dep-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--sa-radius-sm);
+  border: none !important;
+  outline: none !important;
+  background: var(--sa-surface);
+  box-shadow: 0 2px 10px rgba(20, 67, 130, 0.06);
+}
+
+.sa-table,
+.dep-table,
+.sa-table thead,
+.dep-table thead,
+.sa-table tbody,
+.dep-table tbody,
+.sa-table tr,
+.dep-table tr,
+.sa-table th,
+.dep-table th,
+.sa-table td,
+.dep-table td {
+  border: none !important;
+  outline: none !important;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.sa-table,
+.dep-table {
+  width: 100%;
+  font-size: 0.87rem;
+  min-width: 600px;
+  background: var(--sa-surface);
+}
+
+.sa-table thead th,
+.dep-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--sa-primary);
+  color: var(--sa-on-primary);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  text-align: left;
+  padding: 12px 14px;
+  white-space: nowrap;
+}
+
+.sa-table thead th:first-child,
+.dep-table thead th:first-child {
+  border-top-left-radius: var(--sa-radius-sm);
+}
+
+.sa-table thead th:last-child,
+.dep-table thead th:last-child {
+  border-top-right-radius: var(--sa-radius-sm);
+}
+
+.sa-table tbody tr,
+.dep-table tbody tr {
+  background: var(--sa-surface);
+  transition: background-color var(--sa-t-fast);
+}
+
+.sa-table tbody td,
+.dep-table tbody td {
+  padding: 11px 14px;
+  white-space: nowrap;
+  color: var(--sa-text);
+  background: transparent;
+}
+
+.sa-table tbody tr:hover,
+.dep-table tbody tr:hover,
+.sa-table tbody tr.is-selected,
+.dep-table tbody tr.is-selected {
+  background: var(--sa-soft) !important;
+}
+
+/* 6. Reglas de Espaciado, Usabilidad y Adaptación Móvil (< 768px) */
+@media (max-width: 767px) {
+  .sa-main {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sa-content {
+    padding: 12px;
+    padding-bottom: 24px;
+  }
+
+  .sa-card,
+  form .sa-card,
+  .dep-section-card {
+    padding: 14px 12px;
+  }
+
+  .mb-16,
+  .mb-20 {
+    margin-bottom: 12px !important;
+  }
+
+  /* Evitar zoom automático en iOS/Android y asegurar altura táctil cómoda */
+  input,
+  select,
+  textarea,
+  .sa-input,
+  .sa-select,
+  .sa-textarea {
+    font-size: 16px !important;
+    min-height: 42px;
+  }
+
+  /* Cuadrícula inteligente en formularios: 2 columnas para numéricos cortos, 1 columna para textos largos y selectores */
+  form .sa-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px 10px;
+  }
+
+  form .sa-form-grid .sa-field:has(select),
+  form .sa-form-grid .sa-field:has(textarea),
+  form .sa-form-grid .sa-field:has(input[type="text"]),
+  form .sa-form-grid .sa-field:has(input[type="date"]),
+  form .sa-form-grid .sa-field:has(input[type="email"]),
+  form .sa-form-grid .sa-field:has(input[type="tel"]),
+  form .sa-form-grid .sa-field:has(.ant-photo-wrap),
+  form .sa-form-grid .sa-field:has(.dep-photo-box),
+  form .sa-form-grid .sa-field:has(.dep-doc-tile),
+  form .sa-form-grid .sa-field.full {
+    grid-column: 1 / -1;
+  }
+
+  /* Agrupación uniforme en cuadrícula de 2 columnas para botones de acción de formularios */
+  .dep-form-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    align-items: stretch;
+    padding: 12px;
+    margin-top: 12px;
+  }
+
+  .dep-form-actions .btn {
+    width: 100%;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px 10px;
+    margin-left: 0 !important;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  /* Botón principal de envío / exportación final a ancho completo (2 columnas) */
+  .dep-form-actions #btnAntCarta,
+  .dep-form-actions #btnCptEnviar,
+  .dep-form-actions #btnSltEnviar,
+  .dep-form-actions #btnRm1Enviar,
+  .dep-form-actions #btnAgiEnviar,
+  .dep-form-actions #btnYytEnviar,
+  .dep-form-actions #btnVelEnviar,
+  .dep-form-actions .btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* Tablas históricas compactas sin bordes con encabezado #144382 texto blanco en campo */
+  .sa-table thead th,
+  .dep-table thead th {
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    border: none !important;
+    background: var(--sa-primary);
+    color: var(--sa-on-primary);
+  }
+
+  .sa-table tbody td,
+  .dep-table tbody td {
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    border: none !important;
+    background: var(--sa-surface);
+  }
+
+  .sa-table tbody tr:hover td,
+  .dep-table tbody tr:hover td,
+  .sa-table tbody tr.is-selected td,
+  .dep-table tbody tr.is-selected td {
+    background: var(--sa-soft);
+  }
+}
+
+/* Foto circular limpia sin indicaciones (formularios de evaluación) */
+.ant-photo-wrap.is-photo-only {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  width: auto;
+}
+
+.ant-photo-wrap.is-photo-only .ant-photo-circle,
+.ant-photo-wrap.is-photo-only img.ant-photo-circle {
+  width: 82px;
+  height: 82px;
+  min-width: 82px;
+  border-radius: 50%;
+  border: 3px solid var(--sa-accent);
+  object-fit: cover;
+  box-shadow: 0 3px 10px rgba(20, 67, 130, 0.12);
+}
+
+/* Logo institucional subido en Configuración visible en encabezados de formularios */
+.sa-header-club-logo {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 12px;
+  border: 1.5px solid var(--sa-border);
+  background: var(--sa-surface);
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: var(--sa-shadow);
+  flex-shrink: 0;
+}
+
+.sa-header-club-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 </style>
 
 </head>
@@ -2850,7 +3398,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-primary dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">1</span>
                   <div>
                     <h2>Sección 1. Datos Personales</h2>
                     <p class="sa-help-text">Identificación, contacto y fotografía oficial del deportista.</p>
@@ -2956,7 +3503,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-secondary dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">2</span>
                   <div>
                     <h2>Sección 2. Datos Personales — Perfil Deportivo</h2>
                     <p class="sa-help-text">Dorsal, lateralidad y posiciones en cancha.</p>
@@ -3000,7 +3546,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-accent dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">3</span>
                   <div>
                     <h2>Sección 3. Valoración (Escala 1 a 10)</h2>
                     <p class="sa-help-text">Desliza cada criterio para actualizar el gráfico radial en tiempo real.</p>
@@ -3063,7 +3608,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-success dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">4</span>
                   <div>
                     <h2>Sección 4. Educación</h2>
                     <p class="sa-help-text">Información académica del deportista.</p>
@@ -3098,7 +3642,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-danger dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">5</span>
                   <div>
                     <h2>Sección 5. Datos Médicos</h2>
                     <p class="sa-help-text">Datos sensibles protegidos predeterminadamente para menores de edad.</p>
@@ -3143,7 +3686,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-warning dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">6</span>
                   <div>
                     <h2>Sección 6. Datos Acudiente</h2>
                     <p class="sa-help-text">Responsable legal y contacto de emergencia.</p>
@@ -3179,7 +3721,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-primary dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">7</span>
                   <div>
                     <h2>Sección 7. Documentos (PDF Opcionales)</h2>
                     <p class="sa-help-text">Compresión automática manteniendo nitidez. Se agrupan en Drive → <strong>Documentos Evolución / Equipo - Deportista</strong>.</p>
@@ -3611,7 +4152,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-primary dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">1</span>
                   <div>
                     <h2>Sección 1. Datos Deportivos</h2>
                     <p class="sa-help-text">Ingresa el NUIP para cargar foto y datos automáticos desde la tabla (campos no editables gestionados por fórmulas).</p>
@@ -3620,14 +4160,10 @@ dialog.ant-carta-modal {
               </div>
 
               <div class="dep-grid">
-                <div class="g-col-4">
-                  <div class="ant-photo-wrap">
+                <div class="g-col-2" style="display:flex;align-items:center;justify-content:center;">
+                  <div class="ant-photo-wrap is-photo-only">
                     <div class="ant-photo-circle">
                       <img id="antFotoPreview" alt="Foto del deportista">
-                    </div>
-                    <div>
-                      <div class="sa-label">Foto del Deportista</div>
-                      <p class="sa-help-text">Se consulta automáticamente por NUIP en <code>Deportistas</code>.</p>
                     </div>
                   </div>
                 </div>
@@ -3678,7 +4214,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-secondary dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">2</span>
                   <div>
                     <h2>Sección 2. Datos Evaluación</h2>
                     <p class="sa-help-text">Parámetros generales de la sesión antropométrica.</p>
@@ -3728,7 +4263,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-accent dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">3</span>
                   <div>
                     <h2>Sección 3. Pliegues (mm)</h2>
                     <p class="sa-help-text">Valores numéricos enteros obligatorios en milímetros.</p>
@@ -3776,7 +4310,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-success dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">4</span>
                   <div>
                     <h2>Sección 4. Perimetros (Cm)</h2>
                     <p class="sa-help-text">Valores numéricos con 1 decimal obligatorios en centímetros.</p>
@@ -3832,7 +4365,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-warning dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">5</span>
                   <div>
                     <h2>Sección 5. Diametros (Cm)</h2>
                     <p class="sa-help-text">Valores numéricos con 1 decimal obligatorios en centímetros.</p>
@@ -3980,7 +4512,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-primary dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">1</span>
                   <div>
                     <h2>Sección 1. Datos Deportivos</h2>
                     <p class="sa-help-text">Ingresa el NUIP para cargar automáticamente foto y perfil desde la base de datos.</p>
@@ -3988,12 +4519,8 @@ dialog.ant-carta-modal {
                 </div>
               </div>
 
-              <div class="ant-photo-wrap mb-18">
+              <div class="ant-photo-wrap is-photo-only mb-18">
                 <img id="cptFotoPreview" class="ant-photo-circle" alt="Foto del Deportista" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%23EFF6FF'/%3E%3Ccircle cx='64' cy='48' r='22' fill='%23153E7E'/%3E%3Cpath d='M24 114c4-22 20-34 40-34s36 12 40 34' fill='%230B2249'/%3E%3C/svg%3E">
-                <div>
-                  <strong style="font-size:0.9rem; color:var(--sa-text);">Foto del Deportista</strong>
-                  <p class="sa-help-text">Se consulta automáticamente en <code>Deportistas → Link de foto</code> mediante el NUIP (solo lectura).</p>
-                </div>
               </div>
 
               <div class="dep-grid">
@@ -4032,7 +4559,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-secondary dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">2</span>
                   <div>
                     <h2>Sección 2. Datos Evaluación</h2>
                     <p class="sa-help-text">IMC y Clasificación IMC Actual se calculan automáticamente desde las fórmulas de la tabla Pesos.</p>
@@ -4195,7 +4721,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-primary dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">1</span>
                   <div>
                     <h2>Sección 1. Datos Deportivos</h2>
                     <p class="sa-help-text">Ingresa el NUIP para cargar automáticamente foto y perfil desde la base de datos.</p>
@@ -4203,12 +4728,8 @@ dialog.ant-carta-modal {
                 </div>
               </div>
 
-              <div class="ant-photo-wrap mb-18">
+              <div class="ant-photo-wrap is-photo-only mb-18">
                 <img id="sltFotoPreview" class="ant-photo-circle" alt="Foto del Deportista" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%23EFF6FF'/%3E%3Ccircle cx='64' cy='48' r='22' fill='%23153E7E'/%3E%3Cpath d='M24 114c4-22 20-34 40-34s36 12 40 34' fill='%230B2249'/%3E%3C/svg%3E">
-                <div>
-                  <strong style="font-size:0.9rem; color:var(--sa-text);">Foto del Deportista</strong>
-                  <p class="sa-help-text">Se consulta automáticamente en <code>Deportistas → Link de foto</code> mediante el NUIP (solo lectura).</p>
-                </div>
               </div>
 
               <div class="dep-grid">
@@ -4255,7 +4776,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-secondary dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">2</span>
                   <div>
                     <h2>Sección 2. SQUAT JUMP</h2>
                     <p class="sa-help-text">Código autonumérico <code>SLT</code>, fecha de evaluación y métricas de salto sin contramovimiento (2 decimales).</p>
@@ -4299,7 +4819,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-accent dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">3</span>
                   <div>
                     <h2>Sección 3. SALTO CMJ</h2>
                     <p class="sa-help-text">Métricas de salto con contramovimiento (Countermovement Jump · 2 decimales obligatorios).</p>
@@ -4335,7 +4854,6 @@ dialog.ant-carta-modal {
             <article class="card card-accent-success dep-section-card">
               <div class="card-header">
                 <div class="card-title-group">
-                  <span class="dep-section-badge">4</span>
                   <div>
                     <h2>Sección 4. SALTO RSI MODIFICADO</h2>
                     <p class="sa-help-text">Índice de fuerza reactiva modificado, altura y tiempo al despegue (2 decimales obligatorios).</p>
@@ -4486,7 +5004,6 @@ dialog.ant-carta-modal {
             <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
             <article class="sa-card mb-16">
               <div class="dep-section-header">
-                <span class="dep-section-badge">1</span>
                 <div>
                   <h2 class="dep-section-title">Sección 1. Datos Deportivos</h2>
                   <p class="sa-help-text">Ingresa el NUIP para consultar al deportista. Los campos de ficha los gestiona automáticamente la tabla <code>FX_RM_Est</code>.</p>
@@ -4495,15 +5012,10 @@ dialog.ant-carta-modal {
 
               <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items:end;">
                 <!-- Foto Circular -->
-                <div class="sa-field" style="grid-column: span 2;">
-                  <label class="sa-label">Foto del Deportista</label>
-                  <div class="ant-photo-wrap">
+                <div class="sa-field" style="align-items:center; justify-content:center;">
+                  <div class="ant-photo-wrap is-photo-only">
                     <div class="ant-photo-circle">
                       <img id="rm1PhotoPreview" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23EFF6FF'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23153E7E' opacity='0.28'/%3E%3Cpath d='M24 104c6-22 22-32 36-32s30 10 36 32' fill='%23153E7E' opacity='0.28'/%3E%3C/svg%3E" alt="Foto Deportista">
-                    </div>
-                    <div style="min-width:0;">
-                      <div id="rm1PhotoCaption" style="font-weight:700; font-size:0.88rem; color:var(--sa-text);">Foto consultada por NUIP</div>
-                      <p class="sa-help-text">Vinculada desde <code>Deportistas → Link de foto</code> (no editable).</p>
                     </div>
                   </div>
                 </div>
@@ -4558,7 +5070,6 @@ dialog.ant-carta-modal {
             <!-- SECCIÓN 2: EVALUACIÓN SQUAT (TREN INFERIOR) -->
             <article class="sa-card mb-16">
               <div class="dep-section-header">
-                <span class="dep-section-badge">2</span>
                 <div>
                   <h2 class="dep-section-title">Sección 2. Evaluación Squat (Tren Inferior)</h2>
                   <p class="sa-help-text">Registra carga (kg) y repeticiones en sentadilla. <code>RM Squat</code>, <code>Fuerza Relativa T.I</code> y <code>Nivel TI</code> se calculan desde <code>FX_RM_Est</code>.</p>
@@ -4611,7 +5122,6 @@ dialog.ant-carta-modal {
             <!-- SECCIÓN 3: EVALUACIÓN BANCA (TREN SUPERIOR) -->
             <article class="sa-card mb-16">
               <div class="dep-section-header">
-                <span class="dep-section-badge">3</span>
                 <div>
                   <h2 class="dep-section-title">Sección 3. Evaluación Banca (Tren Superior)</h2>
                   <p class="sa-help-text">Carga (kg) y repeticiones en press de banca. <code>RM Banca</code> y <code>Fuerza Relativa T.S</code> se precalculan automáticamente (editables si la tabla no tiene fórmula).</p>
@@ -4649,7 +5159,6 @@ dialog.ant-carta-modal {
             <!-- SECCIÓN 4: ÍNDICES -->
             <article class="sa-card mb-16">
               <div class="dep-section-header">
-                <span class="dep-section-badge">4</span>
                 <div>
                   <h2 class="dep-section-title">Sección 4. Índices</h2>
                   <p class="sa-help-text">Indicadores globales gestionados por las fórmulas de la tabla <code>FX_RM_Est</code> con formato condicional tipo semáforo.</p>
@@ -4803,7 +5312,6 @@ dialog.ant-carta-modal {
             <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
             <article class="sa-card mb-16">
               <div class="dep-section-header">
-                <span class="dep-section-badge">1</span>
                 <div>
                   <h2 class="dep-section-title">Sección 1. Datos Deportivos</h2>
                   <p class="sa-help-text">Ingresa el NUIP para consultar al deportista. Los campos de ficha los gestiona automáticamente la tabla <code>Cambiodireccion</code>.</p>
@@ -4812,15 +5320,10 @@ dialog.ant-carta-modal {
 
               <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items:end;">
                 <!-- Foto Circular -->
-                <div class="sa-field" style="grid-column: span 2;">
-                  <label class="sa-label">Foto del Deportista</label>
-                  <div class="ant-photo-wrap">
+                <div class="sa-field" style="align-items:center; justify-content:center;">
+                  <div class="ant-photo-wrap is-photo-only">
                     <div class="ant-photo-circle">
                       <img id="agiPhotoPreview" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23EFF6FF'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23153E7E' opacity='0.28'/%3E%3Cpath d='M24 104c6-22 22-32 36-32s30 10 36 32' fill='%23153E7E' opacity='0.28'/%3E%3C/svg%3E" alt="Foto Deportista">
-                    </div>
-                    <div style="min-width:0;">
-                      <div id="agiPhotoCaption" style="font-weight:700; font-size:0.88rem; color:var(--sa-text);">Foto consultada por NUIP</div>
-                      <p class="sa-help-text">Vinculada desde <code>Deportistas → Link de foto</code> (no editable).</p>
                     </div>
                   </div>
                 </div>
@@ -4875,7 +5378,6 @@ dialog.ant-carta-modal {
             <!-- SECCIÓN 2: TEST 505 -->
             <article class="sa-card mb-16">
               <div class="dep-section-header">
-                <span class="dep-section-badge">2</span>
                 <div>
                   <h2 class="dep-section-title">Sección 2. Test 505</h2>
                   <p class="sa-help-text">Registra la pierna dominante y los tiempos (2 decimales) de cambio de dirección por izquierda y derecha.</p>
@@ -4917,7 +5419,6 @@ dialog.ant-carta-modal {
             <!-- SECCIÓN 3: TEST 505 (ÍNDICES) -->
             <article class="sa-card mb-16">
               <div class="dep-section-header">
-                <span class="dep-section-badge">3</span>
                 <div>
                   <h2 class="dep-section-title">Sección 3. Test 505 (Índices)</h2>
                   <p class="sa-help-text">Calculados automáticamente en <code>Cambiodireccion</code>. <code>Perfil</code> y <code>Recomendación</code> reflejan el formato condicional semáforo de la tabla.</p>
@@ -5080,7 +5581,6 @@ dialog.ant-carta-modal {
             <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
             <article class="sa-card mb-16">
               <div class="dep-section-header">
-                <span class="dep-section-badge">1</span>
                 <div>
                   <h2 class="dep-section-title">Sección 1. Datos Deportivos</h2>
                   <p class="sa-help-text">Ingresa el NUIP para consultar al deportista. Los campos no editables son no seleccionables y saltan con <code>TAB</code>.</p>
@@ -5089,15 +5589,10 @@ dialog.ant-carta-modal {
 
               <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items:end;">
                 <!-- Foto Circular -->
-                <div class="sa-field" style="grid-column: span 2;">
-                  <label class="sa-label">Foto del Deportista</label>
-                  <div class="ant-photo-wrap">
+                <div class="sa-field" style="align-items:center; justify-content:center;">
+                  <div class="ant-photo-wrap is-photo-only">
                     <div class="ant-photo-circle">
                       <img id="yytPhotoPreview" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23EFF6FF'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23153E7E' opacity='0.28'/%3E%3Cpath d='M24 104c6-22 22-32 36-32s30 10 36 32' fill='%23153E7E' opacity='0.28'/%3E%3C/svg%3E" alt="Foto Deportista">
-                    </div>
-                    <div style="min-width:0;">
-                      <div id="yytPhotoCaption" style="font-weight:700; font-size:0.88rem; color:var(--sa-text);">Foto consultada por NUIP</div>
-                      <p class="sa-help-text">Vinculada desde <code>Deportistas → Link de foto</code> (no editable).</p>
                     </div>
                   </div>
                 </div>
@@ -5152,7 +5647,6 @@ dialog.ant-carta-modal {
             <!-- SECCIÓN 2: YOYO TEST R1 -->
             <article class="sa-card mb-16">
               <div class="dep-section-header">
-                <span class="dep-section-badge">2</span>
                 <div>
                   <h2 class="dep-section-title">Sección 2. Yoyo Test R1</h2>
                   <p class="sa-help-text">Selecciona o escribe la <code>Etapa (test)</code> (columna M de <code>yoyotestdatos</code>) para calcular automáticamente Distancia, Tiempo, VO2max y Clasificación.</p>
@@ -5274,186 +5768,209 @@ dialog.ant-carta-modal {
             <button type="button" class="btn btn-soft btn-sm eval-back-btn" onclick="switchView('evaluaciones')">
               <i class="fa-solid fa-arrow-left"></i> Volver a Evaluaciones
             </button>
-            <span class="sa-badge sa-badge-neutral">Evaluación 07 / 09</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="velModoBadge" class="sa-badge sa-badge-accent">Nuevo Registro</span>
+              <span class="sa-badge sa-badge-neutral">Evaluación 07 / 09</span>
+            </div>
           </div>
 
           <div class="sa-view-header">
             <div>
-              <h1 id="hEvalVel30"><i class="fa-solid fa-stopwatch" style="color:var(--sa-accent); margin-right:8px;"></i>Velocidad 30 Mt</h1>
-              <p class="sa-view-subtitle">Evaluación de velocidad lineal 30m (Sprint 1 y Sprint 2) · Tabla <code>Vel30M</code> (<code>Vel 30M</code>)</p>
-            </div>
-            <div class="flex-row">
-              <span class="sa-badge sa-badge-accent" id="velModoBadge">Modo: Nuevo Registro</span>
+              <h1 id="hEvalVel30"><i class="fa-solid fa-stopwatch" style="color:var(--sa-accent); margin-right:8px;"></i>Formulario Velocidad 30 Mt</h1>
+              <p class="sa-view-subtitle">Evaluación de velocidad lineal 30m (Sprint 1 y Sprint 2), tiempos parciales, resultado bruto y perfil de velocidad en <code>Vel30M</code>.</p>
             </div>
           </div>
 
-          <!-- Filtros Superiores en Cascada (Equipos -> Deportistas -> Cod Evaluación) -->
+          <!-- Banner de Estado de Conexión -->
+          <div id="velConnBanner" class="dep-conn-banner">
+            <div id="velConnText">
+              <i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i> Conectando con <code>🟢SoccerTraining → Vel 30M (Vel30M)</code>...
+            </div>
+            <span id="velTotalRegistrosBadge" class="sa-badge sa-badge-neutral">0 evaluaciones</span>
+          </div>
+
+          <!-- FILTROS SUPERIORES EN CASCADA (Equipos → Deportistas → Cod Evaluación) -->
           <article class="sa-card mb-16">
-            <div class="sa-card-head">
-              <h2 class="sa-card-title"><i class="fa-solid fa-filter"></i> Filtros de Consulta</h2>
-              <span class="sa-badge sa-badge-neutral" id="velTotalRegistrosBadge">0 evaluaciones</span>
+            <div class="dep-section-header" style="margin-bottom:12px;">
+              <span class="dep-section-badge"><i class="fa-solid fa-filter"></i></span>
+              <div>
+                <h2 class="dep-section-title">Filtros de Consulta Velocidad 30 Mt</h2>
+                <p class="sa-help-text">Selecciona Equipo, luego Deportista y finalmente el Código de Evaluación VEL.</p>
+              </div>
             </div>
             <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
               <div class="sa-field">
                 <label class="sa-label" for="velFilterEquipo">Equipos</label>
-                <select id="velFilterEquipo" class="sa-select" onchange="velOnFilterEquipoChange()">
-                  <option value="">Todos los equipos...</option>
+                <select id="velFilterEquipo" class="sa-select is-placeholder" onchange="velOnFilterEquipoChange()">
+                  <option value="">— Todos los equipos —</option>
                 </select>
               </div>
               <div class="sa-field">
-                <label class="sa-label" for="velFilterDeportista">Deportistas (dependiente de Equipo)</label>
-                <select id="velFilterDeportista" class="sa-select" onchange="velOnFilterDeportistaChange()" disabled>
-                  <option value="">Seleccione un equipo primero...</option>
+                <label class="sa-label" for="velFilterDeportista">Deportistas</label>
+                <select id="velFilterDeportista" class="sa-select is-placeholder" onchange="velOnFilterDeportistaChange()" disabled>
+                  <option value="">— Seleccione primero un equipo —</option>
                 </select>
               </div>
               <div class="sa-field">
-                <label class="sa-label" for="velFilterCodEval">Cod Evaluación (dependiente de Deportista)</label>
-                <select id="velFilterCodEval" class="sa-select" onchange="velOnFilterCodEvalChange()" disabled>
-                  <option value="">Seleccione un deportista primero...</option>
+                <label class="sa-label" for="velFilterCodEval">Cod Evaluación</label>
+                <select id="velFilterCodEval" class="sa-select is-placeholder" onchange="velOnFilterCodEvalChange()" disabled>
+                  <option value="">— Seleccione primero un deportista —</option>
                 </select>
               </div>
             </div>
           </article>
 
-          <!-- Formulario Principal: Velocidad 30 Mt (3 Secciones) -->
+          <!-- FORMULARIO VELOCIDAD 30 MT (3 SECCIONES) -->
           <form id="formVelocidad30" onsubmit="return false;" novalidate>
-            <!-- Sección 1. Datos Deportivos -->
+            <!-- SECCIÓN 1: DATOS DEPORTIVOS -->
             <article class="sa-card mb-16">
-              <div class="sa-card-head">
-                <h2 class="sa-card-title"><i class="fa-solid fa-id-card"></i> Sección 1. Datos Deportivos</h2>
-                <span class="sa-badge sa-badge-neutral">Consulta automática por NUIP</span>
+              <div class="dep-section-header">
+                <div>
+                  <h2 class="dep-section-title">Sección 1. Datos Deportivos</h2>
+                  <p class="sa-help-text">Ingresa el NUIP para consultar al deportista. Los campos no editables son no seleccionables y saltan con <code>TAB</code>.</p>
+                </div>
               </div>
 
-              <div class="ant-datos-layout">
-                <!-- Foto Circular (Solo lectura, buscada en Deportistas -> Link de foto) -->
-                <div class="ant-foto-col">
-                  <div class="dep-avatar-ring" style="width:104px; height:104px;">
-                    <img id="velFotoPreview" src="" alt="Foto del deportista">
-                  </div>
-                  <span class="sa-help-text" style="text-align:center;">Foto del Deportista</span>
-                </div>
-
-                <!-- Campos Datos Deportivos -->
-                <div class="sa-form-grid" style="flex:1; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
-                  <div class="sa-field">
-                    <label class="sa-label" for="velNuip">NUIP <span class="req">*</span></label>
-                    <div class="dep-nuip-wrap">
-                      <input type="text" id="velNuip" class="sa-input sensitive-data" inputmode="numeric" maxlength="10" placeholder="Máx. 10 dígitos" required>
-                      <button type="button" class="btn btn-soft btn-sm" id="btnVelBuscarNuip" onclick="velBuscarPorNuip(true)" title="Buscar deportista por NUIP">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                      </button>
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items:end;">
+                <!-- Foto Circular (vinculada desde Deportistas -> Link de foto por NUIP, no editable) -->
+                <div class="sa-field" style="align-items:center; justify-content:center;">
+                  <div class="ant-photo-wrap is-photo-only">
+                    <div class="ant-photo-circle">
+                      <img id="velFotoPreview" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23EFF6FF'/%3E%3Ccircle cx='60' cy='46' r='22' fill='%23153E7E' opacity='0.28'/%3E%3Cpath d='M24 104c6-22 22-32 36-32s30 10 36 32' fill='%23153E7E' opacity='0.28'/%3E%3C/svg%3E" alt="Foto Deportista">
                     </div>
                   </div>
-                  <div class="sa-field">
-                    <label class="sa-label" for="velDeportista">Deportistas</label>
-                    <input type="text" id="velDeportista" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Autocompletado por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="velNuip">NUIP <span class="sa-required">*</span></label>
+                  <div class="dep-nuip-wrap">
+                    <input type="text" id="velNuip" class="sa-input sensitive-data" inputmode="numeric" maxlength="10" placeholder="Ej. 1063166900" required>
+                    <button type="button" class="btn btn-soft btn-sm" id="btnVelBuscarNuip" onclick="velBuscarPorNuip(true)" title="Buscar deportista por NUIP">
+                      <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
                   </div>
-                  <div class="sa-field">
-                    <label class="sa-label" for="velEquipo">Equipo</label>
-                    <input type="text" id="velEquipo" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Autocompletado">
-                  </div>
-                  <div class="sa-field">
-                    <label class="sa-label" for="velPosicion">Posición Principal</label>
-                    <input type="text" id="velPosicion" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Autocompletado">
-                  </div>
-                  <div class="sa-field">
-                    <label class="sa-label" for="velFechaNacimiento">Fecha de Nacimiento</label>
-                    <input type="date" id="velFechaNacimiento" class="sa-input dep-readonly" readonly tabindex="-1">
-                  </div>
-                  <div class="sa-field">
-                    <label class="sa-label" for="velEdad">Edad</label>
-                    <input type="text" id="velEdad" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="0.00">
-                  </div>
-                  <div class="sa-field">
-                    <label class="sa-label" for="velPeso">Peso (kg)</label>
-                    <input type="text" id="velPeso" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="0.00">
-                  </div>
-                  <div class="sa-field">
-                    <label class="sa-label" for="velTalla">Talla (Cm)</label>
-                    <input type="text" id="velTalla" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="0">
-                  </div>
-                  <div class="sa-field">
-                    <label class="sa-label" for="velSexo">Sexo</label>
-                    <input type="text" id="velSexo" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Autocompletado">
-                  </div>
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="velDeportista">Deportistas</label>
+                  <input type="text" id="velDeportista" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="velEquipo">Equipo</label>
+                  <input type="text" id="velEquipo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="velPosicion">Posición Principal</label>
+                  <input type="text" id="velPosicion" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="velFechaNacimiento">Fecha de Nacimiento</label>
+                  <input type="date" id="velFechaNacimiento" class="sa-input" readonly tabindex="-1">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="velEdad">Edad</label>
+                  <input type="text" id="velEdad" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="velPeso">Peso (kg)</label>
+                  <input type="text" id="velPeso" class="sa-input" readonly tabindex="-1" placeholder="0.00">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="velTalla">Talla (Cm)</label>
+                  <input type="text" id="velTalla" class="sa-input" readonly tabindex="-1" placeholder="0">
+                </div>
+
+                <div class="sa-field">
+                  <label class="sa-label" for="velSexo">Sexo</label>
+                  <input type="text" id="velSexo" class="sa-input" readonly tabindex="-1" placeholder="Automático por NUIP">
                 </div>
               </div>
             </article>
 
-            <!-- Sección 2. Velocidad 30 Mt - Sprint 1 -->
+            <!-- SECCIÓN 2: VELOCIDAD 30 MT - SPRINT 1 -->
             <article class="sa-card mb-16">
-              <div class="sa-card-head">
-                <h2 class="sa-card-title"><i class="fa-solid fa-bolt"></i> Sección 2. Velocidad 30 Mt - Sprint 1</h2>
-                <span class="sa-badge sa-badge-accent">Parciales 0-10m · 10-20m · 20-30m</span>
+              <div class="dep-section-header">
+                <div>
+                  <h2 class="dep-section-title">Sección 2. Velocidad 30 Mt - Sprint 1</h2>
+                  <p class="sa-help-text">Registra la fecha y los tiempos parciales del Sprint 1 (0-10m, 10-20m y 20-30m). El total se calcula automáticamente.</p>
+                </div>
               </div>
 
-              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));">
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));">
                 <div class="sa-field">
                   <label class="sa-label" for="velCodEvaluacion">Cod Evaluación</label>
-                  <input type="text" id="velCodEvaluacion" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="VEL0001">
+                  <input type="text" id="velCodEvaluacion" class="sa-input" readonly tabindex="-1" placeholder="VEL0001">
                 </div>
                 <div class="sa-field">
-                  <label class="sa-label" for="velFechaEvaluacion">Fecha Evaluación <span class="req">*</span></label>
+                  <label class="sa-label" for="velFechaEvaluacion">Fecha Evaluación <span class="sa-required">*</span></label>
                   <input type="date" id="velFechaEvaluacion" class="sa-input" required>
                 </div>
                 <div class="sa-field">
-                  <label class="sa-label" for="velS1_0_10">Sprint 1 0-10m (s) Tiempo <span class="req">*</span></label>
-                  <input type="number" id="velS1_0_10" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.75" oninput="velRecalcPreview()">
+                  <label class="sa-label" for="velS1_0_10">Sprint 1 0-10m (s) Tiempo <span class="sa-required">*</span></label>
+                  <input type="number" id="velS1_0_10" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.45" oninput="velRecalcPreview()">
                 </div>
                 <div class="sa-field">
-                  <label class="sa-label" for="velS1_10_20">Sprint 1 10-20m (s) Tiempo <span class="req">*</span></label>
-                  <input type="number" id="velS1_10_20" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.32" oninput="velRecalcPreview()">
+                  <label class="sa-label" for="velS1_10_20">Sprint 1 10-20m (s) Tiempo <span class="sa-required">*</span></label>
+                  <input type="number" id="velS1_10_20" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.25" oninput="velRecalcPreview()">
                 </div>
                 <div class="sa-field">
-                  <label class="sa-label" for="velS1_20_30">Sprint 1 20-30m (s) Tiempo <span class="req">*</span></label>
-                  <input type="number" id="velS1_20_30" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.25" oninput="velRecalcPreview()">
+                  <label class="sa-label" for="velS1_20_30">Sprint 1 20-30m (s) Tiempo <span class="sa-required">*</span></label>
+                  <input type="number" id="velS1_20_30" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.22" oninput="velRecalcPreview()">
                 </div>
                 <div class="sa-field">
                   <label class="sa-label" for="velS1Total">Tiempo Total Sprint 1 (Seg)</label>
-                  <input type="text" id="velS1Total" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Calculado por tabla">
+                  <input type="text" id="velS1Total" class="sa-input" readonly tabindex="-1" placeholder="0.00">
                 </div>
               </div>
             </article>
 
-            <!-- Sección 3. Velocidad 30 Mt - Sprint 2 y Clasificación -->
+            <!-- SECCIÓN 3: VELOCIDAD 30 MT - SPRINT 2 Y CLASIFICACIÓN -->
             <article class="sa-card mb-16">
-              <div class="sa-card-head">
-                <h2 class="sa-card-title"><i class="fa-solid fa-gauge-high"></i> Sección 3. Velocidad 30 Mt - Sprint 2 y Clasificación</h2>
-                <span class="sa-badge sa-badge-neutral">Semáforo automático (Vel30M)</span>
+              <div class="dep-section-header">
+                <div>
+                  <h2 class="dep-section-title">Sección 3. Velocidad 30 Mt - Sprint 2 y Clasificación</h2>
+                  <p class="sa-help-text">Registra los parciales del Sprint 2. Resultado bruto y Perfil Velocidad muestran el semáforo oficial de <code>Vel30M</code>.</p>
+                </div>
               </div>
 
-              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));">
+              <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));">
                 <div class="sa-field">
                   <label class="sa-label" for="velS2_0_10">Sprint 2 0-10m (s) Tiempo</label>
-                  <input type="number" id="velS2_0_10" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.72" oninput="velRecalcPreview()">
+                  <input type="number" id="velS2_0_10" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.50" oninput="velRecalcPreview()">
                 </div>
                 <div class="sa-field">
                   <label class="sa-label" for="velS2_10_20">Sprint 2 10-20m (s) Tiempo</label>
-                  <input type="number" id="velS2_10_20" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.28" oninput="velRecalcPreview()">
+                  <input type="number" id="velS2_10_20" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.19" oninput="velRecalcPreview()">
                 </div>
                 <div class="sa-field">
                   <label class="sa-label" for="velS2_20_30">Sprint 2 20-30m (s) Tiempo</label>
-                  <input type="number" id="velS2_20_30" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.21" oninput="velRecalcPreview()">
+                  <input type="number" id="velS2_20_30" class="sa-input" step="0.01" min="0.50" max="10.00" placeholder="Ej. 1.16" oninput="velRecalcPreview()">
                 </div>
                 <div class="sa-field">
                   <label class="sa-label" for="velS2Total">Tiempo Total Sprint 2 (Seg)</label>
-                  <input type="text" id="velS2Total" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Calculado por tabla">
+                  <input type="text" id="velS2Total" class="sa-input" readonly tabindex="-1" placeholder="0.00">
                 </div>
                 <div class="sa-field">
                   <label class="sa-label" for="velResultadoBruto">Resultado bruto</label>
-                  <input type="text" id="velResultadoBruto" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Calculado por tabla">
+                  <input type="text" id="velResultadoBruto" class="sa-input" readonly tabindex="-1" placeholder="Semáforo Vel30M">
                 </div>
                 <div class="sa-field">
                   <label class="sa-label" for="velPerfilVelocidad">Perfil Velocidad</label>
-                  <input type="text" id="velPerfilVelocidad" class="sa-input dep-readonly" readonly tabindex="-1" placeholder="Calculado por tabla">
+                  <input type="text" id="velPerfilVelocidad" class="sa-input" readonly tabindex="-1" placeholder="Semáforo Vel30M">
                 </div>
               </div>
             </article>
 
-            <!-- Barra de Acciones (7 Botones) -->
-            <div class="ant-actions-bar mb-16">
+            <!-- BOTONES DE ACCIÓN (7 Botones) -->
+            <div class="dep-form-actions mb-20">
               <button type="button" id="btnVelNuevo" class="btn btn-soft btn-sm" onclick="velNuevoRegistro()">
-                <i class="fa-solid fa-plus"></i> Nuevo
+                <i class="fa-solid fa-file-circle-plus"></i> Nuevo
               </button>
               <button type="button" id="btnVelGuardar" class="btn btn-primary btn-sm" onclick="velGuardarNuevo()">
                 <i class="fa-solid fa-floppy-disk"></i> Guardar
@@ -5468,18 +5985,24 @@ dialog.ant-carta-modal {
                 <i class="fa-solid fa-trash-can"></i> Eliminar
               </button>
               <button type="button" id="btnVelLimpiar" class="btn btn-outline btn-sm" onclick="velLimpiarFormulario()">
-                <i class="fa-solid fa-eraser"></i> Limpiar
+                <i class="fa-solid fa-broom"></i> Limpiar
               </button>
-              <button type="button" id="btnVelEnviar" class="btn btn-primary btn-sm" onclick="openEnviarVelocidadModal()" disabled>
-                <i class="fa-solid fa-paper-plane"></i> Enviar Velocidad 30m
+              <button type="button" id="btnVelEnviar" class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openEnviarVelocidadModal()" disabled>
+                <i class="fa-solid fa-file-pdf"></i> Enviar Velocidad 30m
               </button>
             </div>
           </form>
 
-          <!-- Tabla de Históricos Velocidad 30m -->
+          <!-- TABLA DE HISTÓRICOS VELOCIDAD 30M (DEBAJO DEL FORMULARIO) -->
           <article class="sa-card">
-            <div class="sa-card-head">
-              <h2 class="sa-card-title"><i class="fa-solid fa-table-list"></i> Tabla de Históricos Velocidad 30m</h2>
+            <div class="dep-section-header" style="justify-content:space-between; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="dep-section-badge"><i class="fa-solid fa-table-list"></i></span>
+                <div>
+                  <h2 class="dep-section-title">Tabla de Históricos Velocidad 30m</h2>
+                  <p class="sa-help-text">Haz clic en cualquier fila para cargarla en el formulario superior.</p>
+                </div>
+              </div>
               <span class="sa-badge sa-badge-neutral" id="velHistoryCountBadge">Sin filtro activo</span>
             </div>
             <div class="sa-table-wrap">
@@ -5594,20 +6117,20 @@ dialog.ant-carta-modal {
 
               <div class="sa-color-grid">
                 <label class="sa-color-card" for="cfgColorPrimary">
-                  <input type="color" id="cfgColorPrimary" name="colorPrimary" class="sa-color-input" value="#0B2249" oninput="previewThemeColor('--sa-primary', this.value, 'hexPrimaryLabel', true)">
+                  <input type="color" id="cfgColorPrimary" name="colorPrimary" class="sa-color-input" value="#144382" oninput="previewThemeColor('--sa-primary', this.value, 'hexPrimaryLabel', true)">
                   <span class="sa-color-meta">
                     <span class="sa-color-name">Color Primario</span>
-                    <span class="sa-color-hex" id="hexPrimaryLabel">#0B2249</span>
-                    <span class="sa-help-text">Sidebar, Headers, Auth</span>
+                    <span class="sa-color-hex" id="hexPrimaryLabel">#144382</span>
+                    <span class="sa-help-text">Sidebar, Topbar, Botones</span>
                   </span>
                 </label>
 
                 <label class="sa-color-card" for="cfgColorSecondary">
-                  <input type="color" id="cfgColorSecondary" name="colorSecondary" class="sa-color-input" value="#153E7E" oninput="previewThemeColor('--sa-secondary', this.value, 'hexSecondaryLabel', false)">
+                  <input type="color" id="cfgColorSecondary" name="colorSecondary" class="sa-color-input" value="#0D2E5C" oninput="previewThemeColor('--sa-secondary', this.value, 'hexSecondaryLabel', false)">
                   <span class="sa-color-meta">
                     <span class="sa-color-name">Color Secundario</span>
-                    <span class="sa-color-hex" id="hexSecondaryLabel">#153E7E</span>
-                    <span class="sa-help-text">Gradientes y tablas</span>
+                    <span class="sa-color-hex" id="hexSecondaryLabel">#0D2E5C</span>
+                    <span class="sa-help-text">Hover sólido y activo</span>
                   </span>
                 </label>
 
@@ -5639,18 +6162,29 @@ dialog.ant-carta-modal {
                   <i class="fa-solid fa-futbol"></i>
                 </div>
                 <div class="sa-field" style="flex: 1;">
-                  <label class="sa-label" for="cfgClubLogoUrl">
-                    <i class="fa-solid fa-image"></i> URL del Logo del Club
+                  <label class="sa-label" for="cfgClubLogoFile">
+                    <i class="fa-solid fa-image"></i> Logo del Club (Informes PDF, Sidebar, Topbar y Encabezados)
                   </label>
+                  <input type="hidden" id="cfgClubLogoUrl" name="clubLogoUrl">
                   <input
-                    type="url"
-                    id="cfgClubLogoUrl"
-                    name="clubLogoUrl"
-                    class="sa-input"
-                    placeholder="https://drive.google.com/uc?export=view&id=... o URL directa PNG/SVG"
-                    oninput="updateClubLogoPreview(this.value)"
+                    type="file"
+                    id="cfgClubLogoFile"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    style="display:none;"
+                    onchange="handleClubLogoUpload(this)"
                   >
-                  <span class="sa-help-text">Recomendado: imagen cuadrada (PNG/WebP/SVG) de al menos 256×256 px.</span>
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:2px;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('cfgClubLogoFile').click()">
+                      <i class="fa-solid fa-upload"></i> Subir Logo
+                    </button>
+                    <button type="button" id="btnCfgClearLogo" class="btn btn-outline btn-sm" onclick="clearClubLogo()" style="display:none;">
+                      <i class="fa-solid fa-trash-can"></i> Quitar Logo
+                    </button>
+                    <span id="cfgLogoFileInfo" class="sa-badge sa-badge-neutral">Sin logo cargado</span>
+                  </div>
+                  <span class="sa-help-text">
+                    <strong>Tamaño recomendado:</strong> 512 × 512 px (cuadrado 1:1, PNG con fondo transparente, JPG, WebP o SVG · Máx. 500 KB). Se optimiza automáticamente a 256 × 256 px para carga instantánea en toda la app y reportes PDF.
+                  </span>
                 </div>
               </div>
 
@@ -6669,8 +7203,8 @@ dialog.ant-carta-modal {
        ==================================================================== -->
   <script>
     const SA_DEFAULT_THEME = {
-      primary: '#0B2249',
-      secondary: '#153E7E',
+      primary: '#144382',
+      secondary: '#0D2E5C',
       accent: '#0284C7'
     };
 
@@ -6780,7 +7314,7 @@ dialog.ant-carta-modal {
       if (inA) inA.value = accent;
     }
 
-    /* 7. Identidad del Club y Vista Previa de Logo */
+    /* 7. Identidad del Club y Carga Directa de Logo (Sidebar, Topbar, Encabezados y PDFs) */
     function updateClubLogoPreview(url) {
       var clean = (url || '').trim();
       var targets = ['cfgLogoPreview', 'sidebarClubLogo', 'topbarClubLogo'];
@@ -6793,6 +7327,107 @@ dialog.ant-carta-modal {
           el.innerHTML = '<i class="fa-solid fa-futbol"></i>';
         }
       });
+
+      // Sincroniza el logo en los encabezados de formularios (.sa-view-header)
+      document.querySelectorAll('.view-pane .sa-view-header').forEach(function (hdr) {
+        var existing = hdr.querySelector('.sa-header-club-logo');
+        if (clean) {
+          if (!existing) {
+            existing = document.createElement('div');
+            existing.className = 'sa-header-club-logo';
+            hdr.appendChild(existing);
+          }
+          existing.innerHTML = '<img src="' + clean.replace(/"/g, '&quot;') + '" alt="Logo del Club">';
+        } else if (existing) {
+          existing.remove();
+        }
+      });
+
+      var btnClear = document.getElementById('btnCfgClearLogo');
+      var infoBadge = document.getElementById('cfgLogoFileInfo');
+      if (btnClear) btnClear.style.display = clean ? '' : 'none';
+      if (infoBadge && !infoBadge.dataset.customLabel) {
+        infoBadge.textContent = clean ? 'Logo activo (guardado)' : 'Sin logo cargado';
+      }
+    }
+
+    function handleClubLogoUpload(input) {
+      var file = input && input.files && input.files[0];
+      if (!file) return;
+      if (!/^image\/(png|jpeg|webp|svg\+xml)$/i.test(file.type)) {
+        showToast('Formato no soportado. Usa PNG, JPG, WebP o SVG.', 'warning');
+        input.value = '';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('La imagen supera 2 MB. Elige un archivo más liviano (recomendado ≤ 500 KB).', 'warning');
+        input.value = '';
+        return;
+      }
+
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var rawDataUrl = ev.target.result;
+        var finalize = function (finalUrl) {
+          var hidden = document.getElementById('cfgClubLogoUrl');
+          if (hidden) hidden.value = finalUrl;
+          var infoBadge = document.getElementById('cfgLogoFileInfo');
+          if (infoBadge) {
+            infoBadge.dataset.customLabel = '1';
+            infoBadge.textContent = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+          }
+          updateClubLogoPreview(finalUrl);
+          try {
+            var club = JSON.parse(localStorage.getItem('st_club_profile') || 'null') || {};
+            club.logoUrl = finalUrl;
+            localStorage.setItem('st_club_profile', JSON.stringify(club));
+          } catch (e) {}
+          showToast('Logo cargado y aplicado en Sidebar, encabezados e informes PDF.', 'success');
+        };
+
+        if (file.type === 'image/svg+xml') {
+          finalize(rawDataUrl);
+          return;
+        }
+
+        // Optimiza imágenes raster a 256×256 px (PNG transparente) para carga instantánea y PDFs
+        var img = new Image();
+        img.onload = function () {
+          var size = 256;
+          var canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          var ctx = canvas.getContext('2d');
+          var scale = Math.min(size / img.width, size / img.height);
+          var w = img.width * scale;
+          var h = img.height * scale;
+          ctx.clearRect(0, 0, size, size);
+          ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+          finalize(canvas.toDataURL('image/png'));
+        };
+        img.onerror = function () { finalize(rawDataUrl); };
+        img.src = rawDataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearClubLogo() {
+      var hidden = document.getElementById('cfgClubLogoUrl');
+      var fileIn = document.getElementById('cfgClubLogoFile');
+      var infoBadge = document.getElementById('cfgLogoFileInfo');
+      if (hidden) hidden.value = '';
+      if (fileIn) fileIn.value = '';
+      if (infoBadge) {
+        delete infoBadge.dataset.customLabel;
+        infoBadge.textContent = 'Sin logo cargado';
+      }
+      updateClubLogoPreview('');
+      try {
+        var club = JSON.parse(localStorage.getItem('st_club_profile') || 'null') || {};
+        club.logoUrl = '';
+        localStorage.setItem('st_club_profile', JSON.stringify(club));
+      } catch (e) {}
+      showToast('Logo eliminado.', 'info');
     }
 
     function applyClubBranding(club) {
@@ -14333,11 +14968,34 @@ dialog.ant-carta-modal {
     return 'Deficiente';
   }
 
-  function velSetAvatar(url) {
+  function velNormalizePhotoUrl(url) {
+    var s = String(url || '').trim();
+    if (!s) return '';
+    if (s.indexOf('drive.google.com/thumbnail') !== -1) return s;
+    var m = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+    if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w400';
+    return s;
+  }
+
+  function velSetAvatar(url, name) {
     var img = el('velFotoPreview');
-    if (!img) return;
-    img.onerror = function () { img.onerror = null; img.src = VEL_AVATAR_FALLBACK; };
-    img.src = (url && String(url).trim()) ? url : VEL_AVATAR_FALLBACK;
+    var cap = el('velPhotoCaption');
+    var resolved = velNormalizePhotoUrl(url);
+    if (img) {
+      img.onerror = function () { img.onerror = null; img.src = VEL_AVATAR_FALLBACK; };
+      img.src = resolved || VEL_AVATAR_FALLBACK;
+    }
+    if (cap) {
+      cap.textContent = (name && String(name).trim()) ? String(name).trim() : 'Foto consultada por NUIP';
+    }
+  }
+
+  function velSetConnBanner(isLive, msg) {
+    var t = el('velConnText');
+    if (!t) return;
+    t.innerHTML = isLive
+      ? '<i class="fa-solid fa-circle-check" style="color:var(--sa-success); margin-right:6px;"></i> ' + msg
+      : '<i class="fa-solid fa-circle-info" style="color:var(--sa-accent); margin-right:6px;"></i> ' + msg;
   }
 
   function velShowCenteredNotice(type, title, text) {
@@ -14435,7 +15093,13 @@ dialog.ant-carta-modal {
     velState.loaded = true;
 
     var badge = el('velTotalRegistrosBadge');
-    if (badge) badge.textContent = velState.registros.length + ' evaluaciones';
+    if (badge) badge.textContent = velState.registros.length + ' evaluaciones Vel30M';
+
+    if (velHasGas() || velGetGasUrl()) {
+      velSetConnBanner(true, 'Conectado a <code>🟢SoccerTraining → Vel 30M (Vel30M)</code> · ' + velState.deportistas.length + ' deportistas sincronizados.');
+    } else {
+      velSetConnBanner(false, 'Modo Vista Preliminar local · <code>Vel 30M (Vel30M)</code>.');
+    }
 
     var wabaBadge = el('velWabaBadge');
     if (wabaBadge) {
@@ -14808,7 +15472,7 @@ dialog.ant-carta-modal {
     if (el('velPeso')) el('velPeso').value = rec.pesoKg !== '' ? velFmtNum(rec.pesoKg, 2) : '';
     if (el('velTalla')) el('velTalla').value = rec.tallaCm !== '' ? String(rec.tallaCm) : '';
     if (el('velSexo')) el('velSexo').value = rec.sexo || '';
-    velSetAvatar(rec.fotoUrl || '');
+    velSetAvatar(rec.fotoUrl || rec.linkFoto || '', rec.deportistas || '');
 
     if (el('velCodEvaluacion')) el('velCodEvaluacion').value = rec.codEvaluacion || '';
     if (el('velFechaEvaluacion')) el('velFechaEvaluacion').value = rec.fechaEvaluacion || '';
@@ -14881,7 +15545,7 @@ dialog.ant-carta-modal {
     if (el('velPeso')) el('velPeso').value = dep.pesoKg !== '' ? velFmtNum(dep.pesoKg, 2) : '';
     if (el('velTalla')) el('velTalla').value = dep.tallaCm !== '' ? String(dep.tallaCm) : '';
     if (el('velSexo')) el('velSexo').value = dep.sexo || '';
-    velSetAvatar(dep.fotoUrl || '');
+    velSetAvatar(dep.fotoUrl || dep.linkFoto || '', dep.deportistas || '');
     return true;
   };
 

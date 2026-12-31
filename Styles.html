@@ -5,18 +5,21 @@
    ========================================================================== */
 
 :root {
-  /* Paleta Principal Configurable por el Propietario */
-  --sa-primary: #0B2249;
-  --sa-secondary: #153E7E;
+  /* Paleta Principal Institucional 60-30-10 (Configurable por el Propietario) */
+  --sa-primary: #144382;
+  --sa-secondary: #0D2E5C;
   --sa-accent: #0284C7;
+  --sa-nav-active-border: #38BDF8;
 
-  /* Superficies y Neutros (Modo Claro) */
+  /* Superficies y Neutros Azul Cielo Pastel (Modo Claro) */
+  --sa-bg: #F0F7FF;
   --sa-surface: #FFFFFF;
-  --sa-bg: #F4F7FC;
-  --sa-soft: #EFF6FF;
-  --sa-border: #DBE4F0;
+  --sa-readonly-bg: #E0F2FE;
+  --sa-soft: #E0F2FE;
+  --sa-border: #BAE6FD;
+  --sa-divider: #E0F2FE;
   --sa-text: #0F172A;
-  --sa-muted: #475569;
+  --sa-muted: #334155;
 
   /* Semáforos y Estados Semánticos */
   --sa-success: #166534;
@@ -28,66 +31,69 @@
   --sa-info: #0369A1;
   --sa-info-bg: #E0F2FE;
 
-  /* Formato Condicional Exacto — Clasificación IMC Actual (Tabla Pesos) */
-  --sa-imc-normo-bg: #B2FFB2;
-  --sa-imc-normo-text: #009900;
-  --sa-imc-bajo-bg: #FFF2B2;
-  --sa-imc-bajo-text: #CC9900;
-  --sa-imc-sobre-bg: #FFB2B2;
-  --sa-imc-sobre-text: #FF0000;
+  /* Semáforos de Formato Condicional — 30% Fondo + 100% Fuente Negrilla */
+  /* Control Peso / Talla — Clasificación IMC Actual */
+  --sa-imc-normo-bg: rgba(22, 163, 74, 0.30);
+  --sa-imc-normo-text: #15803D;
+  --sa-imc-bajo-bg: rgba(234, 179, 8, 0.30);
+  --sa-imc-bajo-text: #A16207;
+  --sa-imc-sobre-bg: rgba(220, 38, 38, 0.30);
+  --sa-imc-sobre-text: #DC2626;
 
-  /* Formato Condicional Exacto — Fuerza RM1 (Tabla FX_RM_Est: Nivel TI, Nivel TS e Interpretación) */
-  --sa-rm1-def-bg: #FADAD8;
-  --sa-rm1-def-text: #78281F;
-  --sa-rm1-mej-bg: #FDEBD0;
-  --sa-rm1-mej-text: #7D5009;
-  --sa-rm1-bue-bg: #FBF2CF;
-  --sa-rm1-bue-text: #7D6608;
-  --sa-rm1-mb-bg: #D5F5E3;
-  --sa-rm1-mb-text: #135932;
-  --sa-rm1-exc-bg: #D5E9F7;
-  --sa-rm1-exc-text: #1B4E72;
+  /* Fuerza RM1 — Nivel TI, Nivel TS e Interpretación */
+  --sa-rm1-def-bg: rgba(220, 38, 38, 0.30);
+  --sa-rm1-def-text: #DC2626;
+  --sa-rm1-mej-bg: rgba(249, 115, 22, 0.30);
+  --sa-rm1-mej-text: #C2410C;
+  --sa-rm1-bue-bg: rgba(234, 179, 8, 0.30);
+  --sa-rm1-bue-text: #A16207;
+  --sa-rm1-mb-bg: rgba(22, 163, 74, 0.30);
+  --sa-rm1-mb-text: #15803D;
+  --sa-rm1-exc-bg: rgba(2, 132, 199, 0.30);
+  --sa-rm1-exc-text: #0369A1;
 
-  --sa-rm1-int-psup-bg: #F9DADD;
-  --sa-rm1-int-psup-text: #6B1D2E;
-  --sa-rm1-int-tsup-bg: #FCE2C7;
-  --sa-rm1-int-tsup-text: #793D00;
-  --sa-rm1-int-eq-bg: #D3EEDF;
-  --sa-rm1-int-eq-text: #135A31;
-  --sa-rm1-int-tinf-bg: #FBF3CF;
-  --sa-rm1-int-tinf-text: #7C6607;
-  --sa-rm1-int-pinf-bg: #D5EAF8;
-  --sa-rm1-int-pinf-text: #1B4F71;
+  --sa-rm1-int-psup-bg: rgba(220, 38, 38, 0.30);
+  --sa-rm1-int-psup-text: #DC2626;
+  --sa-rm1-int-tsup-bg: rgba(249, 115, 22, 0.30);
+  --sa-rm1-int-tsup-text: #C2410C;
+  --sa-rm1-int-eq-bg: rgba(22, 163, 74, 0.30);
+  --sa-rm1-int-eq-text: #15803D;
+  --sa-rm1-int-tinf-bg: rgba(234, 179, 8, 0.30);
+  --sa-rm1-int-tinf-text: #A16207;
+  --sa-rm1-int-pinf-bg: rgba(2, 132, 199, 0.30);
+  --sa-rm1-int-pinf-text: #0369A1;
 
-  /* Formato Condicional Exacto — Agilidad Test 505 (Tabla Cambiodireccion: Perfil y Recomendación) */
-  --sa-agi-exc-bg: #B7E0CD;
-  --sa-agi-exc-text: #137333;
-  --sa-agi-bue-bg: #FBE8B1;
-  --sa-agi-bue-text: #AF5F00;
-  --sa-agi-def-bg: #F4C6C3;
-  --sa-agi-def-text: #A40E0E;
+  /* Agilidad Test 505 — Perfil y Recomendación */
+  --sa-agi-exc-bg: rgba(22, 163, 74, 0.30);
+  --sa-agi-exc-text: #15803D;
+  --sa-agi-bue-bg: rgba(234, 179, 8, 0.30);
+  --sa-agi-bue-text: #A16207;
+  --sa-agi-def-bg: rgba(220, 38, 38, 0.30);
+  --sa-agi-def-text: #DC2626;
 
-  /* Formato Condicional Exacto — Yoyo Test R1 (Tabla yoyotestdatos: Clasificación 6 niveles) */
-  --sa-yyt-exc-bg: #B7E1CD; --sa-yyt-exc-text: #38761D;
-  --sa-yyt-mb-bg: #FFE599;  --sa-yyt-mb-text: #7F6000;
-  --sa-yyt-bue-bg: #D9D2E9; --sa-yyt-bue-text: #674EA7;
-  --sa-yyt-reg-bg: #CFE2F3; --sa-yyt-reg-text: #1155CC;
-  --sa-yyt-mal-bg: #FCE5CD; --sa-yyt-mal-text: #E69138;
-  --sa-yyt-pes-bg: #F4CCCC; --sa-yyt-pes-text: #FF0000;
+  /* Yoyo Test R1 — Clasificación (6 niveles semáforo) */
+  --sa-yyt-exc-bg: rgba(22, 163, 74, 0.30);   --sa-yyt-exc-text: #15803D;
+  --sa-yyt-mb-bg: rgba(2, 132, 199, 0.30);    --sa-yyt-mb-text: #0369A1;
+  --sa-yyt-bue-bg: rgba(124, 58, 237, 0.30);  --sa-yyt-bue-text: #6D28D9;
+  --sa-yyt-reg-bg: rgba(234, 179, 8, 0.30);   --sa-yyt-reg-text: #A16207;
+  --sa-yyt-mal-bg: rgba(249, 115, 22, 0.30);  --sa-yyt-mal-text: #C2410C;
+  --sa-yyt-pes-bg: rgba(220, 38, 38, 0.30);   --sa-yyt-pes-text: #DC2626;
 
-  /* Colores oficiales de Formato Condicional — Velocidad 30 Mt (Vel30M) */
-  /* Resultado bruto: Excelente, Muy Bueno, Bueno, Suficiente, Debil / Muy Bajo */
-  --sa-vel-rb-exc-bg: #B7E1CD; --sa-vel-rb-exc-text: #137333;
-  --sa-vel-rb-mb-bg: #CFE2F3;  --sa-vel-rb-mb-text: #1155CC;
-  --sa-vel-rb-bue-bg: #D9D2E9; --sa-vel-rb-bue-text: #7C3AED;
-  --sa-vel-rb-suf-bg: #FFF2CC; --sa-vel-rb-suf-text: #7F6000;
-  --sa-vel-rb-deb-bg: #F4CCCC; --sa-vel-rb-deb-text: #CC0000;
-  /* Perfil Velocidad: Excelente, Muy Bueno, Bueno, A mejorar, Deficiente */
-  --sa-vel-pf-exc-bg: #B7E1CD; --sa-vel-pf-exc-text: #137333;
-  --sa-vel-pf-mb-bg: #CFE2F3;  --sa-vel-pf-mb-text: #0B57D0;
-  --sa-vel-pf-bue-bg: #FCE5CD; --sa-vel-pf-bue-text: #B45309;
-  --sa-vel-pf-mej-bg: #FFF2CC; --sa-vel-pf-mej-text: #783F04;
-  --sa-vel-pf-def-bg: #F4CCCC; --sa-vel-pf-def-text: #CC0000;
+  /* Velocidad 30 Mt — Resultado bruto y Perfil Velocidad */
+  --sa-vel-rb-exc-bg: rgba(22, 163, 74, 0.30);  --sa-vel-rb-exc-text: #15803D;
+  --sa-vel-rb-mb-bg: rgba(2, 132, 199, 0.30);   --sa-vel-rb-mb-text: #0369A1;
+  --sa-vel-rb-bue-bg: rgba(124, 58, 237, 0.30); --sa-vel-rb-bue-text: #6D28D9;
+  --sa-vel-rb-suf-bg: rgba(234, 179, 8, 0.30);  --sa-vel-rb-suf-text: #A16207;
+  --sa-vel-rb-deb-bg: rgba(220, 38, 38, 0.30);  --sa-vel-rb-deb-text: #DC2626;
+
+  --sa-vel-pf-exc-bg: rgba(22, 163, 74, 0.30);  --sa-vel-pf-exc-text: #15803D;
+  --sa-vel-pf-mb-bg: rgba(2, 132, 199, 0.30);   --sa-vel-pf-mb-text: #0369A1;
+  --sa-vel-pf-bue-bg: rgba(249, 115, 22, 0.30); --sa-vel-pf-bue-text: #C2410C;
+  --sa-vel-pf-mej-bg: rgba(234, 179, 8, 0.30);  --sa-vel-pf-mej-text: #A16207;
+  --sa-vel-pf-def-bg: rgba(220, 38, 38, 0.30);  --sa-vel-pf-def-text: #DC2626;
+
+  /* Fondo unificado para tarjetas y secciones de formulario */
+  --sa-form-bg: #FFFFFF;
 
   /* Contraste sobre fondos primarios/acento */
   --sa-on-primary: #FFFFFF;
@@ -105,9 +111,9 @@
   --sa-radius: 14px;
   --sa-radius-sm: 10px;
   --sa-radius-pill: 9999px;
-  --sa-shadow: 0 4px 16px rgba(11, 34, 73, 0.05);
-  --sa-shadow-md: 0 10px 28px rgba(11, 34, 73, 0.09);
-  --sa-shadow-lg: 0 20px 44px rgba(11, 34, 73, 0.16);
+  --sa-shadow: 0 2px 8px rgba(20, 67, 130, 0.06);
+  --sa-shadow-md: 0 8px 22px rgba(20, 67, 130, 0.10);
+  --sa-shadow-lg: 0 18px 40px rgba(20, 67, 130, 0.14);
   --sa-font: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   /* Dimensiones de Layout */
@@ -137,9 +143,12 @@
 html.dark-mode,
 body.dark-mode {
   --sa-surface: #111C30;
+  --sa-form-bg: #111C30;
   --sa-bg: #070D19;
+  --sa-readonly-bg: #1B2B46;
   --sa-soft: #17253D;
-  --sa-border: #243656;
+  --sa-border: #334155;
+  --sa-divider: #243656;
   --sa-text: #F1F5F9;
   --sa-muted: #94A3B8;
 
@@ -2422,5 +2431,544 @@ dialog.ant-carta-modal {
 }
 .sa-input.vel-pf-deficiente, .sa-badge.vel-pf-deficiente {
   background: var(--sa-vel-pf-def-bg); color: var(--sa-vel-pf-def-text); border: 1px solid var(--sa-vel-pf-def-text); font-weight: 700; opacity: 1;
+}
+
+/* ==========================================================================
+   REDISEÑO VISUAL 60-30-10 (BLANCO + GRISES ALTO CONTRASTE + #144382 SÓLIDO)
+   ========================================================================== */
+
+/* 1. Sidebar y Topbar: Azul Institucional Sólido (#144382) sin degradados */
+.sa-sidebar {
+  background: var(--sa-primary);
+  color: var(--sa-on-primary);
+  border-right: 1px solid var(--sa-secondary);
+}
+
+.sa-nav-btn {
+  border-radius: var(--sa-radius-sm);
+  color: rgba(255, 255, 255, 0.9);
+  border-left: 3px solid transparent;
+}
+
+.sa-nav-btn:hover {
+  background: var(--sa-secondary);
+  color: var(--sa-on-primary);
+}
+
+.sa-nav-btn.active,
+html.dark-mode .sa-nav-btn.active,
+body.dark-mode .sa-nav-btn.active {
+  background: var(--sa-secondary);
+  color: var(--sa-on-primary);
+  border: 0;
+  border-left: 3px solid var(--sa-nav-active-border);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.sa-nav-btn.active i {
+  color: var(--sa-on-primary);
+}
+
+.sa-subnav-btn {
+  border-left: 3px solid transparent;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.sa-subnav-btn:hover {
+  background: var(--sa-secondary);
+  color: var(--sa-on-primary);
+}
+
+.sa-subnav-btn.active,
+html.dark-mode .sa-subnav-btn.active,
+body.dark-mode .sa-subnav-btn.active {
+  background: var(--sa-secondary);
+  color: var(--sa-on-primary);
+  border: 0;
+  border-left: 3px solid var(--sa-nav-active-border);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.sa-subnav-btn.active i {
+  color: var(--sa-on-primary);
+}
+
+.sa-topbar {
+  background: var(--sa-primary);
+  color: var(--sa-on-primary);
+  border-bottom: 1px solid var(--sa-secondary);
+  backdrop-filter: none;
+}
+
+.sa-topbar .sa-greeting-title {
+  color: var(--sa-on-primary);
+}
+
+.sa-topbar .sa-greeting-sub {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.sa-topbar .sa-topbar-mobile-logo {
+  background: var(--sa-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--sa-on-primary);
+}
+
+.sa-topbar .sa-icon-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: var(--sa-on-primary);
+}
+
+.sa-topbar .sa-icon-btn:hover,
+.sa-topbar .sa-icon-btn.active {
+  background: var(--sa-secondary);
+  border-color: var(--sa-accent);
+  color: var(--sa-on-primary);
+}
+
+.sa-topbar .net-badge.online {
+  background: #16A34A;
+  color: #FFFFFF;
+  border-color: #15803D;
+}
+
+.sa-topbar .net-badge.offline {
+  background: #D97706;
+  color: #FFFFFF;
+  border-color: #B45309;
+}
+
+/* 2. Tarjetas (Dashboard, Formularios y las 9 Evaluaciones) */
+.sa-card,
+form .sa-card,
+.dep-section-card {
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius);
+  box-shadow: var(--sa-shadow);
+}
+
+.sa-card-head,
+.dep-section-header {
+  border-bottom-color: var(--sa-divider);
+}
+
+.eval-card {
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius);
+  box-shadow: var(--sa-shadow);
+}
+
+.eval-card:hover {
+  border-color: var(--sa-accent);
+  box-shadow: var(--sa-shadow-md);
+}
+
+.eval-card-hero {
+  background: var(--sa-primary);
+}
+
+.eval-card-hero::before {
+  display: none;
+}
+
+.eval-card-index {
+  background: var(--sa-soft);
+  border: 1px solid var(--sa-border);
+  color: var(--sa-primary);
+  backdrop-filter: none;
+  font-weight: 800;
+}
+
+html.dark-mode .eval-card-index,
+body.dark-mode .eval-card-index {
+  background: var(--sa-secondary);
+  border-color: var(--sa-accent);
+  color: var(--sa-on-primary);
+}
+
+/* 3. Formularios e Inputs: Editable vs Solo Lectura / Calculado */
+.sa-input,
+.sa-select,
+.sa-textarea {
+  background: var(--sa-surface);
+  border: 1.5px solid var(--sa-border);
+  color: var(--sa-text);
+}
+
+.sa-input:focus,
+.sa-select:focus,
+.sa-textarea:focus {
+  border-color: var(--sa-accent);
+  background: var(--sa-surface);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+}
+
+.sa-input[readonly],
+.sa-input:disabled,
+.sa-select:disabled,
+.sa-select.sa-readonly-select {
+  background: var(--sa-readonly-bg);
+  border: 1px solid var(--sa-border);
+  color: var(--sa-primary);
+  font-weight: 700;
+  opacity: 1;
+}
+
+html.dark-mode .sa-input[readonly],
+body.dark-mode .sa-input[readonly],
+html.dark-mode .sa-input:disabled,
+body.dark-mode .sa-input:disabled {
+  color: #93C5FD;
+}
+
+/* Preservar semáforos condicionales (30% fondo + 100% texto en negrilla) sobre [readonly] */
+.sa-input[readonly][class*="cpt-imc-"],
+.sa-input[readonly][class*="rm1-"],
+.sa-input[readonly][class*="agi-sem-"],
+.sa-input[readonly][class*="yyt-cls-"],
+.sa-input[readonly][class*="vel-rb-"],
+.sa-input[readonly][class*="vel-pf-"],
+.sa-badge[class*="cpt-imc-"],
+.sa-badge[class*="rm1-"],
+.sa-badge[class*="agi-sem-"],
+.sa-badge[class*="yyt-cls-"],
+.sa-badge[class*="vel-rb-"],
+.sa-badge[class*="vel-pf-"] {
+  font-weight: 800 !important;
+  opacity: 1 !important;
+  border-width: 1.5px;
+  border-style: solid;
+}
+.sa-input[readonly].cpt-imc-normopeso { background: var(--sa-imc-normo-bg); color: var(--sa-imc-normo-text); border-color: var(--sa-imc-normo-text); }
+.sa-input[readonly].cpt-imc-bajopeso  { background: var(--sa-imc-bajo-bg);  color: var(--sa-imc-bajo-text);  border-color: var(--sa-imc-bajo-text); }
+.sa-input[readonly].cpt-imc-sobrepeso { background: var(--sa-imc-sobre-bg); color: var(--sa-imc-sobre-text); border-color: var(--sa-imc-sobre-text); }
+.sa-input[readonly].rm1-lvl-deficiente { background: var(--sa-rm1-def-bg); color: var(--sa-rm1-def-text); border-color: var(--sa-rm1-def-text); }
+.sa-input[readonly].rm1-lvl-mejorar    { background: var(--sa-rm1-mej-bg); color: var(--sa-rm1-mej-text); border-color: var(--sa-rm1-mej-text); }
+.sa-input[readonly].rm1-lvl-bueno      { background: var(--sa-rm1-bue-bg); color: var(--sa-rm1-bue-text); border-color: var(--sa-rm1-bue-text); }
+.sa-input[readonly].rm1-lvl-muybueno   { background: var(--sa-rm1-mb-bg);  color: var(--sa-rm1-mb-text);  border-color: var(--sa-rm1-mb-text); }
+.sa-input[readonly].rm1-lvl-excelente  { background: var(--sa-rm1-exc-bg); color: var(--sa-rm1-exc-text); border-color: var(--sa-rm1-exc-text); }
+.sa-input[readonly].rm1-int-psup       { background: var(--sa-rm1-int-psup-bg); color: var(--sa-rm1-int-psup-text); border-color: var(--sa-rm1-int-psup-text); }
+.sa-input[readonly].rm1-int-tsup       { background: var(--sa-rm1-int-tsup-bg); color: var(--sa-rm1-int-tsup-text); border-color: var(--sa-rm1-int-tsup-text); }
+.sa-input[readonly].rm1-int-equilibrado{ background: var(--sa-rm1-int-eq-bg);   color: var(--sa-rm1-int-eq-text);   border-color: var(--sa-rm1-int-eq-text); }
+.sa-input[readonly].rm1-int-tinf       { background: var(--sa-rm1-int-tinf-bg); color: var(--sa-rm1-int-tinf-text); border-color: var(--sa-rm1-int-tinf-text); }
+.sa-input[readonly].rm1-int-pinf       { background: var(--sa-rm1-int-pinf-bg); color: var(--sa-rm1-int-pinf-text); border-color: var(--sa-rm1-int-pinf-text); }
+.sa-input[readonly].agi-sem-excelente  { background: var(--sa-agi-exc-bg); color: var(--sa-agi-exc-text); border-color: var(--sa-agi-exc-text); }
+.sa-input[readonly].agi-sem-bueno      { background: var(--sa-agi-bue-bg); color: var(--sa-agi-bue-text); border-color: var(--sa-agi-bue-text); }
+.sa-input[readonly].agi-sem-deficit    { background: var(--sa-agi-def-bg); color: var(--sa-agi-def-text); border-color: var(--sa-agi-def-text); }
+.sa-input[readonly].yyt-cls-excelente  { background: var(--sa-yyt-exc-bg); color: var(--sa-yyt-exc-text); border-color: var(--sa-yyt-exc-text); }
+.sa-input[readonly].yyt-cls-muybueno   { background: var(--sa-yyt-mb-bg);  color: var(--sa-yyt-mb-text);  border-color: var(--sa-yyt-mb-text); }
+.sa-input[readonly].yyt-cls-bueno      { background: var(--sa-yyt-bue-bg); color: var(--sa-yyt-bue-text); border-color: var(--sa-yyt-bue-text); }
+.sa-input[readonly].yyt-cls-regular    { background: var(--sa-yyt-reg-bg); color: var(--sa-yyt-reg-text); border-color: var(--sa-yyt-reg-text); }
+.sa-input[readonly].yyt-cls-malo       { background: var(--sa-yyt-mal-bg); color: var(--sa-yyt-mal-text); border-color: var(--sa-yyt-mal-text); }
+.sa-input[readonly].yyt-cls-pesimo     { background: var(--sa-yyt-pes-bg); color: var(--sa-yyt-pes-text); border-color: var(--sa-yyt-pes-text); }
+.sa-input[readonly].vel-rb-excelente   { background: var(--sa-vel-rb-exc-bg); color: var(--sa-vel-rb-exc-text); border-color: var(--sa-vel-rb-exc-text); }
+.sa-input[readonly].vel-rb-muybueno    { background: var(--sa-vel-rb-mb-bg);  color: var(--sa-vel-rb-mb-text);  border-color: var(--sa-vel-rb-mb-text); }
+.sa-input[readonly].vel-rb-bueno       { background: var(--sa-vel-rb-bue-bg); color: var(--sa-vel-rb-bue-text); border-color: var(--sa-vel-rb-bue-text); }
+.sa-input[readonly].vel-rb-suficiente  { background: var(--sa-vel-rb-suf-bg); color: var(--sa-vel-rb-suf-text); border-color: var(--sa-vel-rb-suf-text); }
+.sa-input[readonly].vel-rb-debil       { background: var(--sa-vel-rb-deb-bg); color: var(--sa-vel-rb-deb-text); border-color: var(--sa-vel-rb-deb-text); }
+.sa-input[readonly].vel-pf-excelente   { background: var(--sa-vel-pf-exc-bg); color: var(--sa-vel-pf-exc-text); border-color: var(--sa-vel-pf-exc-text); }
+.sa-input[readonly].vel-pf-muybueno    { background: var(--sa-vel-pf-mb-bg);  color: var(--sa-vel-pf-mb-text);  border-color: var(--sa-vel-pf-mb-text); }
+.sa-input[readonly].vel-pf-bueno       { background: var(--sa-vel-pf-bue-bg); color: var(--sa-vel-pf-bue-text); border-color: var(--sa-vel-pf-bue-text); }
+.sa-input[readonly].vel-pf-amejorar    { background: var(--sa-vel-pf-mej-bg); color: var(--sa-vel-pf-mej-text); border-color: var(--sa-vel-pf-mej-text); }
+.sa-input[readonly].vel-pf-deficiente  { background: var(--sa-vel-pf-def-bg); color: var(--sa-vel-pf-def-text); border-color: var(--sa-vel-pf-def-text); }
+
+/* 4. Botones Sólidos y Modales */
+.btn-primary,
+.btn-accent {
+  background: var(--sa-primary);
+  color: var(--sa-on-primary);
+  border: 1.5px solid var(--sa-primary);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-accent:hover:not(:disabled) {
+  background: var(--sa-secondary);
+  border-color: var(--sa-secondary);
+  filter: none;
+}
+
+.btn-outline,
+.btn-soft {
+  background: var(--sa-surface);
+  color: var(--sa-primary);
+  border: 1.5px solid var(--sa-primary);
+}
+
+.btn-outline:hover:not(:disabled),
+.btn-soft:hover:not(:disabled) {
+  background: var(--sa-soft);
+  color: var(--sa-secondary);
+  border-color: var(--sa-secondary);
+}
+
+.btn-danger {
+  background: #DC2626;
+  color: #FFFFFF;
+  border: 1.5px solid #DC2626;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #B91C1C;
+  border-color: #B91C1C;
+  color: #FFFFFF;
+}
+
+dialog.sa-modal {
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-border);
+}
+
+.sa-modal-head,
+.sa-modal-foot {
+  border-color: var(--sa-divider);
+}
+
+/* 5. Tablas Limpias sin Bordes (Encabezado Azul Institucional #144382 + Texto Blanco) */
+.sa-table-wrap,
+.dep-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--sa-radius-sm);
+  border: none !important;
+  outline: none !important;
+  background: var(--sa-surface);
+  box-shadow: 0 2px 10px rgba(20, 67, 130, 0.06);
+}
+
+.sa-table,
+.dep-table,
+.sa-table thead,
+.dep-table thead,
+.sa-table tbody,
+.dep-table tbody,
+.sa-table tr,
+.dep-table tr,
+.sa-table th,
+.dep-table th,
+.sa-table td,
+.dep-table td {
+  border: none !important;
+  outline: none !important;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.sa-table,
+.dep-table {
+  width: 100%;
+  font-size: 0.87rem;
+  min-width: 600px;
+  background: var(--sa-surface);
+}
+
+.sa-table thead th,
+.dep-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--sa-primary);
+  color: var(--sa-on-primary);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  text-align: left;
+  padding: 12px 14px;
+  white-space: nowrap;
+}
+
+.sa-table thead th:first-child,
+.dep-table thead th:first-child {
+  border-top-left-radius: var(--sa-radius-sm);
+}
+
+.sa-table thead th:last-child,
+.dep-table thead th:last-child {
+  border-top-right-radius: var(--sa-radius-sm);
+}
+
+.sa-table tbody tr,
+.dep-table tbody tr {
+  background: var(--sa-surface);
+  transition: background-color var(--sa-t-fast);
+}
+
+.sa-table tbody td,
+.dep-table tbody td {
+  padding: 11px 14px;
+  white-space: nowrap;
+  color: var(--sa-text);
+  background: transparent;
+}
+
+.sa-table tbody tr:hover,
+.dep-table tbody tr:hover,
+.sa-table tbody tr.is-selected,
+.dep-table tbody tr.is-selected {
+  background: var(--sa-soft) !important;
+}
+
+/* 6. Reglas de Espaciado, Usabilidad y Adaptación Móvil (< 768px) */
+@media (max-width: 767px) {
+  .sa-main {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sa-content {
+    padding: 12px;
+    padding-bottom: 24px;
+  }
+
+  .sa-card,
+  form .sa-card,
+  .dep-section-card {
+    padding: 14px 12px;
+  }
+
+  .mb-16,
+  .mb-20 {
+    margin-bottom: 12px !important;
+  }
+
+  /* Evitar zoom automático en iOS/Android y asegurar altura táctil cómoda */
+  input,
+  select,
+  textarea,
+  .sa-input,
+  .sa-select,
+  .sa-textarea {
+    font-size: 16px !important;
+    min-height: 42px;
+  }
+
+  /* Cuadrícula inteligente en formularios: 2 columnas para numéricos cortos, 1 columna para textos largos y selectores */
+  form .sa-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px 10px;
+  }
+
+  form .sa-form-grid .sa-field:has(select),
+  form .sa-form-grid .sa-field:has(textarea),
+  form .sa-form-grid .sa-field:has(input[type="text"]),
+  form .sa-form-grid .sa-field:has(input[type="date"]),
+  form .sa-form-grid .sa-field:has(input[type="email"]),
+  form .sa-form-grid .sa-field:has(input[type="tel"]),
+  form .sa-form-grid .sa-field:has(.ant-photo-wrap),
+  form .sa-form-grid .sa-field:has(.dep-photo-box),
+  form .sa-form-grid .sa-field:has(.dep-doc-tile),
+  form .sa-form-grid .sa-field.full {
+    grid-column: 1 / -1;
+  }
+
+  /* Agrupación uniforme en cuadrícula de 2 columnas para botones de acción de formularios */
+  .dep-form-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    align-items: stretch;
+    padding: 12px;
+    margin-top: 12px;
+  }
+
+  .dep-form-actions .btn {
+    width: 100%;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px 10px;
+    margin-left: 0 !important;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  /* Botón principal de envío / exportación final a ancho completo (2 columnas) */
+  .dep-form-actions #btnAntCarta,
+  .dep-form-actions #btnCptEnviar,
+  .dep-form-actions #btnSltEnviar,
+  .dep-form-actions #btnRm1Enviar,
+  .dep-form-actions #btnAgiEnviar,
+  .dep-form-actions #btnYytEnviar,
+  .dep-form-actions #btnVelEnviar,
+  .dep-form-actions .btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* Tablas históricas compactas sin bordes con encabezado #144382 texto blanco en campo */
+  .sa-table thead th,
+  .dep-table thead th {
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    border: none !important;
+    background: var(--sa-primary);
+    color: var(--sa-on-primary);
+  }
+
+  .sa-table tbody td,
+  .dep-table tbody td {
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    border: none !important;
+    background: var(--sa-surface);
+  }
+
+  .sa-table tbody tr:hover td,
+  .dep-table tbody tr:hover td,
+  .sa-table tbody tr.is-selected td,
+  .dep-table tbody tr.is-selected td {
+    background: var(--sa-soft);
+  }
+}
+
+/* Foto circular limpia sin indicaciones (formularios de evaluación) */
+.ant-photo-wrap.is-photo-only {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  width: auto;
+}
+
+.ant-photo-wrap.is-photo-only .ant-photo-circle,
+.ant-photo-wrap.is-photo-only img.ant-photo-circle {
+  width: 82px;
+  height: 82px;
+  min-width: 82px;
+  border-radius: 50%;
+  border: 3px solid var(--sa-accent);
+  object-fit: cover;
+  box-shadow: 0 3px 10px rgba(20, 67, 130, 0.12);
+}
+
+/* Logo institucional subido en Configuración visible en encabezados de formularios */
+.sa-header-club-logo {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 12px;
+  border: 1.5px solid var(--sa-border);
+  background: var(--sa-surface);
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: var(--sa-shadow);
+  flex-shrink: 0;
+}
+
+.sa-header-club-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 </style>

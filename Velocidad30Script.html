@@ -162,11 +162,34 @@
     return 'Deficiente';
   }
 
-  function velSetAvatar(url) {
+  function velNormalizePhotoUrl(url) {
+    var s = String(url || '').trim();
+    if (!s) return '';
+    if (s.indexOf('drive.google.com/thumbnail') !== -1) return s;
+    var m = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+    if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w400';
+    return s;
+  }
+
+  function velSetAvatar(url, name) {
     var img = el('velFotoPreview');
-    if (!img) return;
-    img.onerror = function () { img.onerror = null; img.src = VEL_AVATAR_FALLBACK; };
-    img.src = (url && String(url).trim()) ? url : VEL_AVATAR_FALLBACK;
+    var cap = el('velPhotoCaption');
+    var resolved = velNormalizePhotoUrl(url);
+    if (img) {
+      img.onerror = function () { img.onerror = null; img.src = VEL_AVATAR_FALLBACK; };
+      img.src = resolved || VEL_AVATAR_FALLBACK;
+    }
+    if (cap) {
+      cap.textContent = (name && String(name).trim()) ? String(name).trim() : 'Foto consultada por NUIP';
+    }
+  }
+
+  function velSetConnBanner(isLive, msg) {
+    var t = el('velConnText');
+    if (!t) return;
+    t.innerHTML = isLive
+      ? '<i class="fa-solid fa-circle-check" style="color:var(--sa-success); margin-right:6px;"></i> ' + msg
+      : '<i class="fa-solid fa-circle-info" style="color:var(--sa-accent); margin-right:6px;"></i> ' + msg;
   }
 
   function velShowCenteredNotice(type, title, text) {
@@ -264,7 +287,13 @@
     velState.loaded = true;
 
     var badge = el('velTotalRegistrosBadge');
-    if (badge) badge.textContent = velState.registros.length + ' evaluaciones';
+    if (badge) badge.textContent = velState.registros.length + ' evaluaciones Vel30M';
+
+    if (velHasGas() || velGetGasUrl()) {
+      velSetConnBanner(true, 'Conectado a <code>🟢SoccerTraining → Vel 30M (Vel30M)</code> · ' + velState.deportistas.length + ' deportistas sincronizados.');
+    } else {
+      velSetConnBanner(false, 'Modo Vista Preliminar local · <code>Vel 30M (Vel30M)</code>.');
+    }
 
     var wabaBadge = el('velWabaBadge');
     if (wabaBadge) {
@@ -637,7 +666,7 @@
     if (el('velPeso')) el('velPeso').value = rec.pesoKg !== '' ? velFmtNum(rec.pesoKg, 2) : '';
     if (el('velTalla')) el('velTalla').value = rec.tallaCm !== '' ? String(rec.tallaCm) : '';
     if (el('velSexo')) el('velSexo').value = rec.sexo || '';
-    velSetAvatar(rec.fotoUrl || '');
+    velSetAvatar(rec.fotoUrl || rec.linkFoto || '', rec.deportistas || '');
 
     if (el('velCodEvaluacion')) el('velCodEvaluacion').value = rec.codEvaluacion || '';
     if (el('velFechaEvaluacion')) el('velFechaEvaluacion').value = rec.fechaEvaluacion || '';
@@ -710,7 +739,7 @@
     if (el('velPeso')) el('velPeso').value = dep.pesoKg !== '' ? velFmtNum(dep.pesoKg, 2) : '';
     if (el('velTalla')) el('velTalla').value = dep.tallaCm !== '' ? String(dep.tallaCm) : '';
     if (el('velSexo')) el('velSexo').value = dep.sexo || '';
-    velSetAvatar(dep.fotoUrl || '');
+    velSetAvatar(dep.fotoUrl || dep.linkFoto || '', dep.deportistas || '');
     return true;
   };
 
