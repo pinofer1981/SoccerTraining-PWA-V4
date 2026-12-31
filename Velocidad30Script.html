@@ -66,7 +66,7 @@
 
   function velGetGasUrl() {
     try {
-      return localStorage.getItem('sa_gas_webapp_url') || '';
+      return (localStorage.getItem('st_gas_webapp_url') || '').trim();
     } catch (e) {
       return '';
     }
@@ -74,17 +74,21 @@
 
   function velGetClubInfo() {
     var cs = getComputedStyle(document.documentElement);
-    var cfg = {};
-    try { cfg = JSON.parse(localStorage.getItem('sa_owner_config_v4') || '{}'); } catch (e) { cfg = {}; }
+    var club = {};
+    var theme = {};
+    try {
+      club = JSON.parse(localStorage.getItem('st_club_profile') || '{}') || {};
+      theme = JSON.parse(localStorage.getItem('st_theme_colors') || '{}') || {};
+    } catch (e) {}
     return {
-      name: cfg.clubName || 'SoccerTraining — SPORTACADEMY V4.1',
-      motto: cfg.clubMotto || 'Informe de Evaluación de Velocidad Lineal 30 Metros',
-      email: cfg.clubEmail || '',
-      whatsapp: cfg.clubWhatsapp || '',
-      logo: cfg.clubLogo || '',
-      primary: (cs.getPropertyValue('--sa-primary') || '#0B2249').trim(),
-      secondary: (cs.getPropertyValue('--sa-secondary') || '#153E7E').trim(),
-      accent: (cs.getPropertyValue('--sa-accent') || '#0284C7').trim()
+      name: club.nombre || 'SoccerTraining — SPORTACADEMY V4.1',
+      motto: club.lema || 'Informe de Evaluación de Velocidad Lineal 30 Metros',
+      email: club.email || '',
+      whatsapp: club.whatsapp || '',
+      logo: club.logoUrl || '',
+      primary: theme.primary || (cs.getPropertyValue('--sa-primary') || '#0B2249').trim(),
+      secondary: theme.secondary || (cs.getPropertyValue('--sa-secondary') || '#153E7E').trim(),
+      accent: theme.accent || (cs.getPropertyValue('--sa-accent') || '#0284C7').trim()
     };
   }
 
@@ -989,7 +993,8 @@
    * INICIALIZACIÓN PEREZOSA AL ABRIR LA VISTA eval-velocidad-30m
    * ========================================================================== */
   function velEnsureLoaded() {
-    if (velState.loaded || velState.loading) return;
+    if (velState.loading) return;
+    if (velState.loaded && !(velState.usingDemo && (velHasGas() || velGetGasUrl()))) return;
     velState.loading = true;
     velSetAvatar('');
     if (el('velFechaEvaluacion') && !el('velFechaEvaluacion').value) {
@@ -997,11 +1002,13 @@
     }
     velCallServer('velBootstrap', null, function (res) {
       velState.loading = false;
+      velState.usingDemo = !(velHasGas() || velGetGasUrl());
       if (res && res.data && res.data.registros) {
         velApplyBootstrap(res.data);
       }
     }, function () {
       velState.loading = false;
+      velState.usingDemo = true;
       velLoadDemoData();
     });
   }
