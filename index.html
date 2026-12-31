@@ -7947,6 +7947,72 @@ dialog.sa-modal {
     </div>
   </dialog>
 
+  <!-- Modal: Instalación y Descarga Universal (Todos los Navegadores y SO) -->
+  <dialog id="pwaInstallModal" class="sa-modal" style="max-width:600px;" closedby="any" aria-labelledby="pwaInstallTitle">
+    <div class="sa-modal-head">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <img src="icons/logo-soccertraining.png" alt="SoccerTraining" style="width:36px; height:36px; object-fit:contain;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://pinofer1981.github.io/SoccerTraining-PWA-V4/icons/logo-soccertraining.png';}else{this.style.display='none';}">
+        <div>
+          <h1 id="pwaInstallTitle" style="font-size:1.06rem; margin:0;">Instalar / Descargar SoccerTraining</h1>
+          <p id="pwaDetectedEnv" class="sa-help-text" style="margin:2px 0 0;">Compatible con cualquier navegador y sistema operativo</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" onclick="closePwaInstallModal()" aria-label="Cerrar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <!-- Botón de instalación directa 1 clic (aparece en Chrome / Edge / Brave / Opera / Samsung / Android / PC) -->
+      <div id="pwaDirectInstallBox" class="carta-channel-card" style="display:none; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--sa-soft); border-color:var(--sa-accent);">
+        <div>
+          <div style="font-weight:800; font-size:0.92rem; color:var(--sa-primary);"><i class="fa-solid fa-bolt"></i> Instalación Directa Disponible</div>
+          <div class="sa-help-text" style="margin:2px 0 0;">Instala SoccerTraining en 1 clic sin tienda de aplicaciones.</div>
+        </div>
+        <button type="button" id="btnPwaNativeInstall" class="btn btn-primary btn-sm" onclick="stRunNativeInstallPrompt()">
+          <i class="fa-solid fa-download"></i> Instalar Ahora
+        </button>
+      </div>
+
+      <!-- Selector de navegador / dispositivo -->
+      <div style="display:flex; flex-wrap:wrap; gap:6px;" id="pwaBrowserTabs">
+        <button type="button" class="btn btn-outline btn-sm pwa-tab-btn" data-pwa-tab="chromium" onclick="stSelectInstallTab('chromium')"><i class="fa-brands fa-chrome"></i> Chrome / Edge / Brave / Opera</button>
+        <button type="button" class="btn btn-outline btn-sm pwa-tab-btn" data-pwa-tab="ios" onclick="stSelectInstallTab('ios')"><i class="fa-brands fa-apple"></i> iPhone / iPad (Safari)</button>
+        <button type="button" class="btn btn-outline btn-sm pwa-tab-btn" data-pwa-tab="macos" onclick="stSelectInstallTab('macos')"><i class="fa-solid fa-laptop"></i> macOS (Safari)</button>
+        <button type="button" class="btn btn-outline btn-sm pwa-tab-btn" data-pwa-tab="firefox" onclick="stSelectInstallTab('firefox')"><i class="fa-brands fa-firefox-browser"></i> Firefox</button>
+        <button type="button" class="btn btn-outline btn-sm pwa-tab-btn" data-pwa-tab="samsung" onclick="stSelectInstallTab('samsung')"><i class="fa-solid fa-mobile-screen"></i> Samsung / Otros</button>
+      </div>
+
+      <!-- Instrucciones dinámicas según el navegador elegido -->
+      <div id="pwaBrowserGuide" class="carta-channel-card" style="font-size:0.86rem; line-height:1.55;"></div>
+
+      <!-- Descarga directa de acceso directo para PC (Windows / Mac / Linux) — funciona en CUALQUIER navegador -->
+      <div class="carta-channel-card" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary);">
+          <i class="fa-solid fa-desktop"></i> Descarga Directa de Acceso Rápido para Escritorio (cualquier navegador)
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="stDownloadWebShortcut('windows')">
+            <i class="fa-brands fa-windows"></i> Windows (.url)
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="stDownloadWebShortcut('macos')">
+            <i class="fa-brands fa-apple"></i> macOS (.webloc)
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="stDownloadWebShortcut('linux')">
+            <i class="fa-brands fa-linux"></i> Linux (.desktop)
+          </button>
+          <button type="button" class="btn btn-soft btn-sm" onclick="stCopyPwaUrl()">
+            <i class="fa-solid fa-copy"></i> Copiar enlace
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-primary btn-sm" onclick="closePwaInstallModal()">Entendido</button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -8141,35 +8207,150 @@ dialog.sa-modal {
       }
     });
 
-    window.triggerPwaInstall = function () {
-      if (stDeferredInstallPrompt) {
-        stDeferredInstallPrompt.prompt();
-        stDeferredInstallPrompt.userChoice.then(function (choice) {
-          if (choice && choice.outcome === 'accepted') {
-            stDeferredInstallPrompt = null;
-          }
+    function stDetectBrowserAndOs(uaStr, platformStr, maxTouch) {
+      var ua = uaStr || navigator.userAgent || '';
+      var plat = platformStr || navigator.platform || '';
+      var touch = (maxTouch !== undefined) ? maxTouch : (navigator.maxTouchPoints || 0);
+      var isIOS = /iPad|iPhone|iPod/.test(ua) || (plat === 'MacIntel' && touch > 1);
+      var isAndroid = /Android/i.test(ua);
+      var isMac = /Macintosh|Mac OS X/i.test(ua) && !isIOS;
+      var isWin = /Windows/i.test(ua);
+      var isLinux = /Linux/i.test(ua) && !isAndroid;
+
+      var browser = 'Navegador Web';
+      var tab = 'chromium';
+      if (/SamsungBrowser/i.test(ua)) { browser = 'Samsung Internet'; tab = 'samsung'; }
+      else if (/Firefox|FxiOS/i.test(ua)) { browser = isAndroid ? 'Firefox Android' : 'Firefox'; tab = 'firefox'; }
+      else if (/EdgA|EdgiOS|Edg\//i.test(ua)) { browser = 'Microsoft Edge'; tab = 'chromium'; }
+      else if (/OPR\/|Opera/i.test(ua)) { browser = 'Opera'; tab = 'chromium'; }
+      else if (/Brave/i.test(ua) || (navigator.brave && typeof navigator.brave.isBrave === 'function')) { browser = 'Brave'; tab = 'chromium'; }
+      else if (/Vivaldi/i.test(ua)) { browser = 'Vivaldi'; tab = 'chromium'; }
+      else if (/CriOS|Chrome/i.test(ua)) { browser = 'Google Chrome'; tab = isIOS ? 'ios' : 'chromium'; }
+      else if (/Safari/i.test(ua)) { browser = 'Safari'; tab = isIOS ? 'ios' : (isMac ? 'macos' : 'chromium'); }
+      else { tab = 'samsung'; }
+
+      var os = isIOS ? 'iOS / iPadOS' : (isAndroid ? 'Android' : (isWin ? 'Windows' : (isMac ? 'macOS' : (isLinux ? 'Linux' : 'Dispositivo'))));
+      return { browser: browser, os: os, tab: tab, isIOS: isIOS, isAndroid: isAndroid, isMac: isMac, isWin: isWin };
+    }
+
+    var ST_PWA_GUIDES = {
+      chromium: '<strong>Chrome, Edge, Brave, Opera y Vivaldi (Android, Windows, macOS, Linux):</strong>'
+        + '<ol style="margin:8px 0 0 18px; display:flex; flex-direction:column; gap:5px;">'
+        + '<li>Si aparece el botón superior <strong>«Instalar Ahora»</strong>, tócalo para instalar en 1 clic.</li>'
+        + '<li>También puedes tocar el ícono de instalar en la barra de direcciones o abrir el menú <strong>(⋮ / ⋯) → Instalar aplicación / Añadir a pantalla de inicio</strong>.</li>'
+        + '</ol>',
+      ios: '<strong>iPhone / iPad (Safari, Chrome o Edge en iOS):</strong>'
+        + '<ol style="margin:8px 0 0 18px; display:flex; flex-direction:column; gap:5px;">'
+        + '<li>Abre esta página en <strong>Safari</strong> (o toca el botón <strong>Compartir ⎋</strong> en la barra inferior/superior).</li>'
+        + '<li>Desliza y selecciona <strong>«Añadir a pantalla de inicio»</strong>.</li>'
+        + '<li>Pulsa <strong>«Añadir»</strong>: quedará instalada con el escudo oficial de SoccerTraining en pantalla completa.</li>'
+        + '</ol>',
+      macos: '<strong>macOS (Safari 17+):</strong>'
+        + '<ol style="margin:8px 0 0 18px; display:flex; flex-direction:column; gap:5px;">'
+        + '<li>En la barra superior de Safari abre <strong>Archivo → Añadir al Dock…</strong> (o usa el botón <strong>Compartir → Añadir al Dock</strong>).</li>'
+        + '<li>Haz clic en <strong>Añadir</strong> para abrir SoccerTraining como app independiente desde el Dock.</li>'
+        + '</ol>',
+      firefox: '<strong>Firefox (Android y Escritorio):</strong>'
+        + '<ol style="margin:8px 0 0 18px; display:flex; flex-direction:column; gap:5px;">'
+        + '<li><strong>En Android:</strong> toca el menú <strong>(⋮) → Instalar</strong> o <strong>Añadir a pantalla de inicio</strong>.</li>'
+        + '<li><strong>En PC / Mac:</strong> Firefox de escritorio no trae instalador PWA nativo; usa abajo la <strong>Descarga Directa de Acceso Rápido</strong> (.url para Windows, .webloc para Mac o .desktop para Linux).</li>'
+        + '</ol>',
+      samsung: '<strong>Samsung Internet, Huawei, Xiaomi, Arc y otros navegadores:</strong>'
+        + '<ol style="margin:8px 0 0 18px; display:flex; flex-direction:column; gap:5px;">'
+        + '<li>Toca el ícono de descarga <strong>(↓)</strong> en la barra de direcciones o abre el menú <strong>(≡ / ⋮) → Añadir página a → Pantalla de inicio</strong>.</li>'
+        + '<li>Si estás en PC/Mac, también puedes descargar el acceso directo rápido en la sección inferior.</li>'
+        + '</ol>'
+    };
+
+    window.stSelectInstallTab = function (tabKey) {
+      var key = ST_PWA_GUIDES[tabKey] ? tabKey : 'chromium';
+      document.querySelectorAll('#pwaBrowserTabs .pwa-tab-btn').forEach(function (btn) {
+        var active = btn.getAttribute('data-pwa-tab') === key;
+        btn.classList.toggle('btn-primary', active);
+        btn.classList.toggle('btn-outline', !active);
+      });
+      var guide = document.getElementById('pwaBrowserGuide');
+      if (guide) guide.innerHTML = ST_PWA_GUIDES[key];
+    };
+
+    window.stRunNativeInstallPrompt = function () {
+      if (!stDeferredInstallPrompt) return;
+      stDeferredInstallPrompt.prompt();
+      stDeferredInstallPrompt.userChoice.then(function (choice) {
+        if (choice && choice.outcome === 'accepted') {
+          stDeferredInstallPrompt = null;
+          closePwaInstallModal();
+        }
+      }).catch(function () {});
+    };
+
+    window.stDownloadWebShortcut = function (osType) {
+      var appUrl = (window.location && window.location.protocol.indexOf('http') === 0 && window.location.hostname.indexOf('googleusercontent') === -1)
+        ? (window.location.origin + window.location.pathname)
+        : 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/';
+      var filename = 'SoccerTraining.url';
+      var content = '[InternetShortcut]\r\nURL=' + appUrl + '\r\n';
+      var mime = 'text/plain;charset=utf-8';
+
+      if (osType === 'macos') {
+        filename = 'SoccerTraining.webloc';
+        content = '<?xml version="1.0" encoding="UTF-8"?>\n'
+          + '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+          + '<plist version="1.0"><dict><key>URL</key><string>' + appUrl + '</string></dict></plist>\n';
+        mime = 'application/xml;charset=utf-8';
+      } else if (osType === 'linux') {
+        filename = 'SoccerTraining.desktop';
+        content = '[Desktop Entry]\nVersion=1.0\nType=Link\nName=SoccerTraining PWA\nComment=Gestión Deportiva SoccerTraining\nURL=' + appUrl + '\nIcon=applications-games\n';
+      }
+
+      var blob = new Blob([content], { type: mime });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 200);
+      if (typeof showToast === 'function') {
+        showToast('Acceso directo ' + filename + ' descargado.', 'success');
+      }
+    };
+
+    window.stCopyPwaUrl = function () {
+      var appUrl = (window.location && window.location.protocol.indexOf('http') === 0 && window.location.hostname.indexOf('googleusercontent') === -1)
+        ? (window.location.origin + window.location.pathname)
+        : 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(appUrl).then(function () {
+          if (typeof showToast === 'function') showToast('Enlace copiado al portapapeles.', 'success');
         }).catch(function () {});
-        return;
       }
+    };
 
-      var ua = navigator.userAgent || '';
-      var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      var isMacSafari = /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Edg|Firefox/.test(ua);
-      var title = 'Instalar SoccerTraining en este dispositivo';
-      var msg = '';
+    window.closePwaInstallModal = function () {
+      var dlg = document.getElementById('pwaInstallModal');
+      if (dlg) dlg.close();
+    };
 
-      if (isIOS) {
-        msg = 'En iPhone / iPad (Safari):\n1. Toca el botón Compartir (cuadro con flecha hacia arriba) en la barra inferior.\n2. Selecciona "Añadir a pantalla de inicio" y pulsa "Añadir".';
-      } else if (isMacSafari) {
-        msg = 'En macOS (Safari):\n1. Abre el menú "Archivo" en la barra superior.\n2. Haz clic en "Añadir al Dock" para usarla como aplicación independiente.';
-      } else {
-        msg = 'En Android, Windows o macOS (Chrome / Edge):\n1. Abre el menú del navegador (⋮ o ⋯) o toca el ícono de instalar en la barra de direcciones.\n2. Selecciona "Instalar aplicación" o "Añadir a pantalla de inicio".';
+    window.triggerPwaInstall = function () {
+      var env = stDetectBrowserAndOs();
+      var envEl = document.getElementById('pwaDetectedEnv');
+      if (envEl) {
+        envEl.textContent = 'Detectado: ' + env.browser + ' en ' + env.os;
       }
+      var directBox = document.getElementById('pwaDirectInstallBox');
+      if (directBox) {
+        directBox.style.display = stDeferredInstallPrompt ? 'flex' : 'none';
+      }
+      window.stSelectInstallTab(env.tab);
 
-      if (typeof showDepStatusModal === 'function') {
-        showDepStatusModal('info', title, msg);
-      } else {
-        alert(title + '\n\n' + msg);
+      var dlg = document.getElementById('pwaInstallModal');
+      if (dlg && typeof dlg.showModal === 'function') {
+        dlg.showModal();
+      } else if (stDeferredInstallPrompt) {
+        window.stRunNativeInstallPrompt();
       }
     };
 
