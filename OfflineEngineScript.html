@@ -1,0 +1,452 @@
+<script>
+/* ============================================================================
+ * SOCCERTRAINING PWA — MOTOR OFFLINE REAL (IndexedDB + Cola de Sincronización)
+ * Archivo: OfflineEngineScript.html
+ * Capacidades:
+ *  1. Caché automática en IndexedDB de todos los bootstraps (Deportistas + 9 Evaluaciones).
+ *     Al abrir la app sin internet, devuelve los datos reales del club (407 deportistas y registros).
+ *  2. Cola de guardado offline (Outbox): permite Guardar / Editar / Eliminar en cancha sin señal
+ *     y sincroniza automáticamente con Google Sheets al recuperar conexión.
+ *  3. Botón "Precargar Datos para Uso Offline" y Centro de Sincronización al tocar ON LINE / OFF-LINE.
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  var DB_NAME = 'st_offline_pwa_v1';
+  var DB_VERSION = 1;
+  var STORE_CACHE = 'api_cache';
+  var STORE_QUEUE = 'sync_queue';
+
+  var ONLINE_ONLY_PATTERNS = ['generarpdf', 'generarcarta', 'enviar', 'verificarpropietario', 'actualizarseguridad'];
+
+  var BOOTSTRAP_ACTIONS = [
+    { action: 'bootstrap',    label: 'Deportistas (Plantel)' },
+    { action: 'antBootstrap', label: 'Antropometría' },
+    { action: 'cptBootstrap', label: 'Control Peso / Talla' },
+    { action: 'sltBootstrap', label: 'Saltos Verticales' },
+    { action: 'rm1Bootstrap', label: 'Fuerza RM1' },
+    { action: 'agiBootstrap', label: 'Agilidad 505' },
+    { action: 'yytBootstrap', label: 'Yoyo Test R1' },
+    { action: 'velBootstrap', label: 'Velocidad 30 Mt' },
+    { action: 'rvlBootstrap', label: 'Resistencia / Velocidad' },
+    { action: 'fleBootstrap', label: 'Flexibilidad' }
+  ];
+
+  var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
+  var dbPromise = null;
+  var syncingNow = false;
+
+  function getGasUrl() {
+    try {
+      return (localStorage.getItem('st_gas_webapp_url') || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function openDb() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (resolve, reject) {
+      if (!('indexedDB' in window)) {
+        reject(new Error('IndexedDB no disponible'));
+        return;
+      }
+      var req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = function (ev) {
+        var db = ev.target.result;
+        if (!db.objectStoreNames.contains(STORE_CACHE)) {
+          db.createObjectStore(STORE_CACHE, { keyPath: 'key' });
+        }
+        if (!db.objectStoreNames.contains(STORE_QUEUE)) {
+          db.createObjectStore(STORE_QUEUE, { keyPath: 'id', autoIncrement: true });
+        }
+      };
+      req.onsuccess = function (ev) { resolve(ev.target.result); };
+      req.onerror = function (ev) { reject(ev.target.error || new Error('Error abriendo IndexedDB')); };
+    });
+    return dbPromise;
+  }
+
+  function idbPutCache(key, data) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE_CACHE, 'readwrite');
+        tx.objectStore(STORE_CACHE).put({ key: key, data: data, updatedAt: Date.now() });
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    }).catch(function () { return false; });
+  }
+
+  function idbGetCache(key) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE_CACHE, 'readonly');
+        var req = tx.objectStore(STORE_CACHE).get(key);
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { reject(req.error); };
+      });
+    }).catch(function () { return null; });
+  }
+
+  function idbListCache() {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve) {
+        var tx = db.transaction(STORE_CACHE, 'readonly');
+        var req = tx.objectStore(STORE_CACHE).getAll();
+        req.onsuccess = function () { resolve(req.result || []); };
+        req.onerror = function () { resolve([]); };
+      });
+    }).catch(function () { return []; });
+  }
+
+  function idbEnqueue(item) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE_QUEUE, 'readwrite');
+        var req = tx.objectStore(STORE_QUEUE).add(item);
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error); };
+      });
+    });
+  }
+
+  function idbListQueue() {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve) {
+        var tx = db.transaction(STORE_QUEUE, 'readonly');
+        var req = tx.objectStore(STORE_QUEUE).getAll();
+        req.onsuccess = function () { resolve(req.result || []); };
+        req.onerror = function () { resolve([]); };
+      });
+    }).catch(function () { return []; });
+  }
+
+  function idbDeleteQueueItem(id) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve) {
+        var tx = db.transaction(STORE_QUEUE, 'readwrite');
+        tx.objectStore(STORE_QUEUE).delete(id);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { resolve(false); };
+      });
+    }).catch(function () { return false; });
+  }
+
+  function makeJsonResponse(obj, status) {
+    return new Response(JSON.stringify(obj), {
+      status: status || 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+  }
+
+  function isGasRequest(urlStr) {
+    var gasUrl = getGasUrl();
+    if (!gasUrl || !urlStr) return false;
+    var baseGas = gasUrl.split('?')[0];
+    return String(urlStr).indexOf(baseGas) === 0;
+  }
+
+  function extractActionFromUrl(urlStr) {
+    try {
+      var u = new URL(urlStr, window.location.href);
+      return u.searchParams.get('action') || 'bootstrap';
+    } catch (e) {
+      return 'bootstrap';
+    }
+  }
+
+  function isOnlineOnlyAction(actionName) {
+    var low = String(actionName || '').toLowerCase();
+    return ONLINE_ONLY_PATTERNS.some(function (p) { return low.indexOf(p) !== -1; });
+  }
+
+  function refreshNetBadgeWithQueue() {
+    idbListQueue().then(function (items) {
+      var badge = document.getElementById('netBadge');
+      var label = document.getElementById('netBadgeText');
+      if (!badge || !label) return;
+      var online = navigator.onLine;
+      badge.classList.toggle('online', online);
+      badge.classList.toggle('offline', !online);
+      var count = items.length;
+      if (!online) {
+        label.textContent = count ? ('OFF-LINE (' + count + ')') : 'OFF-LINE';
+      } else {
+        label.textContent = count ? ('ON LINE · ' + count + ' pend.') : 'ON LINE';
+      }
+    });
+  }
+
+  /* ==========================================================================
+   * INTERCEPTOR TRANSPARENTE DE window.fetch PARA st_gas_webapp_url
+   * ========================================================================== */
+  if (nativeFetch) {
+    window.fetch = function (input, init) {
+      var urlStr = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
+      if (!isGasRequest(urlStr)) {
+        return nativeFetch(input, init);
+      }
+
+      var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+
+      // 1. GET (Bootstraps): Network-First con caché IndexedDB en tiempo real
+      if (method === 'GET') {
+        var actionKey = 'get:' + extractActionFromUrl(urlStr);
+        if (!navigator.onLine) {
+          return idbGetCache(actionKey).then(function (entry) {
+            if (entry && entry.data) {
+              return makeJsonResponse(entry.data, 200);
+            }
+            return Promise.reject(new Error('Sin conexión y sin copia offline previa para ' + actionKey));
+          });
+        }
+        return nativeFetch(input, init)
+          .then(function (res) {
+            if (res && res.ok) {
+              res.clone().json().then(function (json) {
+                if (json && (json.status === 'ok' || json.ok || json.deportistas || json.data)) {
+                  idbPutCache(actionKey, json);
+                }
+              }).catch(function () {});
+            }
+            return res;
+          })
+          .catch(function (err) {
+            return idbGetCache(actionKey).then(function (entry) {
+              if (entry && entry.data) {
+                return makeJsonResponse(entry.data, 200);
+              }
+              throw err;
+            });
+          });
+      }
+
+      // 2. POST (Guardar / Editar / Eliminar): si está OFF LINE o falla la red, encolar en IndexedDB
+      if (method === 'POST') {
+        var bodyStr = (init && typeof init.body === 'string') ? init.body : '';
+        var parsed = null;
+        try { parsed = bodyStr ? JSON.parse(bodyStr) : null; } catch (e) {}
+        var postAction = (parsed && parsed.action) ? String(parsed.action) : '';
+
+        if (isOnlineOnlyAction(postAction)) {
+          if (!navigator.onLine) {
+            return Promise.resolve(makeJsonResponse({
+              status: 'error',
+              ok: false,
+              message: 'Esta acción requiere conexión a internet (PDF / Correo / WhatsApp / Verificación).'
+            }, 200));
+          }
+          return nativeFetch(input, init);
+        }
+
+        function queueOfflineWrite() {
+          return idbEnqueue({
+            url: urlStr,
+            action: postAction || 'post',
+            body: bodyStr,
+            createdAt: new Date().toISOString()
+          }).then(function () {
+            refreshNetBadgeWithQueue();
+            if (typeof window.showToast === 'function') {
+              window.showToast('Guardado en modo OFF-LINE. Se sincronizará automáticamente al volver internet.', 'warning');
+            }
+            return makeJsonResponse({
+              status: 'ok',
+              ok: true,
+              offlineQueued: true,
+              message: 'Guardado localmente en modo OFF-LINE. Se enviará a Google Sheets automáticamente al recuperar señal.',
+              data: { offlineQueued: true }
+            }, 200);
+          });
+        }
+
+        if (!navigator.onLine) {
+          return queueOfflineWrite();
+        }
+
+        return nativeFetch(input, init).catch(function () {
+          return queueOfflineWrite();
+        });
+      }
+
+      return nativeFetch(input, init);
+    };
+  }
+
+  /* ==========================================================================
+   * SINCRONIZACIÓN AUTOMÁTICA Y PRECARGA OFFLINE
+   * ========================================================================== */
+  window.stSyncOfflineQueue = function (showFeedback) {
+    if (syncingNow) return Promise.resolve({ synced: 0, failed: 0 });
+    if (!navigator.onLine) {
+      if (showFeedback && typeof window.showToast === 'function') {
+        window.showToast('Sigues en modo OFF-LINE. Conéctate a internet para sincronizar.', 'warning');
+      }
+      return Promise.resolve({ synced: 0, failed: 0 });
+    }
+    syncingNow = true;
+    return idbListQueue().then(function (items) {
+      if (!items.length) {
+        syncingNow = false;
+        refreshNetBadgeWithQueue();
+        if (showFeedback && typeof window.showToast === 'function') {
+          window.showToast('Todo al día: no hay registros pendientes por sincronizar.', 'info');
+        }
+        return { synced: 0, failed: 0 };
+      }
+
+      var synced = 0;
+      var failed = 0;
+      var chain = Promise.resolve();
+
+      items.forEach(function (item) {
+        chain = chain.then(function () {
+          return nativeFetch(item.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: item.body
+          }).then(function (r) { return r.json(); })
+            .then(function (res) {
+              if (res && (res.status === 'ok' || res.ok)) {
+                synced++;
+                return idbDeleteQueueItem(item.id);
+              }
+              failed++;
+            })
+            .catch(function () {
+              failed++;
+            });
+        });
+      });
+
+      return chain.then(function () {
+        syncingNow = false;
+        refreshNetBadgeWithQueue();
+        stRenderOfflineModal();
+        if (typeof window.showToast === 'function') {
+          if (synced > 0) {
+            window.showToast('Sincronizados ' + synced + ' registro(s) con Google Sheets.' + (failed ? ' (' + failed + ' con error)' : ''), 'success');
+          } else if (failed > 0) {
+            window.showToast('No se pudieron sincronizar ' + failed + ' registro(s). Intenta nuevamente.', 'error');
+          }
+        }
+        return { synced: synced, failed: failed };
+      });
+    });
+  };
+
+  window.stPrecacheAllForOffline = function () {
+    var gasUrl = getGasUrl();
+    if (!gasUrl) {
+      if (typeof window.showToast === 'function') {
+        window.showToast('Primero configura la URL de Google Apps Script en Configuración.', 'warning');
+      }
+      return;
+    }
+    if (!navigator.onLine) {
+      if (typeof window.showToast === 'function') {
+        window.showToast('Necesitas internet para precargar los datos antes de ir a cancha.', 'warning');
+      }
+      return;
+    }
+
+    var btn = document.getElementById('btnOfflinePrecache');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Descargando módulos...'; }
+
+    var sep = gasUrl.indexOf('?') === -1 ? '?' : '&';
+    var okCount = 0;
+    var tasks = BOOTSTRAP_ACTIONS.map(function (b) {
+      return window.fetch(gasUrl + sep + 'action=' + encodeURIComponent(b.action))
+        .then(function (r) { return r.json(); })
+        .then(function (json) {
+          if (json && (json.status === 'ok' || json.ok || json.deportistas || json.data)) {
+            okCount++;
+          }
+        })
+        .catch(function () {});
+    });
+
+    Promise.all(tasks).then(function () {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Precargar Todos los Datos para Modo OFF-LINE'; }
+      stRenderOfflineModal();
+      if (typeof window.showToast === 'function') {
+        window.showToast('¡Listo para cancha! ' + okCount + '/' + BOOTSTRAP_ACTIONS.length + ' módulos guardados para uso OFF-LINE.', 'success');
+      }
+    });
+  };
+
+  function stRenderOfflineModal() {
+    var statusEl = document.getElementById('offlineModalStatus');
+    var cacheEl = document.getElementById('offlineCacheSummary');
+    var queueEl = document.getElementById('offlineQueueList');
+    if (!statusEl) return;
+
+    var online = navigator.onLine;
+    statusEl.innerHTML = online
+      ? '<span class="sa-badge sa-badge-accent"><i class="fa-solid fa-wifi"></i> Conectado (ON LINE)</span>'
+      : '<span class="sa-badge" style="background:rgba(220,38,38,0.2);color:#DC2626;border:1px solid #DC2626;"><i class="fa-solid fa-plane"></i> Sin Internet (Modo OFF-LINE Activo)</span>';
+
+    Promise.all([idbListCache(), idbListQueue()]).then(function (res) {
+      var cached = res[0] || [];
+      var queue = res[1] || [];
+
+      if (cacheEl) {
+        if (!cached.length) {
+          cacheEl.innerHTML = '<span style="color:var(--sa-muted);">Aún no hay módulos descargados. Pulsa <strong>«Precargar Todos los Datos»</strong> con internet antes de salir a cancha.</span>';
+        } else {
+          cacheEl.innerHTML = '<strong>' + cached.length + ' módulo(s) listos sin internet:</strong> '
+            + cached.map(function (c) {
+              var act = String(c.key || '').replace('get:', '');
+              var found = BOOTSTRAP_ACTIONS.find(function (b) { return b.action === act; });
+              return '<span class="sa-badge sa-badge-neutral" style="margin:2px;">' + (found ? found.label : act) + '</span>';
+            }).join(' ');
+        }
+      }
+
+      if (queueEl) {
+        if (!queue.length) {
+          queueEl.innerHTML = '<div style="color:var(--sa-success); font-weight:700;"><i class="fa-solid fa-circle-check"></i> 0 registros pendientes — todo sincronizado con Google Sheets.</div>';
+        } else {
+          queueEl.innerHTML = '<div style="font-weight:700; color:var(--sa-primary); margin-bottom:6px;">' + queue.length + ' registro(s) en cola esperando internet:</div>'
+            + queue.map(function (q) {
+              return '<div style="font-size:0.8rem; padding:6px 8px; background:var(--sa-bg); border-radius:8px; margin-bottom:4px; display:flex; justify-content:space-between;">'
+                + '<span><strong>' + q.action + '</strong></span>'
+                + '<span style="color:var(--sa-muted);">' + String(q.createdAt || '').slice(0, 19).replace('T', ' ') + '</span>'
+                + '</div>';
+            }).join('');
+        }
+      }
+    });
+  }
+
+  window.openOfflineSyncModal = function () {
+    stRenderOfflineModal();
+    var dlg = document.getElementById('offlineSyncModal');
+    if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+  };
+
+  window.closeOfflineSyncModal = function () {
+    var dlg = document.getElementById('offlineSyncModal');
+    if (dlg) dlg.close();
+  };
+
+  window.addEventListener('online', function () {
+    refreshNetBadgeWithQueue();
+    setTimeout(function () { window.stSyncOfflineQueue(false); }, 1200);
+  });
+  window.addEventListener('offline', function () {
+    refreshNetBadgeWithQueue();
+    if (typeof window.showToast === 'function') {
+      window.showToast('Modo OFF-LINE activo: puedes consultar datos precargados y guardar evaluaciones en cola.', 'warning');
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    refreshNetBadgeWithQueue();
+    if (navigator.onLine) {
+      setTimeout(function () { window.stSyncOfflineQueue(false); }, 2500);
+    }
+  });
+})();
+</script>

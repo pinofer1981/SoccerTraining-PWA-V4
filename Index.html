@@ -192,8 +192,8 @@
         </div>
 
         <div class="sa-topbar-actions">
-          <!-- Indicador de Red (.net-badge) -->
-          <span id="netBadge" class="net-badge online" role="status" aria-live="polite">
+          <!-- Indicador de Red (.net-badge) — Clic para Centro Offline y Sincronización -->
+          <span id="netBadge" class="net-badge online" role="button" tabindex="0" aria-live="polite" style="cursor:pointer;" onclick="openOfflineSyncModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openOfflineSyncModal();}" title="Ver estado OFF-LINE y sincronización">
             <span class="net-dot" aria-hidden="true"></span>
             <span id="netBadgeText">ON LINE</span>
           </span>
@@ -5193,6 +5193,45 @@
     </div>
   </dialog>
 
+  <!-- Modal: Centro de Modo OFF-LINE y Cola de Sincronización -->
+  <dialog id="offlineSyncModal" class="sa-modal" style="max-width:560px;" closedby="any" aria-labelledby="offlineModalTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="offlineModalTitle" style="font-size:1.06rem; margin:0;"><i class="fa-solid fa-wifi" style="color:var(--sa-accent); margin-right:6px;"></i>Modo OFF-LINE y Sincronización</h1>
+        <div id="offlineModalStatus" style="margin-top:6px;"></div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" onclick="closeOfflineSyncModal()" aria-label="Cerrar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="carta-channel-card">
+        <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:6px;">
+          <i class="fa-solid fa-database"></i> Datos Precargados en el Dispositivo (IndexedDB)
+        </div>
+        <div id="offlineCacheSummary" style="font-size:0.82rem; line-height:1.5;"></div>
+        <div style="margin-top:10px;">
+          <button type="button" id="btnOfflinePrecache" class="btn btn-primary btn-sm" onclick="stPrecacheAllForOffline()">
+            <i class="fa-solid fa-cloud-arrow-down"></i> Precargar Todos los Datos para Modo OFF-LINE
+          </button>
+        </div>
+      </div>
+
+      <div class="carta-channel-card">
+        <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary); margin-bottom:6px;">
+          <i class="fa-solid fa-clock-rotate-left"></i> Cola de Registros Guardados sin Internet
+        </div>
+        <div id="offlineQueueList" style="font-size:0.82rem;"></div>
+      </div>
+    </div>
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeOfflineSyncModal()">Cerrar</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="stSyncOfflineQueue(true)">
+        <i class="fa-solid fa-arrows-rotate"></i> Sincronizar Pendientes Ahora
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -5766,6 +5805,7 @@
     });
   </script>
 
+  <?!= include('OfflineEngineScript'); ?>
   <?!= include('DeportistasScript'); ?>
   <?!= include('EvaluacionesScript'); ?>
   <?!= include('AntropometriaScript'); ?>
