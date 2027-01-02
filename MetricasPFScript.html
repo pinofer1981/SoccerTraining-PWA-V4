@@ -1,0 +1,127 @@
+<script>
+/* ============================================================================
+   MÓDULO MÉTRICAS PF (SUBFASE 1): NAVEGACIÓN, SUBMENÚ DESPLEGABLE Y HUB
+   Archivo: MetricasPFScript.html
+   Espejo modular de EvaluacionesScript.html (10 dashboards: 9 PF + Data Set)
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  /**
+   * Abre la vista Hub de Métricas PF y alterna el despliegue del submenú lateral.
+   */
+  window.toggleMetricasPFMenu = function () {
+    var group = document.getElementById('navGroupMetricasPF');
+    var trigger = document.getElementById('btnNavMetricasPF');
+    var shell = document.getElementById('appShell');
+
+    if (typeof window.switchView === 'function') {
+      window.switchView('metricas-pf');
+    }
+
+    if (!group) return;
+    // Si el sidebar está colapsado (70px), mantener el submenú oculto limpiamente
+    if (shell && shell.classList.contains('sidebar-collapsed')) {
+      group.classList.remove('open');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      return;
+    }
+
+    var isOpen = group.classList.toggle('open');
+    if (trigger) trigger.setAttribute('aria-expanded', String(isOpen));
+  };
+
+  /**
+   * Navega a uno de los 10 dashboards de Métricas PF, mantiene el submenú abierto
+   * en escritorio expandido y sincroniza el estado activo en Sidebar y Bottom Bar.
+   */
+  window.openMetricaPFView = function (metViewId) {
+    if (typeof window.switchView === 'function') {
+      window.switchView(metViewId);
+    }
+
+    var group = document.getElementById('navGroupMetricasPF');
+    var trigger = document.getElementById('btnNavMetricasPF');
+    var shell = document.getElementById('appShell');
+    if (group && (!shell || !shell.classList.contains('sidebar-collapsed'))) {
+      group.classList.add('open');
+      if (trigger) trigger.setAttribute('aria-expanded', 'true');
+    }
+  };
+
+  /**
+   * Sincroniza los estados activos en Sidebar, Submenú desplegable y Bottom App Bar.
+   */
+  function syncMetricasPFNavState(viewId) {
+    var isMetSub = typeof viewId === 'string' && viewId.indexOf('met-') === 0;
+    var isMetAny = viewId === 'metricas-pf' || isMetSub;
+
+    // Resalta la pestaña "Métricas" en la Bottom App Bar móvil en el Hub y las 10 subvistas
+    var mobileMetBtn = document.querySelector('#saBottomBar [data-view="metricas-pf"]');
+    if (mobileMetBtn) {
+      mobileMetBtn.classList.toggle('active', isMetAny);
+    }
+
+    // Resalta el botón padre "Métricas PF" en el Sidebar cuando está en el Hub
+    var parentBtn = document.getElementById('btnNavMetricasPF');
+    if (parentBtn) {
+      parentBtn.classList.toggle('active', viewId === 'metricas-pf');
+    }
+
+    // Sincroniza el ítem activo dentro del submenú desplegable
+    document.querySelectorAll('#metricasPFSubmenu .sa-subnav-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === viewId);
+    });
+  }
+
+  /**
+   * Filtro instantáneo de las 10 tarjetas del Hub de Métricas PF (incluyendo Data Set).
+   */
+  window.filterMetricasPFHub = function () {
+    var input = document.getElementById('metHubSearch');
+    var clearBtn = document.getElementById('btnClearMetSearch');
+    var emptyBox = document.getElementById('metHubEmptySearch');
+    var countBadge = document.getElementById('metHubCountBadge');
+    if (!input) return;
+
+    var raw = input.value.trim();
+    var query = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    if (clearBtn) clearBtn.classList.toggle('visible', raw.length > 0);
+
+    var cards = document.querySelectorAll('#metHubGrid .eval-card');
+    var visibleCount = 0;
+
+    cards.forEach(function (card) {
+      var text = (card.getAttribute('data-search') || card.textContent || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      var match = !query || text.indexOf(query) !== -1;
+      card.style.display = match ? '' : 'none';
+      if (match) visibleCount++;
+    });
+
+    if (countBadge) {
+      countBadge.textContent = visibleCount + ' de ' + cards.length + ' dashboards';
+    }
+    if (emptyBox) {
+      emptyBox.style.display = visibleCount === 0 ? 'flex' : 'none';
+    }
+  };
+
+  window.clearMetricasPFSearch = function () {
+    var input = document.getElementById('metHubSearch');
+    if (!input) return;
+    input.value = '';
+    window.filterMetricasPFHub();
+    input.focus();
+  };
+
+  document.addEventListener('st:view-shown', function (e) {
+    if (e && e.detail && e.detail.viewId) {
+      syncMetricasPFNavState(e.detail.viewId);
+    }
+  });
+})();
+</script>

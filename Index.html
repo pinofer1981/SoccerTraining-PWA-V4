@@ -15,6 +15,8 @@
   <title>SoccerTraining — PWA Gestión Deportiva</title>
 
   <link rel="manifest" href="manifest.json">
+  <link rel="shortcut icon" href="icons/soccertraining.ico">
+  <link rel="icon" type="image/x-icon" href="icons/soccertraining.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
@@ -143,10 +145,66 @@
           </div>
         </div>
 
-        <button type="button" class="sa-nav-btn" data-view="somatocarta" onclick="switchView('somatocarta')">
-          <i class="fa-solid fa-draw-polygon"></i>
-          <span>Somatocarta</span>
-        </button>
+        <div id="navGroupMetricasPF" class="sa-nav-group">
+          <button
+            type="button"
+            id="btnNavMetricasPF"
+            class="sa-nav-btn sa-nav-btn-expandable"
+            data-view="metricas-pf"
+            aria-expanded="false"
+            aria-controls="metricasPFSubmenu"
+            onclick="toggleMetricasPFMenu()"
+          >
+            <span class="sa-nav-btn-label">
+              <i class="fa-solid fa-chart-line"></i>
+              <span>Métricas PF</span>
+            </span>
+            <i id="metricasPFChevron" class="fa-solid fa-chevron-down sa-nav-chevron" aria-hidden="true"></i>
+          </button>
+
+          <div id="metricasPFSubmenu" class="sa-submenu" role="group" aria-label="Dashboards de Métricas PF">
+            <button type="button" class="sa-subnav-btn" data-view="met-antropometrias" onclick="openMetricaPFView('met-antropometrias')">
+              <i class="fa-solid fa-ruler-combined"></i>
+              <span>Antropometrias</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="met-peso-talla" onclick="openMetricaPFView('met-peso-talla')">
+              <i class="fa-solid fa-weight-scale"></i>
+              <span>Control Peso / Talla</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="met-saltos" onclick="openMetricaPFView('met-saltos')">
+              <i class="fa-solid fa-arrows-up-to-line"></i>
+              <span>Saltos (SJ, CMJ, RSI Mod)</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="met-fuerza-rm1" onclick="openMetricaPFView('met-fuerza-rm1')">
+              <i class="fa-solid fa-dumbbell"></i>
+              <span>Fuerza RM1</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="met-agilidad-505" onclick="openMetricaPFView('met-agilidad-505')">
+              <i class="fa-solid fa-shuffle"></i>
+              <span>Agilidad 505</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="met-yoyo-r1" onclick="openMetricaPFView('met-yoyo-r1')">
+              <i class="fa-solid fa-person-running"></i>
+              <span>Resistencia (Yoyo Test R1)</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="met-velocidad-30m" onclick="openMetricaPFView('met-velocidad-30m')">
+              <i class="fa-solid fa-stopwatch"></i>
+              <span>Velocidad 30 Mt</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="met-res-velocidad" onclick="openMetricaPFView('met-res-velocidad')">
+              <i class="fa-solid fa-bolt"></i>
+              <span>Resistencia a la Velocidad</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="met-flexibilidad" onclick="openMetricaPFView('met-flexibilidad')">
+              <i class="fa-solid fa-child-reaching"></i>
+              <span>Flexibilidad</span>
+            </button>
+            <button type="button" class="sa-subnav-btn" data-view="met-data-set" onclick="openMetricaPFView('met-data-set')">
+              <i class="fa-solid fa-database"></i>
+              <span>Data Set</span>
+            </button>
+          </div>
+        </div>
 
         <div class="sa-nav-section-label">Propietario</div>
 
@@ -3640,6 +3698,991 @@
         </section>
 
         <!-- ================================================================
+             MÓDULO MÉTRICAS PF (SUBFASE 1): HUB DE 10 DASHBOARDS + PLACEHOLDERS
+             ================================================================ -->
+        <section id="view-metricas-pf" class="view-pane" aria-labelledby="metPFHeading">
+          <div class="sa-view-header">
+            <div>
+              <h1 id="metPFHeading">Métricas PF</h1>
+              <p class="sa-view-subtitle">Dashboards analíticos de preparación física y base de datos consolidada del club.</p>
+            </div>
+            <span id="metHubCountBadge" class="sa-badge sa-badge-accent">10 de 10 dashboards</span>
+          </div>
+
+          <div class="eval-hub-toolbar">
+            <div class="eval-search-box">
+              <i class="fa-solid fa-magnifying-glass eval-search-icon" aria-hidden="true"></i>
+              <input
+                type="search"
+                id="metHubSearch"
+                class="sa-input"
+                placeholder="Buscar métrica o Data Set (ej. Saltos, Yoyo, Data Set)…"
+                oninput="filterMetricasPFHub()"
+                autocomplete="off"
+              >
+              <button
+                type="button"
+                id="btnClearMetSearch"
+                class="eval-search-clear"
+                aria-label="Limpiar búsqueda"
+                onclick="clearMetricasPFSearch()"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <span class="sa-badge sa-badge-neutral"><i class="fa-solid fa-chart-column"></i> 9 dashboards PF + Data Set</span>
+          </div>
+
+          <div id="metHubGrid" class="eval-hub-grid">
+            <!-- 01. Antropometrias -->
+            <button type="button" class="eval-card" data-search="antropometrias composicion corporal pliegues somatotipo grasa musculo" onclick="openMetricaPFView('met-antropometrias')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">01</span>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="160" cy="92" r="62" fill="#FFFFFF" fill-opacity="0.1"/>
+          <polygon points="160,36 218,74 196,138 124,138 102,74" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-width="2.6"/>
+          <polygon points="160,54 202,82 186,126 134,126 118,82" fill="#38BDF8" fill-opacity="0.38" stroke="#FFFFFF" stroke-width="2.2"/>
+          <circle cx="160" cy="54" r="4.5" fill="#FFFFFF"/><circle cx="202" cy="82" r="4.5" fill="#FFFFFF"/><circle cx="186" cy="126" r="4.5" fill="#FFFFFF"/><circle cx="134" cy="126" r="4.5" fill="#FFFFFF"/><circle cx="118" cy="82" r="4.5" fill="#FFFFFF"/>
+          <path d="M64 146h192" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="5 4" opacity="0.6"/>
+        </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Antropometrias</div>
+                <p class="eval-card-desc">Composición corporal, pliegues y somatotipo.</p>
+              </div>
+            </button>
+            <!-- 02. Control Peso / Talla -->
+            <button type="button" class="eval-card" data-search="control peso talla evolucion estatura imc categoria crecimiento" onclick="openMetricaPFView('met-peso-talla')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">02</span>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="160" cy="92" r="60" fill="#FFFFFF" fill-opacity="0.1"/>
+          <path d="M56 142h208" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/>
+          <path d="M70 124 L118 104 L164 112 L210 74 L252 54" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M70 132 L118 122 L164 118 L210 98 L252 88" stroke="#7DD3FC" stroke-width="2.8" stroke-dasharray="6 4" stroke-linecap="round"/>
+          <circle cx="70" cy="124" r="5" fill="#FFFFFF"/><circle cx="118" cy="104" r="5" fill="#FFFFFF"/><circle cx="164" cy="112" r="5" fill="#FFFFFF"/><circle cx="210" cy="74" r="5" fill="#FFFFFF"/><circle cx="252" cy="54" r="6" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2.5"/>
+        </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Control Peso / Talla</div>
+                <p class="eval-card-desc">Evolución de peso, estatura e IMC por categoría.</p>
+              </div>
+            </button>
+            <!-- 03. Saltos (SJ, CMJ, RSI Mod) -->
+            <button type="button" class="eval-card" data-search="saltos sj cmj rsi mod potencia neuromuscular elasticidad reactivo" onclick="openMetricaPFView('met-saltos')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">03</span>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="160" cy="92" r="60" fill="#FFFFFF" fill-opacity="0.1"/>
+          <rect x="84" y="96" width="34" height="52" rx="8" fill="#FFFFFF" fill-opacity="0.3" stroke="#FFFFFF" stroke-width="2.5"/>
+          <rect x="143" y="64" width="34" height="84" rx="8" fill="#FFFFFF" fill-opacity="0.5" stroke="#FFFFFF" stroke-width="2.5"/>
+          <rect x="202" y="46" width="34" height="102" rx="8" fill="#38BDF8" fill-opacity="0.55" stroke="#FFFFFF" stroke-width="2.5"/>
+          <path d="M64 148h192" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M160 24v26M148 36l12-12 12 12" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Saltos (SJ, CMJ, RSI Mod)</div>
+                <p class="eval-card-desc">Potencia neuromuscular, elasticidad y perfil reactivo.</p>
+              </div>
+            </button>
+            <!-- 04. Fuerza RM1 -->
+            <button type="button" class="eval-card" data-search="fuerza rm1 relativa squat banca ratios niveles potencia" onclick="openMetricaPFView('met-fuerza-rm1')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">04</span>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="160" cy="96" r="62" fill="#FFFFFF" fill-opacity="0.1"/>
+          <path d="M86 132a74 74 0 0 1 148 0" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="12" stroke-linecap="round"/>
+          <path d="M86 132a74 74 0 0 1 118-60" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+          <path d="M160 132l36-46" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="160" cy="132" r="9" fill="#FFFFFF"/>
+        </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Fuerza RM1</div>
+                <p class="eval-card-desc">Fuerza relativa TI/TS, ratios y niveles.</p>
+              </div>
+            </button>
+            <!-- 05. Agilidad 505 -->
+            <button type="button" class="eval-card" data-search="agilidad 505 cambio direccion asimetria percentiles cod" onclick="openMetricaPFView('met-agilidad-505')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">05</span>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="160" cy="92" r="60" fill="#FFFFFF" fill-opacity="0.1"/>
+          <path d="M74 128 L142 62 L182 114 L246 52" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M226 52h20v20" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="74" cy="128" r="6" fill="#FFFFFF"/><circle cx="142" cy="62" r="6" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/><circle cx="182" cy="114" r="6" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/>
+          <line x1="160" y1="36" x2="160" y2="148" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="5 5" opacity="0.55"/>
+        </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Agilidad 505</div>
+                <p class="eval-card-desc">Cambio de dirección 180°, asimetrías y percentiles.</p>
+              </div>
+            </button>
+            <!-- 06. Resistencia (Yoyo Test R1) -->
+            <button type="button" class="eval-card" data-search="resistencia yoyo test r1 vo2max distancia aerobica clasificacion" onclick="openMetricaPFView('met-yoyo-r1')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">06</span>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="160" cy="92" r="62" fill="#FFFFFF" fill-opacity="0.1"/>
+          <path d="M58 112h42l14-36 18 58 20-72 18 50h36l14-24 14 24h28" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="152" cy="62" r="6" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2.4"/>
+          <path d="M64 144h192" stroke="#FFFFFF" stroke-width="2" opacity="0.45"/>
+        </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Resistencia (Yoyo Test R1)</div>
+                <p class="eval-card-desc">VO2máx, distancia acumulada y clasificación aeróbica.</p>
+              </div>
+            </button>
+            <!-- 07. Velocidad 30 Mt -->
+            <button type="button" class="eval-card" data-search="velocidad 30 mt parciales 10m 20m 30m sprint maxima perfil" onclick="openMetricaPFView('met-velocidad-30m')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">07</span>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="160" cy="92" r="60" fill="#FFFFFF" fill-opacity="0.1"/>
+          <path d="M68 136 Q128 66 250 52" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <line x1="118" y1="142" x2="118" y2="94" stroke="#FFFFFF" stroke-width="2.2" stroke-dasharray="4 4"/>
+          <line x1="182" y1="142" x2="182" y2="66" stroke="#FFFFFF" stroke-width="2.2" stroke-dasharray="4 4"/>
+          <line x1="246" y1="142" x2="246" y2="52" stroke="#FFFFFF" stroke-width="2.2" stroke-dasharray="4 4"/>
+          <circle cx="118" cy="94" r="5" fill="#FFFFFF"/><circle cx="182" cy="66" r="5" fill="#FFFFFF"/><circle cx="246" cy="52" r="6.5" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2.5"/>
+          <path d="M62 142h196" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Velocidad 30 Mt</div>
+                <p class="eval-card-desc">Parciales 10/20/30m, velocidad máxima y perfil.</p>
+              </div>
+            </button>
+            <!-- 08. Resistencia a la Velocidad -->
+            <button type="button" class="eval-card" data-search="resistencia velocidad rsa sprints repetidos promedio indice fatiga" onclick="openMetricaPFView('met-res-velocidad')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">08</span>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="160" cy="92" r="60" fill="#FFFFFF" fill-opacity="0.1"/>
+          <rect x="72" y="52" width="24" height="92" rx="6" fill="#FFFFFF" fill-opacity="0.65"/>
+          <rect x="108" y="60" width="24" height="84" rx="6" fill="#FFFFFF" fill-opacity="0.55"/>
+          <rect x="144" y="68" width="24" height="76" rx="6" fill="#FFFFFF" fill-opacity="0.48"/>
+          <rect x="180" y="78" width="24" height="66" rx="6" fill="#FFFFFF" fill-opacity="0.4"/>
+          <rect x="216" y="92" width="24" height="52" rx="6" fill="#38BDF8" fill-opacity="0.6" stroke="#FFFFFF" stroke-width="2"/>
+          <path d="M74 44 L236 82" stroke="#FFFFFF" stroke-width="2.8" stroke-dasharray="6 4" stroke-linecap="round"/>
+        </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Resistencia a la Velocidad</div>
+                <p class="eval-card-desc">Sprints repetidos (RSA), promedios e índice de fatiga.</p>
+              </div>
+            </button>
+            <!-- 09. Flexibilidad -->
+            <button type="button" class="eval-card" data-search="flexibilidad sit and reach percentiles rangos movilidad" onclick="openMetricaPFView('met-flexibilidad')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">09</span>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="160" cy="92" r="60" fill="#FFFFFF" fill-opacity="0.1"/>
+          <rect x="68" y="64" width="184" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.2" stroke="#FFFFFF" stroke-width="2.4"/>
+          <rect x="68" y="64" width="132" height="22" rx="11" fill="#38BDF8" fill-opacity="0.65"/>
+          <circle cx="200" cy="75" r="8" fill="#FFFFFF"/>
+          <rect x="68" y="104" width="184" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.2" stroke="#FFFFFF" stroke-width="2.4"/>
+          <rect x="68" y="104" width="156" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.55"/>
+          <circle cx="224" cy="115" r="8" fill="#FFFFFF"/>
+        </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Flexibilidad</div>
+                <p class="eval-card-desc">Sit & Reach, percentiles y rangos de movilidad.</p>
+              </div>
+            </button>
+            <!-- 10. Data Set -->
+            <button type="button" class="eval-card" data-search="data set base datos consolidada filtros cruzados exportacion tabla excel csv" onclick="openMetricaPFView('met-data-set')">
+              <div class="eval-card-hero">
+                <span class="eval-card-index">10</span>
+                <span class="eval-card-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
+                <svg class="eval-card-svg" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="160" cy="92" r="62" fill="#FFFFFF" fill-opacity="0.1"/>
+          <ellipse cx="116" cy="58" rx="38" ry="14" fill="#FFFFFF" fill-opacity="0.35" stroke="#FFFFFF" stroke-width="2.6"/>
+          <path d="M78 58v30c0 8 17 14 38 14s38-6 38-14V58" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="2.6"/>
+          <path d="M78 88v30c0 8 17 14 38 14s38-6 38-14V88" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="2.6"/>
+          <rect x="168" y="52" width="82" height="82" rx="10" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="2.6"/>
+          <line x1="168" y1="74" x2="250" y2="74" stroke="#FFFFFF" stroke-width="2.4"/>
+          <line x1="168" y1="96" x2="250" y2="96" stroke="#FFFFFF" stroke-width="1.8" opacity="0.7"/>
+          <line x1="168" y1="116" x2="250" y2="116" stroke="#FFFFFF" stroke-width="1.8" opacity="0.7"/>
+          <line x1="204" y1="52" x2="204" y2="134" stroke="#FFFFFF" stroke-width="1.8" opacity="0.7"/>
+        </svg>
+              </div>
+              <div class="eval-card-body">
+                <div class="eval-card-title">Data Set</div>
+                <p class="eval-card-desc">Base de datos consolidada, filtros cruzados y exportación.</p>
+              </div>
+            </button>
+          </div>
+
+          <div id="metHubEmptySearch" class="sa-empty-state mt-16" style="display:none;">
+            <i class="fa-solid fa-magnifying-glass" style="font-size:1.6rem; color:var(--sa-accent);"></i>
+            <h3>Sin resultados en Métricas PF</h3>
+            <p class="sa-help-text">No se encontró ningún dashboard con ese término. Intenta con otra palabra clave.</p>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearMetricasPFSearch()">Ver los 10 dashboards</button>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDER MÉTRICAS PF 01/10: Antropometrias -->
+        <section id="view-met-antropometrias" class="view-pane" aria-labelledby="heading-met-antropometrias">
+          <div class="eval-placeholder-topbar">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchView('metricas-pf')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Métricas PF
+            </button>
+            <span class="sa-badge sa-badge-accent">Subfase siguiente</span>
+          </div>
+
+          <div class="sa-view-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="met-placeholder-icon"><i class="fa-solid fa-ruler-combined"></i></div>
+              <div>
+                <h1 id="heading-met-antropometrias">Antropometrias</h1>
+                <p class="sa-view-subtitle">Composición corporal, pliegues y somatotipo.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="met-placeholder-wrap">
+            <div class="met-placeholder-banner">
+              <div class="met-placeholder-banner-left">
+                <i class="fa-solid fa-layer-group" style="font-size:1.35rem; color:var(--sa-primary);"></i>
+                <div>
+                  <strong style="font-size:0.95rem;">Módulo listo para conectar métricas y gráficos en la siguiente subfase.</strong>
+                  <div class="sa-help-text" style="margin:2px 0 0;">Estructura optimizada con CSS Grid y carga perezosa para Chart.js 4.4.1 y datos en vivo.</div>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral">Dashboard 01/10</span>
+            </div>
+
+            <div class="met-skel-filters" aria-hidden="true">
+              <div class="met-skel-pill"><i class="fa-solid fa-shield"></i> Filtro: Equipo</div>
+              <div class="met-skel-pill"><i class="fa-solid fa-user"></i> Filtro: Deportista</div>
+              <div class="met-skel-pill"><i class="fa-regular fa-calendar"></i> Filtro: Rango de Fechas</div>
+            </div>
+
+            <div class="met-skel-kpis" aria-hidden="true">
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:60%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:72%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:54%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:68%;"></div><div class="met-skel-bar is-val"></div></div>
+            </div>
+
+            <div class="met-skel-charts">
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-column"></i> Comparativo por Equipo (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:45%;"></div>
+                  <div class="met-skel-col" style="height:72%;"></div>
+                  <div class="met-skel-col" style="height:58%;"></div>
+                  <div class="met-skel-col" style="height:88%;"></div>
+                  <div class="met-skel-col" style="height:64%;"></div>
+                  <div class="met-skel-col" style="height:79%;"></div>
+                </div>
+              </div>
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-line"></i> Evolución Individual (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:35%;"></div>
+                  <div class="met-skel-col" style="height:52%;"></div>
+                  <div class="met-skel-col" style="height:66%;"></div>
+                  <div class="met-skel-col" style="height:60%;"></div>
+                  <div class="met-skel-col" style="height:84%;"></div>
+                  <div class="met-skel-col" style="height:92%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDER MÉTRICAS PF 02/10: Control Peso / Talla -->
+        <section id="view-met-peso-talla" class="view-pane" aria-labelledby="heading-met-peso-talla">
+          <div class="eval-placeholder-topbar">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchView('metricas-pf')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Métricas PF
+            </button>
+            <span class="sa-badge sa-badge-accent">Subfase siguiente</span>
+          </div>
+
+          <div class="sa-view-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="met-placeholder-icon"><i class="fa-solid fa-weight-scale"></i></div>
+              <div>
+                <h1 id="heading-met-peso-talla">Control Peso / Talla</h1>
+                <p class="sa-view-subtitle">Evolución de peso, estatura e IMC por categoría.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="met-placeholder-wrap">
+            <div class="met-placeholder-banner">
+              <div class="met-placeholder-banner-left">
+                <i class="fa-solid fa-layer-group" style="font-size:1.35rem; color:var(--sa-primary);"></i>
+                <div>
+                  <strong style="font-size:0.95rem;">Módulo listo para conectar métricas y gráficos en la siguiente subfase.</strong>
+                  <div class="sa-help-text" style="margin:2px 0 0;">Estructura optimizada con CSS Grid y carga perezosa para Chart.js 4.4.1 y datos en vivo.</div>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral">Dashboard 02/10</span>
+            </div>
+
+            <div class="met-skel-filters" aria-hidden="true">
+              <div class="met-skel-pill"><i class="fa-solid fa-shield"></i> Filtro: Equipo</div>
+              <div class="met-skel-pill"><i class="fa-solid fa-user"></i> Filtro: Deportista</div>
+              <div class="met-skel-pill"><i class="fa-regular fa-calendar"></i> Filtro: Rango de Fechas</div>
+            </div>
+
+            <div class="met-skel-kpis" aria-hidden="true">
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:60%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:72%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:54%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:68%;"></div><div class="met-skel-bar is-val"></div></div>
+            </div>
+
+            <div class="met-skel-charts">
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-column"></i> Comparativo por Equipo (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:45%;"></div>
+                  <div class="met-skel-col" style="height:72%;"></div>
+                  <div class="met-skel-col" style="height:58%;"></div>
+                  <div class="met-skel-col" style="height:88%;"></div>
+                  <div class="met-skel-col" style="height:64%;"></div>
+                  <div class="met-skel-col" style="height:79%;"></div>
+                </div>
+              </div>
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-line"></i> Evolución Individual (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:35%;"></div>
+                  <div class="met-skel-col" style="height:52%;"></div>
+                  <div class="met-skel-col" style="height:66%;"></div>
+                  <div class="met-skel-col" style="height:60%;"></div>
+                  <div class="met-skel-col" style="height:84%;"></div>
+                  <div class="met-skel-col" style="height:92%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDER MÉTRICAS PF 03/10: Saltos (SJ, CMJ, RSI Mod) -->
+        <section id="view-met-saltos" class="view-pane" aria-labelledby="heading-met-saltos">
+          <div class="eval-placeholder-topbar">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchView('metricas-pf')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Métricas PF
+            </button>
+            <span class="sa-badge sa-badge-accent">Subfase siguiente</span>
+          </div>
+
+          <div class="sa-view-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="met-placeholder-icon"><i class="fa-solid fa-arrows-up-to-line"></i></div>
+              <div>
+                <h1 id="heading-met-saltos">Saltos (SJ, CMJ, RSI Mod)</h1>
+                <p class="sa-view-subtitle">Potencia neuromuscular, elasticidad y perfil reactivo.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="met-placeholder-wrap">
+            <div class="met-placeholder-banner">
+              <div class="met-placeholder-banner-left">
+                <i class="fa-solid fa-layer-group" style="font-size:1.35rem; color:var(--sa-primary);"></i>
+                <div>
+                  <strong style="font-size:0.95rem;">Módulo listo para conectar métricas y gráficos en la siguiente subfase.</strong>
+                  <div class="sa-help-text" style="margin:2px 0 0;">Estructura optimizada con CSS Grid y carga perezosa para Chart.js 4.4.1 y datos en vivo.</div>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral">Dashboard 03/10</span>
+            </div>
+
+            <div class="met-skel-filters" aria-hidden="true">
+              <div class="met-skel-pill"><i class="fa-solid fa-shield"></i> Filtro: Equipo</div>
+              <div class="met-skel-pill"><i class="fa-solid fa-user"></i> Filtro: Deportista</div>
+              <div class="met-skel-pill"><i class="fa-regular fa-calendar"></i> Filtro: Rango de Fechas</div>
+            </div>
+
+            <div class="met-skel-kpis" aria-hidden="true">
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:60%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:72%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:54%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:68%;"></div><div class="met-skel-bar is-val"></div></div>
+            </div>
+
+            <div class="met-skel-charts">
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-column"></i> Comparativo por Equipo (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:45%;"></div>
+                  <div class="met-skel-col" style="height:72%;"></div>
+                  <div class="met-skel-col" style="height:58%;"></div>
+                  <div class="met-skel-col" style="height:88%;"></div>
+                  <div class="met-skel-col" style="height:64%;"></div>
+                  <div class="met-skel-col" style="height:79%;"></div>
+                </div>
+              </div>
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-line"></i> Evolución Individual (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:35%;"></div>
+                  <div class="met-skel-col" style="height:52%;"></div>
+                  <div class="met-skel-col" style="height:66%;"></div>
+                  <div class="met-skel-col" style="height:60%;"></div>
+                  <div class="met-skel-col" style="height:84%;"></div>
+                  <div class="met-skel-col" style="height:92%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDER MÉTRICAS PF 04/10: Fuerza RM1 -->
+        <section id="view-met-fuerza-rm1" class="view-pane" aria-labelledby="heading-met-fuerza-rm1">
+          <div class="eval-placeholder-topbar">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchView('metricas-pf')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Métricas PF
+            </button>
+            <span class="sa-badge sa-badge-accent">Subfase siguiente</span>
+          </div>
+
+          <div class="sa-view-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="met-placeholder-icon"><i class="fa-solid fa-dumbbell"></i></div>
+              <div>
+                <h1 id="heading-met-fuerza-rm1">Fuerza RM1</h1>
+                <p class="sa-view-subtitle">Fuerza relativa TI/TS, ratios y niveles.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="met-placeholder-wrap">
+            <div class="met-placeholder-banner">
+              <div class="met-placeholder-banner-left">
+                <i class="fa-solid fa-layer-group" style="font-size:1.35rem; color:var(--sa-primary);"></i>
+                <div>
+                  <strong style="font-size:0.95rem;">Módulo listo para conectar métricas y gráficos en la siguiente subfase.</strong>
+                  <div class="sa-help-text" style="margin:2px 0 0;">Estructura optimizada con CSS Grid y carga perezosa para Chart.js 4.4.1 y datos en vivo.</div>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral">Dashboard 04/10</span>
+            </div>
+
+            <div class="met-skel-filters" aria-hidden="true">
+              <div class="met-skel-pill"><i class="fa-solid fa-shield"></i> Filtro: Equipo</div>
+              <div class="met-skel-pill"><i class="fa-solid fa-user"></i> Filtro: Deportista</div>
+              <div class="met-skel-pill"><i class="fa-regular fa-calendar"></i> Filtro: Rango de Fechas</div>
+            </div>
+
+            <div class="met-skel-kpis" aria-hidden="true">
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:60%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:72%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:54%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:68%;"></div><div class="met-skel-bar is-val"></div></div>
+            </div>
+
+            <div class="met-skel-charts">
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-column"></i> Comparativo por Equipo (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:45%;"></div>
+                  <div class="met-skel-col" style="height:72%;"></div>
+                  <div class="met-skel-col" style="height:58%;"></div>
+                  <div class="met-skel-col" style="height:88%;"></div>
+                  <div class="met-skel-col" style="height:64%;"></div>
+                  <div class="met-skel-col" style="height:79%;"></div>
+                </div>
+              </div>
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-line"></i> Evolución Individual (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:35%;"></div>
+                  <div class="met-skel-col" style="height:52%;"></div>
+                  <div class="met-skel-col" style="height:66%;"></div>
+                  <div class="met-skel-col" style="height:60%;"></div>
+                  <div class="met-skel-col" style="height:84%;"></div>
+                  <div class="met-skel-col" style="height:92%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDER MÉTRICAS PF 05/10: Agilidad 505 -->
+        <section id="view-met-agilidad-505" class="view-pane" aria-labelledby="heading-met-agilidad-505">
+          <div class="eval-placeholder-topbar">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchView('metricas-pf')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Métricas PF
+            </button>
+            <span class="sa-badge sa-badge-accent">Subfase siguiente</span>
+          </div>
+
+          <div class="sa-view-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="met-placeholder-icon"><i class="fa-solid fa-shuffle"></i></div>
+              <div>
+                <h1 id="heading-met-agilidad-505">Agilidad 505</h1>
+                <p class="sa-view-subtitle">Cambio de dirección 180°, asimetrías y percentiles.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="met-placeholder-wrap">
+            <div class="met-placeholder-banner">
+              <div class="met-placeholder-banner-left">
+                <i class="fa-solid fa-layer-group" style="font-size:1.35rem; color:var(--sa-primary);"></i>
+                <div>
+                  <strong style="font-size:0.95rem;">Módulo listo para conectar métricas y gráficos en la siguiente subfase.</strong>
+                  <div class="sa-help-text" style="margin:2px 0 0;">Estructura optimizada con CSS Grid y carga perezosa para Chart.js 4.4.1 y datos en vivo.</div>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral">Dashboard 05/10</span>
+            </div>
+
+            <div class="met-skel-filters" aria-hidden="true">
+              <div class="met-skel-pill"><i class="fa-solid fa-shield"></i> Filtro: Equipo</div>
+              <div class="met-skel-pill"><i class="fa-solid fa-user"></i> Filtro: Deportista</div>
+              <div class="met-skel-pill"><i class="fa-regular fa-calendar"></i> Filtro: Rango de Fechas</div>
+            </div>
+
+            <div class="met-skel-kpis" aria-hidden="true">
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:60%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:72%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:54%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:68%;"></div><div class="met-skel-bar is-val"></div></div>
+            </div>
+
+            <div class="met-skel-charts">
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-column"></i> Comparativo por Equipo (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:45%;"></div>
+                  <div class="met-skel-col" style="height:72%;"></div>
+                  <div class="met-skel-col" style="height:58%;"></div>
+                  <div class="met-skel-col" style="height:88%;"></div>
+                  <div class="met-skel-col" style="height:64%;"></div>
+                  <div class="met-skel-col" style="height:79%;"></div>
+                </div>
+              </div>
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-line"></i> Evolución Individual (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:35%;"></div>
+                  <div class="met-skel-col" style="height:52%;"></div>
+                  <div class="met-skel-col" style="height:66%;"></div>
+                  <div class="met-skel-col" style="height:60%;"></div>
+                  <div class="met-skel-col" style="height:84%;"></div>
+                  <div class="met-skel-col" style="height:92%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDER MÉTRICAS PF 06/10: Resistencia (Yoyo Test R1) -->
+        <section id="view-met-yoyo-r1" class="view-pane" aria-labelledby="heading-met-yoyo-r1">
+          <div class="eval-placeholder-topbar">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchView('metricas-pf')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Métricas PF
+            </button>
+            <span class="sa-badge sa-badge-accent">Subfase siguiente</span>
+          </div>
+
+          <div class="sa-view-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="met-placeholder-icon"><i class="fa-solid fa-person-running"></i></div>
+              <div>
+                <h1 id="heading-met-yoyo-r1">Resistencia (Yoyo Test R1)</h1>
+                <p class="sa-view-subtitle">VO2máx, distancia acumulada y clasificación aeróbica.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="met-placeholder-wrap">
+            <div class="met-placeholder-banner">
+              <div class="met-placeholder-banner-left">
+                <i class="fa-solid fa-layer-group" style="font-size:1.35rem; color:var(--sa-primary);"></i>
+                <div>
+                  <strong style="font-size:0.95rem;">Módulo listo para conectar métricas y gráficos en la siguiente subfase.</strong>
+                  <div class="sa-help-text" style="margin:2px 0 0;">Estructura optimizada con CSS Grid y carga perezosa para Chart.js 4.4.1 y datos en vivo.</div>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral">Dashboard 06/10</span>
+            </div>
+
+            <div class="met-skel-filters" aria-hidden="true">
+              <div class="met-skel-pill"><i class="fa-solid fa-shield"></i> Filtro: Equipo</div>
+              <div class="met-skel-pill"><i class="fa-solid fa-user"></i> Filtro: Deportista</div>
+              <div class="met-skel-pill"><i class="fa-regular fa-calendar"></i> Filtro: Rango de Fechas</div>
+            </div>
+
+            <div class="met-skel-kpis" aria-hidden="true">
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:60%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:72%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:54%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:68%;"></div><div class="met-skel-bar is-val"></div></div>
+            </div>
+
+            <div class="met-skel-charts">
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-column"></i> Comparativo por Equipo (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:45%;"></div>
+                  <div class="met-skel-col" style="height:72%;"></div>
+                  <div class="met-skel-col" style="height:58%;"></div>
+                  <div class="met-skel-col" style="height:88%;"></div>
+                  <div class="met-skel-col" style="height:64%;"></div>
+                  <div class="met-skel-col" style="height:79%;"></div>
+                </div>
+              </div>
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-line"></i> Evolución Individual (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:35%;"></div>
+                  <div class="met-skel-col" style="height:52%;"></div>
+                  <div class="met-skel-col" style="height:66%;"></div>
+                  <div class="met-skel-col" style="height:60%;"></div>
+                  <div class="met-skel-col" style="height:84%;"></div>
+                  <div class="met-skel-col" style="height:92%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDER MÉTRICAS PF 07/10: Velocidad 30 Mt -->
+        <section id="view-met-velocidad-30m" class="view-pane" aria-labelledby="heading-met-velocidad-30m">
+          <div class="eval-placeholder-topbar">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchView('metricas-pf')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Métricas PF
+            </button>
+            <span class="sa-badge sa-badge-accent">Subfase siguiente</span>
+          </div>
+
+          <div class="sa-view-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="met-placeholder-icon"><i class="fa-solid fa-stopwatch"></i></div>
+              <div>
+                <h1 id="heading-met-velocidad-30m">Velocidad 30 Mt</h1>
+                <p class="sa-view-subtitle">Parciales 10/20/30m, velocidad máxima y perfil.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="met-placeholder-wrap">
+            <div class="met-placeholder-banner">
+              <div class="met-placeholder-banner-left">
+                <i class="fa-solid fa-layer-group" style="font-size:1.35rem; color:var(--sa-primary);"></i>
+                <div>
+                  <strong style="font-size:0.95rem;">Módulo listo para conectar métricas y gráficos en la siguiente subfase.</strong>
+                  <div class="sa-help-text" style="margin:2px 0 0;">Estructura optimizada con CSS Grid y carga perezosa para Chart.js 4.4.1 y datos en vivo.</div>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral">Dashboard 07/10</span>
+            </div>
+
+            <div class="met-skel-filters" aria-hidden="true">
+              <div class="met-skel-pill"><i class="fa-solid fa-shield"></i> Filtro: Equipo</div>
+              <div class="met-skel-pill"><i class="fa-solid fa-user"></i> Filtro: Deportista</div>
+              <div class="met-skel-pill"><i class="fa-regular fa-calendar"></i> Filtro: Rango de Fechas</div>
+            </div>
+
+            <div class="met-skel-kpis" aria-hidden="true">
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:60%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:72%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:54%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:68%;"></div><div class="met-skel-bar is-val"></div></div>
+            </div>
+
+            <div class="met-skel-charts">
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-column"></i> Comparativo por Equipo (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:45%;"></div>
+                  <div class="met-skel-col" style="height:72%;"></div>
+                  <div class="met-skel-col" style="height:58%;"></div>
+                  <div class="met-skel-col" style="height:88%;"></div>
+                  <div class="met-skel-col" style="height:64%;"></div>
+                  <div class="met-skel-col" style="height:79%;"></div>
+                </div>
+              </div>
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-line"></i> Evolución Individual (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:35%;"></div>
+                  <div class="met-skel-col" style="height:52%;"></div>
+                  <div class="met-skel-col" style="height:66%;"></div>
+                  <div class="met-skel-col" style="height:60%;"></div>
+                  <div class="met-skel-col" style="height:84%;"></div>
+                  <div class="met-skel-col" style="height:92%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDER MÉTRICAS PF 08/10: Resistencia a la Velocidad -->
+        <section id="view-met-res-velocidad" class="view-pane" aria-labelledby="heading-met-res-velocidad">
+          <div class="eval-placeholder-topbar">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchView('metricas-pf')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Métricas PF
+            </button>
+            <span class="sa-badge sa-badge-accent">Subfase siguiente</span>
+          </div>
+
+          <div class="sa-view-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="met-placeholder-icon"><i class="fa-solid fa-bolt"></i></div>
+              <div>
+                <h1 id="heading-met-res-velocidad">Resistencia a la Velocidad</h1>
+                <p class="sa-view-subtitle">Sprints repetidos (RSA), promedios e índice de fatiga.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="met-placeholder-wrap">
+            <div class="met-placeholder-banner">
+              <div class="met-placeholder-banner-left">
+                <i class="fa-solid fa-layer-group" style="font-size:1.35rem; color:var(--sa-primary);"></i>
+                <div>
+                  <strong style="font-size:0.95rem;">Módulo listo para conectar métricas y gráficos en la siguiente subfase.</strong>
+                  <div class="sa-help-text" style="margin:2px 0 0;">Estructura optimizada con CSS Grid y carga perezosa para Chart.js 4.4.1 y datos en vivo.</div>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral">Dashboard 08/10</span>
+            </div>
+
+            <div class="met-skel-filters" aria-hidden="true">
+              <div class="met-skel-pill"><i class="fa-solid fa-shield"></i> Filtro: Equipo</div>
+              <div class="met-skel-pill"><i class="fa-solid fa-user"></i> Filtro: Deportista</div>
+              <div class="met-skel-pill"><i class="fa-regular fa-calendar"></i> Filtro: Rango de Fechas</div>
+            </div>
+
+            <div class="met-skel-kpis" aria-hidden="true">
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:60%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:72%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:54%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:68%;"></div><div class="met-skel-bar is-val"></div></div>
+            </div>
+
+            <div class="met-skel-charts">
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-column"></i> Comparativo por Equipo (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:45%;"></div>
+                  <div class="met-skel-col" style="height:72%;"></div>
+                  <div class="met-skel-col" style="height:58%;"></div>
+                  <div class="met-skel-col" style="height:88%;"></div>
+                  <div class="met-skel-col" style="height:64%;"></div>
+                  <div class="met-skel-col" style="height:79%;"></div>
+                </div>
+              </div>
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-line"></i> Evolución Individual (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:35%;"></div>
+                  <div class="met-skel-col" style="height:52%;"></div>
+                  <div class="met-skel-col" style="height:66%;"></div>
+                  <div class="met-skel-col" style="height:60%;"></div>
+                  <div class="met-skel-col" style="height:84%;"></div>
+                  <div class="met-skel-col" style="height:92%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDER MÉTRICAS PF 09/10: Flexibilidad -->
+        <section id="view-met-flexibilidad" class="view-pane" aria-labelledby="heading-met-flexibilidad">
+          <div class="eval-placeholder-topbar">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchView('metricas-pf')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Métricas PF
+            </button>
+            <span class="sa-badge sa-badge-accent">Subfase siguiente</span>
+          </div>
+
+          <div class="sa-view-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="met-placeholder-icon"><i class="fa-solid fa-child-reaching"></i></div>
+              <div>
+                <h1 id="heading-met-flexibilidad">Flexibilidad</h1>
+                <p class="sa-view-subtitle">Sit & Reach, percentiles y rangos de movilidad.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="met-placeholder-wrap">
+            <div class="met-placeholder-banner">
+              <div class="met-placeholder-banner-left">
+                <i class="fa-solid fa-layer-group" style="font-size:1.35rem; color:var(--sa-primary);"></i>
+                <div>
+                  <strong style="font-size:0.95rem;">Módulo listo para conectar métricas y gráficos en la siguiente subfase.</strong>
+                  <div class="sa-help-text" style="margin:2px 0 0;">Estructura optimizada con CSS Grid y carga perezosa para Chart.js 4.4.1 y datos en vivo.</div>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral">Dashboard 09/10</span>
+            </div>
+
+            <div class="met-skel-filters" aria-hidden="true">
+              <div class="met-skel-pill"><i class="fa-solid fa-shield"></i> Filtro: Equipo</div>
+              <div class="met-skel-pill"><i class="fa-solid fa-user"></i> Filtro: Deportista</div>
+              <div class="met-skel-pill"><i class="fa-regular fa-calendar"></i> Filtro: Rango de Fechas</div>
+            </div>
+
+            <div class="met-skel-kpis" aria-hidden="true">
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:60%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:72%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:54%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:68%;"></div><div class="met-skel-bar is-val"></div></div>
+            </div>
+
+            <div class="met-skel-charts">
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-column"></i> Comparativo por Equipo (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:45%;"></div>
+                  <div class="met-skel-col" style="height:72%;"></div>
+                  <div class="met-skel-col" style="height:58%;"></div>
+                  <div class="met-skel-col" style="height:88%;"></div>
+                  <div class="met-skel-col" style="height:64%;"></div>
+                  <div class="met-skel-col" style="height:79%;"></div>
+                </div>
+              </div>
+              <div class="met-skel-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="sa-help-text" style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-line"></i> Evolución Individual (Chart.js)</span>
+                  <span class="sa-badge sa-badge-neutral">Lazy Load</span>
+                </div>
+                <div class="met-skel-bars-row">
+                  <div class="met-skel-col" style="height:35%;"></div>
+                  <div class="met-skel-col" style="height:52%;"></div>
+                  <div class="met-skel-col" style="height:66%;"></div>
+                  <div class="met-skel-col" style="height:60%;"></div>
+                  <div class="met-skel-col" style="height:84%;"></div>
+                  <div class="met-skel-col" style="height:92%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDER MÉTRICAS PF 10/10: Data Set -->
+        <section id="view-met-data-set" class="view-pane" aria-labelledby="heading-met-data-set">
+          <div class="eval-placeholder-topbar">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchView('metricas-pf')">
+              <i class="fa-solid fa-arrow-left"></i> Volver a Métricas PF
+            </button>
+            <span class="sa-badge sa-badge-accent">Subfase siguiente</span>
+          </div>
+
+          <div class="sa-view-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="met-placeholder-icon"><i class="fa-solid fa-database"></i></div>
+              <div>
+                <h1 id="heading-met-data-set">Data Set</h1>
+                <p class="sa-view-subtitle">Base de datos consolidada, filtros cruzados y exportación.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="met-placeholder-wrap">
+            <div class="met-placeholder-banner">
+              <div class="met-placeholder-banner-left">
+                <i class="fa-solid fa-layer-group" style="font-size:1.35rem; color:var(--sa-primary);"></i>
+                <div>
+                  <strong style="font-size:0.95rem;">Módulo listo para conectar métricas y gráficos en la siguiente subfase.</strong>
+                  <div class="sa-help-text" style="margin:2px 0 0;">Estructura optimizada con CSS Grid y carga perezosa para Chart.js 4.4.1 y datos en vivo.</div>
+                </div>
+              </div>
+              <span class="sa-badge sa-badge-neutral">Dashboard 10/10</span>
+            </div>
+
+            <div class="met-skel-filters" aria-hidden="true">
+              <div class="met-skel-pill"><i class="fa-solid fa-shield"></i> Filtro: Equipo</div>
+              <div class="met-skel-pill"><i class="fa-solid fa-user"></i> Filtro: Deportista</div>
+              <div class="met-skel-pill"><i class="fa-regular fa-calendar"></i> Filtro: Rango de Fechas</div>
+            </div>
+
+            <div class="met-skel-kpis" aria-hidden="true">
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:60%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:72%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:54%;"></div><div class="met-skel-bar is-val"></div></div>
+              <div class="met-skel-kpi-card"><div class="met-skel-bar" style="width:68%;"></div><div class="met-skel-bar is-val"></div></div>
+            </div>
+
+            <div class="met-skel-table">
+              <div class="met-skel-table-head">
+                <span>Equipo</span><span>Deportista</span><span>Prueba PF</span><span>Fecha</span><span>Indicador</span>
+              </div>
+              <div class="met-skel-table-row"><div class="met-skel-bar"></div><div class="met-skel-bar"></div><div class="met-skel-bar"></div><div class="met-skel-bar"></div><div class="met-skel-bar"></div></div>
+              <div class="met-skel-table-row"><div class="met-skel-bar"></div><div class="met-skel-bar"></div><div class="met-skel-bar"></div><div class="met-skel-bar"></div><div class="met-skel-bar"></div></div>
+              <div class="met-skel-table-row"><div class="met-skel-bar"></div><div class="met-skel-bar"></div><div class="met-skel-bar"></div><div class="met-skel-bar"></div><div class="met-skel-bar"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
              VISTA 6: CONFIGURACIÓN DEL PROPIETARIO / ADMINISTRADOR
              (Motor de Temas + Datos del Club + Carpeta de Google Drive)
              ================================================================ -->
@@ -4119,14 +5162,14 @@
         <span>Jugadores</span>
       </button>
 
-      <button type="button" class="sa-bottom-item" data-view="entrenamientos" onclick="switchView('entrenamientos')">
-        <i class="fa-solid fa-stopwatch"></i>
-        <span>Sesiones</span>
-      </button>
-
       <button type="button" class="sa-bottom-item" data-view="evaluaciones" onclick="switchView('evaluaciones')">
         <i class="fa-solid fa-heart-pulse"></i>
         <span>Tests</span>
+      </button>
+
+      <button type="button" class="sa-bottom-item" data-view="metricas-pf" onclick="switchView('metricas-pf')">
+        <i class="fa-solid fa-chart-line"></i>
+        <span>Métricas</span>
       </button>
 
       <button type="button" class="sa-bottom-item" data-view="configuracion" onclick="switchView('configuracion')">
@@ -5278,12 +6321,15 @@
       <!-- Instrucciones dinámicas según el navegador elegido -->
       <div id="pwaBrowserGuide" class="carta-channel-card" style="font-size:0.86rem; line-height:1.55;"></div>
 
-      <!-- Descarga directa de acceso directo para PC (Windows / Mac / Linux) — funciona en CUALQUIER navegador -->
+      <!-- Descarga directa de acceso directo para PC (Windows / Mac / Linux) con logo oficial -->
       <div class="carta-channel-card" style="display:flex; flex-direction:column; gap:8px;">
         <div style="font-weight:700; font-size:0.86rem; color:var(--sa-primary);">
-          <i class="fa-solid fa-desktop"></i> Descarga Directa de Acceso Rápido para Escritorio (cualquier navegador)
+          <i class="fa-solid fa-desktop"></i> Acceso Directo al Escritorio del PC con Logo de la App
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="stDownloadWindowsDesktopInstaller()">
+            <i class="fa-brands fa-windows"></i> Escritorio Windows con Logo (.cmd)
+          </button>
           <button type="button" class="btn btn-outline btn-sm" onclick="stDownloadWebShortcut('windows')">
             <i class="fa-brands fa-windows"></i> Windows (.url)
           </button>
@@ -5916,8 +6962,9 @@
       var appUrl = (window.location && window.location.protocol.indexOf('http') === 0 && window.location.hostname.indexOf('googleusercontent') === -1)
         ? (window.location.origin + window.location.pathname)
         : 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/';
+      var iconUrl = 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/icons/soccertraining.ico';
       var filename = 'SoccerTraining.url';
-      var content = '[InternetShortcut]\r\nURL=' + appUrl + '\r\n';
+      var content = '[InternetShortcut]\r\nURL=' + appUrl + '\r\nIconIndex=0\r\nIconFile=' + iconUrl + '\r\nHotKey=0\r\nIDList=\r\n';
       var mime = 'text/plain;charset=utf-8';
 
       if (osType === 'macos') {
@@ -5928,7 +6975,7 @@
         mime = 'application/xml;charset=utf-8';
       } else if (osType === 'linux') {
         filename = 'SoccerTraining.desktop';
-        content = '[Desktop Entry]\nVersion=1.0\nType=Link\nName=SoccerTraining PWA\nComment=Gestión Deportiva SoccerTraining\nURL=' + appUrl + '\nIcon=applications-games\n';
+        content = '[Desktop Entry]\nVersion=1.0\nType=Link\nName=SoccerTraining PWA\nComment=Gestión Deportiva SoccerTraining\nURL=' + appUrl + '\nIcon=https://pinofer1981.github.io/SoccerTraining-PWA-V4/icons/icon-192.png\n';
       }
 
       var blob = new Blob([content], { type: mime });
@@ -5942,7 +6989,38 @@
         a.remove();
       }, 200);
       if (typeof showToast === 'function') {
-        showToast('Acceso directo ' + filename + ' descargado.', 'success');
+        showToast('Acceso directo ' + filename + ' descargado con ícono de la App.', 'success');
+      }
+    };
+
+    window.stDownloadWindowsDesktopInstaller = function () {
+      var appUrl = 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/';
+      var iconUrl = 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/icons/soccertraining.ico';
+      var cmd = '@echo off\r\n'
+        + 'title Instalador Acceso Directo SoccerTraining\r\n'
+        + 'set "DIR=%LOCALAPPDATA%\\SoccerTraining"\r\n'
+        + 'if not exist "%DIR%" mkdir "%DIR%"\r\n'
+        + 'powershell -NoProfile -ExecutionPolicy Bypass -Command "'
+        + 'Invoke-WebRequest -Uri \'' + iconUrl + '\' -OutFile \'%DIR%\\soccertraining.ico\'; '
+        + '$ws = New-Object -ComObject WScript.Shell; '
+        + '$desk = [Environment]::GetFolderPath(\'Desktop\'); '
+        + '$sc = $ws.CreateShortcut((Join-Path $desk \'SoccerTraining.lnk\')); '
+        + '$sc.TargetPath = \'' + appUrl + '\'; '
+        + '$sc.IconLocation = \'%DIR%\\soccertraining.ico,0\'; '
+        + '$sc.Description = \'SoccerTraining PWA - Gestión Deportiva\'; '
+        + '$sc.Save()"\r\n'
+        + 'echo.\r\n'
+        + 'echo Acceso directo SoccerTraining creado en el Escritorio con el logo oficial.\r\n'
+        + 'timeout /t 3 >nul\r\n';
+      var blob = new Blob([cmd], { type: 'text/plain;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Instalar_Acceso_Directo_SoccerTraining.cmd';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+      if (typeof showToast === 'function') {
+        showToast('Ejecuta el archivo descargado para crear el acceso directo en tu Escritorio con el logo oficial.', 'success');
       }
     };
 
@@ -6230,5 +7308,6 @@
   <?!= include('CarnetScript'); ?>
   <?!= include('ActualizacionLinkScript'); ?>
   <?!= include('CronogramaScript'); ?>
+  <?!= include('MetricasPFScript'); ?>
 </body>
 </html>
