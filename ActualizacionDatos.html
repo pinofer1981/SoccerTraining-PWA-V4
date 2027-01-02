@@ -439,6 +439,25 @@
       word-break: break-word;
     }
     .dep-doc-meta a { color: var(--sa-accent); font-weight: 600; text-decoration: none; }
+    .act-doc-remove-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 4px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      background: rgba(220, 38, 38, 0.1);
+      color: var(--sa-danger);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 150ms ease, transform 150ms ease;
+    }
+    .act-doc-remove-btn:hover { background: rgba(220, 38, 38, 0.18); }
+    .act-doc-remove-btn:active { transform: scale(0.98); }
 
     /* BOTONES */
     .btn {
@@ -813,26 +832,38 @@
           <div class="dep-grid">
             <div class="dep-doc-tile g-col-3">
               <label class="sa-label" for="actDocSerial"><i class="fa-solid fa-file-pdf"></i> Serial Autenticado</label>
-              <input type="file" id="actDocSerial" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Serial Autenticado', 'actDocSerialMeta')">
+              <input type="file" id="actDocSerial" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Serial Autenticado', 'actDocSerialMeta', 'actDocSerialRemove')">
               <div class="dep-doc-meta" id="actDocSerialMeta">Sin archivo adjunto</div>
+              <button type="button" id="actDocSerialRemove" class="act-doc-remove-btn hidden" onclick="actRemovePdfAttach('actDocSerial', 'Serial Autenticado', 'actDocSerialMeta', 'actDocSerialRemove')">
+                <i class="fa-solid fa-trash-can"></i> Eliminar archivo
+              </button>
             </div>
 
             <div class="dep-doc-tile g-col-3">
               <label class="sa-label" for="actDocTi"><i class="fa-solid fa-id-card"></i> Tarjeta de Identidad</label>
-              <input type="file" id="actDocTi" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Tarjeta de Identidad', 'actDocTiMeta')">
+              <input type="file" id="actDocTi" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Tarjeta de Identidad', 'actDocTiMeta', 'actDocTiRemove')">
               <div class="dep-doc-meta" id="actDocTiMeta">Sin archivo adjunto</div>
+              <button type="button" id="actDocTiRemove" class="act-doc-remove-btn hidden" onclick="actRemovePdfAttach('actDocTi', 'Tarjeta de Identidad', 'actDocTiMeta', 'actDocTiRemove')">
+                <i class="fa-solid fa-trash-can"></i> Eliminar archivo
+              </button>
             </div>
 
             <div class="dep-doc-tile g-col-3">
               <label class="sa-label" for="actDocEps"><i class="fa-solid fa-notes-medical"></i> Certificado EPS</label>
-              <input type="file" id="actDocEps" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Certificado EPS', 'actDocEpsMeta')">
+              <input type="file" id="actDocEps" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Certificado EPS', 'actDocEpsMeta', 'actDocEpsRemove')">
               <div class="dep-doc-meta" id="actDocEpsMeta">Sin archivo adjunto</div>
+              <button type="button" id="actDocEpsRemove" class="act-doc-remove-btn hidden" onclick="actRemovePdfAttach('actDocEps', 'Certificado EPS', 'actDocEpsMeta', 'actDocEpsRemove')">
+                <i class="fa-solid fa-trash-can"></i> Eliminar archivo
+              </button>
             </div>
 
             <div class="dep-doc-tile g-col-3">
               <label class="sa-label" for="actDocEstudio"><i class="fa-solid fa-graduation-cap"></i> Certificado de Estudio</label>
-              <input type="file" id="actDocEstudio" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Certificado de Estudio', 'actDocEstudioMeta')">
+              <input type="file" id="actDocEstudio" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Certificado de Estudio', 'actDocEstudioMeta', 'actDocEstudioRemove')">
               <div class="dep-doc-meta" id="actDocEstudioMeta">Sin archivo adjunto</div>
+              <button type="button" id="actDocEstudioRemove" class="act-doc-remove-btn hidden" onclick="actRemovePdfAttach('actDocEstudio', 'Certificado de Estudio', 'actDocEstudioMeta', 'actDocEstudioRemove')">
+                <i class="fa-solid fa-trash-can"></i> Eliminar archivo
+              </button>
             </div>
           </div>
         </article>
@@ -1116,6 +1147,12 @@
             state.hasExistingFoto = Boolean(d.hasExistingFoto);
           }
 
+          state.existingDocs = {
+            'Serial Autenticado': d['Serial Autenticado'] || '',
+            'Tarjeta de Identidad': d['Tarjeta de Identidad'] || '',
+            'Certificado EPS': d['Certificado EPS'] || '',
+            'Certificado de Estudio': d['Certificado de Estudio'] || ''
+          };
           setDocMeta('actDocSerialMeta', d['Serial Autenticado']);
           setDocMeta('actDocTiMeta', d['Tarjeta de Identidad']);
           setDocMeta('actDocEpsMeta', d['Certificado EPS']);
@@ -1199,7 +1236,7 @@
         reader.readAsDataURL(file);
       };
 
-      window.actHandlePdfAttach = function (input, fieldName, metaId) {
+      window.actHandlePdfAttach = function (input, fieldName, metaId, removeBtnId) {
         if (!input || !input.files || !input.files[0]) return;
         var file = input.files[0];
         if (file.size > 4.5 * 1024 * 1024) {
@@ -1212,8 +1249,20 @@
           state.documentos[fieldName] = { name: file.name, base64: ev.target.result };
           var kb = Math.max(1, Math.round(file.size / 1024));
           el(metaId).innerHTML = '<i class="fa-solid fa-file-circle-check" style="color:var(--sa-success);"></i> ' + file.name + ' (' + kb + ' KB)';
+          if (removeBtnId && el(removeBtnId)) el(removeBtnId).classList.remove('hidden');
         };
         reader.readAsDataURL(file);
+      };
+
+      window.actRemovePdfAttach = function (inputId, fieldName, metaId, removeBtnId) {
+        var inp = el(inputId);
+        if (inp) inp.value = '';
+        if (state.documentos && state.documentos[fieldName]) {
+          delete state.documentos[fieldName];
+        }
+        if (removeBtnId && el(removeBtnId)) el(removeBtnId).classList.add('hidden');
+        var prevUrl = (state.existingDocs && state.existingDocs[fieldName]) || '';
+        setDocMeta(metaId, prevUrl);
       };
 
       function showStatusModal(type, title, msg) {

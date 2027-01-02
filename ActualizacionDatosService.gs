@@ -43,7 +43,7 @@ const ACT_OPTIONAL_FIELDS = {
 
 /**
  * Ejecuta esta función UNA SOLA VEZ desde Google Apps Script (▶ Ejecutar)
- * para asegurar los IDs y configuración por defecto en PropertiesService.
+ * para asegurar los IDs, propiedades y permisos completos de escritura en Drive.
  */
 function configurarPropiedadesActualizacion() {
   try {
@@ -59,7 +59,10 @@ function configurarPropiedadesActualizacion() {
     var ss = SpreadsheetApp.openById(actGetProp_('ST_SPREADSHEET_ID'));
     var fFotos = DriveApp.getFolderById(actGetProp_('ST_FOLDER_FOTOS_ID'));
     var fDocs = DriveApp.getFolderById(actGetProp_('ST_FOLDER_DOCS_ID'));
-    return actOk_('Propiedades de Actualización de Datos configuradas correctamente.', {
+    // Verificación ligera de permiso de escritura en Drive para activar el scope completo
+    var probe = fDocs.createFile(Utilities.newBlob('ok', 'text/plain', '.st_auth_check.tmp'));
+    try { probe.setTrashed(true); } catch (eTmp) {}
+    return actOk_('Propiedades y permisos de Drive configurados correctamente.', {
       spreadsheet: ss.getName(),
       folderFotos: fFotos.getName(),
       folderDocs: fDocs.getName(),
@@ -68,6 +71,83 @@ function configurarPropiedadesActualizacion() {
   } catch (err) {
     return actErr_(err.message || String(err));
   }
+}
+
+/**
+ * Sube la foto a Drive de forma segura sin fallar por setTrashed/setSharing en archivos previos.
+ */
+function actSafeUploadFoto_(fotoBase64, equipo, deportista) {
+  if (!fotoBase64 || fotoBase64.indexOf('base64,') === -1) return null;
+  var parts = fotoBase64.split('base64,');
+  var mimeMatch = parts[0].match(/data:(.*?);/);
+  var mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+  var ext = mimeType.indexOf('png') !== -1 ? 'png' : 'jpg';
+  var safeName = (String(equipo || '') + ' - ' + String(deportista || '')).replace(/[\\/:*?"<>|]/g, '').trim() + '.' + ext;
+
+  var folder = DriveApp.getFolderById(actGetProp_('ST_FOLDER_FOTOS_ID'));
+  try {
+    var existing = folder.getFilesByName(safeName);
+    while (existing.hasNext()) {
+      try { existing.next().setTrashed(true); } catch (eTrash) {}
+    }
+  } catch (eList) {}
+
+  var blob = Utilities.newBlob(Utilities.base64Decode(parts[1]), mimeType, safeName);
+  var file = folder.createFile(blob);
+  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (eShare) {}
+  return {
+    fileId: file.getId(),
+    viewUrl: 'https://drive.google.com/uc?export=view&id=' + file.getId(),
+    shareUrl: file.getUrl()
+  };
+}
+
+/**
+ * Sube documentos PDF opcionales a Drive de forma segura sin fallar por setTrashed/setSharing.
+ */
+function actSafeUploadDocs_(docsPayload, equipo, deportista) {
+  var keys = ['Serial Autenticado', 'Tarjeta de Identidad', 'Certificado EPS', 'Certificado de Estudio'];
+  var uploadedUrls = {};
+  var hasAnyUpload = keys.some(function (k) {
+    return docsPayload && docsPayload[k] && docsPayload[k].base64;
+  });
+  if (!hasAnyUpload) {
+    return { folderUrl: '', files: uploadedUrls };
+  }
+
+  var rootFolder = DriveApp.getFolderById(actGetProp_('ST_FOLDER_DOCS_ID'));
+  var folderName = (String(equipo || '') + ' - ' + String(deportista || '')).replace(/[\\/:*?"<>|]/g, '').trim();
+
+  var subFolder = null;
+  var it = rootFolder.getFoldersByName(folderName);
+  if (it.hasNext()) {
+    subFolder = it.next();
+  } else {
+    subFolder = rootFolder.createFolder(folderName);
+    try { subFolder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (eShareF) {}
+  }
+
+  keys.forEach(function (field) {
+    var item = docsPayload[field];
+    if (!item || !item.base64) return;
+    var rawBase64 = item.base64.indexOf('base64,') !== -1 ? item.base64.split('base64,')[1] : item.base64;
+    var fileName = field + ' - ' + String(deportista || '').replace(/[\\/:*?"<>|]/g, '').trim() + '.pdf';
+    try {
+      var oldFiles = subFolder.getFilesByName(fileName);
+      while (oldFiles.hasNext()) {
+        try { oldFiles.next().setTrashed(true); } catch (eOld) {}
+      }
+    } catch (eListF) {}
+    var blob = Utilities.newBlob(Utilities.base64Decode(rawBase64), 'application/pdf', fileName);
+    var f = subFolder.createFile(blob);
+    try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (eShareFile) {}
+    uploadedUrls[field] = f.getUrl();
+  });
+
+  return {
+    folderUrl: subFolder ? subFolder.getUrl() : '',
+    files: uploadedUrls
+  };
 }
 
 function actOk_(message, data) {
@@ -754,19 +834,29 @@ function guardarDatosActualizacion(payload) {
       var linkFoto = linkFotoCol !== -1 ? String(dispVals[foundIdx][linkFotoCol] || '').trim() : '';
       var fotoFileId = typeof stExtractDriveFileId_ === 'function' ? stExtractDriveFileId_(linkFoto) : '';
       var fotoUpdated = false;
-      if (p.fotoBase64 && typeof stUploadFotoToDrive_ === 'function') {
-        var fotoRes = stUploadFotoToDrive_(p.fotoBase64, equipo, nombre);
-        if (fotoRes) {
-          linkFoto = fotoRes.shareUrl;
-          fotoFileId = fotoRes.fileId;
-          fotoUpdated = true;
+      var driveWarn = '';
+      if (p.fotoBase64) {
+        try {
+          var fotoRes = actSafeUploadFoto_(p.fotoBase64, equipo, nombre);
+          if (fotoRes) {
+            linkFoto = fotoRes.shareUrl;
+            fotoFileId = fotoRes.fileId;
+            fotoUpdated = true;
+          }
+        } catch (fotoErr) {
+          driveWarn = 'Los datos fueron guardados, pero la foto no pudo subirse a Drive (' + (fotoErr.message || fotoErr) + ').';
         }
       }
 
       // Documentos opcionales (si se adjuntaron)
-      var docsRes = (p.documentos && typeof stUploadDocsToDrive_ === 'function')
-        ? stUploadDocsToDrive_(p.documentos, equipo, nombre)
-        : { folderUrl: '', files: {} };
+      var docsRes = { folderUrl: '', files: {} };
+      if (p.documentos) {
+        try {
+          docsRes = actSafeUploadDocs_(p.documentos, equipo, nombre);
+        } catch (docErr) {
+          driveWarn = (driveWarn ? driveWarn + ' ' : '') + 'Los documentos PDF no pudieron subirse a Drive (' + (docErr.message || docErr) + ').';
+        }
+      }
 
       // Mapa de columnas editables permitidas (NUNCA toca Codigo, Edad, Proyección ni Valoraciones)
       var editableMap = {
@@ -856,17 +946,22 @@ function guardarDatosActualizacion(payload) {
 
     var linkFotoNew = '';
     var fotoFileIdNew = '';
-    if (p.fotoBase64 && typeof stUploadFotoToDrive_ === 'function') {
-      var fotoResNew = stUploadFotoToDrive_(p.fotoBase64, equipo, nombre);
-      if (fotoResNew) {
-        linkFotoNew = fotoResNew.shareUrl;
-        fotoFileIdNew = fotoResNew.fileId;
-      }
+    if (p.fotoBase64) {
+      try {
+        var fotoResNew = actSafeUploadFoto_(p.fotoBase64, equipo, nombre);
+        if (fotoResNew) {
+          linkFotoNew = fotoResNew.shareUrl;
+          fotoFileIdNew = fotoResNew.fileId;
+        }
+      } catch (fotoNewErr) {}
     }
 
-    var docsResNew = (p.documentos && typeof stUploadDocsToDrive_ === 'function')
-      ? stUploadDocsToDrive_(p.documentos, equipo, nombre)
-      : { folderUrl: '', files: {} };
+    var docsResNew = { folderUrl: '', files: {} };
+    if (p.documentos) {
+      try {
+        docsResNew = actSafeUploadDocs_(p.documentos, equipo, nombre);
+      } catch (docNewErr) {}
+    }
 
     var lastDataRow = typeof stFindLastDataRow_ === 'function' ? stFindLastDataRow_(dispVals, headers) : sh.getLastRow();
     sh.insertRowAfter(lastDataRow);
