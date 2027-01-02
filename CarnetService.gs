@@ -13,12 +13,12 @@ const CARNET_DEFAULT_PROPS = {
   ST_SHEET_DEPORTISTAS: 'Deportistas',
   ST_SHEET_CONFIG: 'Configuracion',
   ST_FOLDER_FOTOS_ID: '10T-0iGAX2wWjRJbq9Klrj2vufeYGY-OJ',
-  ST_FOLDER_CARNETS_ID: '10T-0iGAX2wWjRJbq9Klrj2vufeYGY-OJ'
+  ST_FOLDER_CARNETS_ID: '1e1MM1lB8onp-4JLasAF_kZlxNSlcfHsc'
 };
 
 /**
  * Ejecuta esta función UNA SOLA VEZ desde Google Apps Script (▶ Ejecutar)
- * para asegurar los IDs de la carpeta Fotos y hoja Deportistas en PropertiesService.
+ * para asegurar los IDs de las carpetas Fotos y Carnet en PropertiesService.
  */
 function configurarPropiedadesCarnet() {
   try {
@@ -26,20 +26,22 @@ function configurarPropiedadesCarnet() {
     var current = props.getProperties();
     var toSet = {};
     Object.keys(CARNET_DEFAULT_PROPS).forEach(function (k) {
-      if (!current[k]) toSet[k] = CARNET_DEFAULT_PROPS[k];
+      if (!current[k] || k === 'ST_FOLDER_CARNETS_ID') toSet[k] = CARNET_DEFAULT_PROPS[k];
     });
     if (Object.keys(toSet).length) {
       props.setProperties(toSet, false);
     }
     var ss = SpreadsheetApp.openById(carnetGetProp_('ST_SPREADSHEET_ID'));
     var fotosFolder = DriveApp.getFolderById(carnetGetProp_('ST_FOLDER_FOTOS_ID'));
+    var carnetsFolder = DriveApp.getFolderById(carnetGetProp_('ST_FOLDER_CARNETS_ID'));
     return {
       status: 'ok',
       ok: true,
       message: 'Propiedades del módulo Carnet configuradas correctamente.',
       data: {
         spreadsheet: ss.getName(),
-        folderFotos: fotosFolder.getName()
+        folderFotos: fotosFolder.getName(),
+        folderCarnet: carnetsFolder.getName()
       }
     };
   } catch (err) {
@@ -268,17 +270,14 @@ function carnetBuildPdfHtml_(dep, club, fotoDataUri) {
     +     '<div class="meta-left"><div class="m-lbl" style="color:#334155;">Equipo / Categoría</div><div class="m-val">' + carnetEscHtml_(dep.equipo || '—') + '</div></div>'
     +     '<div class="meta-right"><div class="m-lbl">Dorsal</div><div class="dorsal-val">' + carnetEscHtml_(dep.dorsal || '—') + '</div></div>'
     +   '</div>'
-    +   '<div class="barcode-box">' + barcodeSvg + '<div class="nuip-txt">' + carnetEscHtml_(nuip || '0000000000') + '</div></div>'
+    +   '<div class="barcode-box">' + barcodeSvg + '</div>'
     +   '<div class="foot">SOCCERTRAINING · SPORTACADEMY V4.1</div>'
     + '</div>'
     + '</body></html>';
 }
 
 function carnetGetOrCreateCarnetsFolder_() {
-  var parent = DriveApp.getFolderById(carnetGetProp_('ST_FOLDER_CARNETS_ID'));
-  var it = parent.getFoldersByName('Carnets_Metodologia');
-  if (it.hasNext()) return it.next();
-  return parent.createFolder('Carnets_Metodologia');
+  return DriveApp.getFolderById(carnetGetProp_('ST_FOLDER_CARNETS_ID'));
 }
 
 function carnetFileBaseName_(dep) {

@@ -8538,7 +8538,6 @@ dialog.sa-modal {
 
             <div class="carnet-barcode-box">
               <div id="carnetBarcodeSvgWrap" style="width:100%; overflow:hidden;"></div>
-              <div id="carnetNuipTxt" class="carnet-nuip-txt sensitive-data">0000000000</div>
             </div>
 
             <div class="carnet-card-foot">SOCCERTRAINING · SPORTACADEMY V4.1</div>
@@ -20710,8 +20709,7 @@ dialog.sa-modal {
     if (el('carnetCodigoTxt')) el('carnetCodigoTxt').textContent = dep.codigo;
     if (el('carnetEquipoTxt')) el('carnetEquipoTxt').textContent = dep.equipo;
     if (el('carnetDorsalTxt')) el('carnetDorsalTxt').textContent = dep.dorsal;
-    if (el('carnetNuipTxt')) el('carnetNuipTxt').textContent = dep.nuip;
-    if (el('carnetBarcodeSvgWrap')) el('carnetBarcodeSvgWrap').innerHTML = carnetBuildCode128Svg(dep.nuip, 44);
+    if (el('carnetBarcodeSvgWrap')) el('carnetBarcodeSvgWrap').innerHTML = carnetBuildCode128Svg(dep.nuip, 52);
     if (el('carnetModalSub')) el('carnetModalSub').textContent = dep.codigo + ' · ' + dep.deportista + ' (' + dep.equipo + ')';
 
     // Prellenar contactos Deportista / Acudiente
@@ -20898,7 +20896,7 @@ dialog.sa-modal {
       ctx.font = '900 58px Roboto, Arial, sans-serif';
       ctx.fillText(String(dep.dorsal || '—'), W - 127, 722);
 
-      // Caja Código de Barras CODE128 (NUIP)
+      // Caja Código de Barras CODE128 (solo barras, sin texto de identificación)
       ctx.fillStyle = '#FFFFFF';
       carnetRoundRect(ctx, 44, 782, W - 88, 240, 22);
       ctx.fill();
@@ -20912,17 +20910,15 @@ dialog.sa-modal {
       var startX = 78;
       ctx.fillStyle = '#0F172A';
       enc.bars.forEach(function (b) {
-        ctx.fillRect(startX + b.x * unitW, 814, Math.max(b.w * unitW, 1), 132);
+        ctx.fillRect(startX + b.x * unitW, 822, Math.max(b.w * unitW, 1), 160);
       });
-      ctx.font = '800 32px "Courier New", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(dep.nuip || '0000000000', W / 2, 994);
 
       // Pie institucional
       ctx.fillStyle = club.secondary || '#0D2E5C';
       ctx.fillRect(0, H - 64, W, 64);
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 18px Roboto, Arial, sans-serif';
+      ctx.textAlign = 'center';
       ctx.fillText('SOCCERTRAINING · SPORTACADEMY V4.1', W / 2, H - 25);
 
       ctx.restore();
@@ -20964,7 +20960,6 @@ dialog.sa-modal {
       .then(function (res) {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-file-pdf"></i> Descargar en PDF'; }
         if (!res) {
-          // Respaldo offline/local: imprimir como PDF directamente desde el navegador
           window.carnetImprimir();
           return;
         }
@@ -20978,7 +20973,7 @@ dialog.sa-modal {
             window.open(res.data.downloadUrl, '_blank', 'noopener');
           }
           if (typeof window.showToast === 'function') {
-            window.showToast('Carnet PDF generado y guardado en Drive.', 'success');
+            window.showToast('Carnet PDF generado y guardado en carpeta Drive Carnet.', 'success');
           }
         } else {
           carnetNotify('error', 'No se pudo generar el PDF', res.message || 'Error al crear el PDF.');
@@ -21021,6 +21016,23 @@ dialog.sa-modal {
       correoAcudiente: el('carnetEmAcu') ? el('carnetEmAcu').value.trim() : ''
     });
 
+    if (canales.waAlumno && !depPayload.whatsappDeportista) {
+      carnetNotify('warning', 'WhatsApp Deportista vacío', 'Ingresa el número de WhatsApp del Deportista.');
+      return;
+    }
+    if (canales.emailAlumno && !depPayload.correoDeportista) {
+      carnetNotify('warning', 'Correo Deportista vacío', 'Ingresa el correo electrónico del Deportista.');
+      return;
+    }
+    if (canales.waAcudiente && !depPayload.whatsappAcudiente) {
+      carnetNotify('warning', 'WhatsApp Acudiente vacío', 'Ingresa el número de WhatsApp del Acudiente.');
+      return;
+    }
+    if (canales.emailAcudiente && !depPayload.correoAcudiente) {
+      carnetNotify('warning', 'Correo Acudiente vacío', 'Ingresa el correo electrónico del Acudiente.');
+      return;
+    }
+
     var format = el('carnetSendFormat') ? el('carnetSendFormat').value : 'pdf';
     var btn = el('btnCarnetEnviar');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...'; }
@@ -21038,7 +21050,8 @@ dialog.sa-modal {
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados'; }
       if (!res) {
         window.closeCarnetModal();
-        carnetNotify('success', 'Enviado Correctamente', 'Enviado Correctamente (Vista previa local).');
+        if (typeof window.switchView === 'function') window.switchView('deportistas');
+        carnetNotify('success', 'Enviado Correctamente', 'Enviado Correctamente');
         return;
       }
       if (res.status === 'ok' || res.ok) {
@@ -21062,6 +21075,7 @@ dialog.sa-modal {
           return;
         }
         window.closeCarnetModal();
+        if (typeof window.switchView === 'function') window.switchView('deportistas');
         carnetNotify('success', 'Enviado Correctamente', 'Enviado Correctamente');
       } else {
         carnetNotify('error', 'No se pudo enviar', res.message || 'Ocurrió un error al enviar el carnet.');
