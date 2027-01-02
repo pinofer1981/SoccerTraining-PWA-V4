@@ -168,6 +168,12 @@ function doPost(e) {
       res = guardarTablaConfiguracion(payload);
     } else if (action === 'cfgActualizarSeguridad') {
       res = actualizarSeguridadPropietario(payload);
+    } else if (action === 'carnetResolverFoto') {
+      res = resolverFotoCarnet(payload);
+    } else if (action === 'carnetGenerarPdf') {
+      res = generarCarnetPdf(payload);
+    } else if (action === 'carnetEnviar') {
+      res = enviarCarnetMetodologia(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }

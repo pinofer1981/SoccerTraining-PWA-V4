@@ -1,0 +1,595 @@
+<script>
+/* ============================================================================
+ * SOCCERTRAINING PWA — MÓDULO CARNET DE METODOLOGÍA (GESTIÓN DEPORTISTAS)
+ * Archivo: CarnetScript.html
+ * Botón disparador: #btnAccionCarnet
+ * Capacidades: Vista previa en tiempo real, CODE128 (NUIP), descarga PDF/PNG,
+ *              impresión limpia (@media print), enlace a Canva y envío separado
+ *              a Deportista y Acudiente (WhatsApp + Correo).
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  var CARNET_AVATAR_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'
+    + '<rect width="120" height="120" rx="60" fill="#E0F2FE"/>'
+    + '<circle cx="60" cy="46" r="22" fill="#144382" opacity="0.32"/>'
+    + '<path d="M24 104c6-22 22-32 36-32s30 10 36 32" fill="#144382" opacity="0.32"/>'
+    + '</svg>'
+  );
+
+  var CARNET_CODE128_PATTERNS = [
+    '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+    '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+    '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+    '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+    '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+    '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+    '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+    '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+    '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+    '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+    '114131','311141','411131','211412','211214','211232','2331112'
+  ];
+
+  var carnetState = {
+    dep: null,
+    fotoDataUri: '',
+    lastFileInfo: null
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function carnetEsc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function carnetNormNuip(val) {
+    var d = String(val === null || val === undefined ? '' : val).replace(/\D/g, '');
+    if (!d) return '';
+    return d.length < 10 ? d.padStart(10, '0') : d.slice(0, 10);
+  }
+
+  function carnetHasGas() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function carnetGetGasUrl() {
+    try { return (localStorage.getItem('st_gas_webapp_url') || '').trim(); } catch (e) { return ''; }
+  }
+
+  function carnetGetClubInfo() {
+    var cs = getComputedStyle(document.documentElement);
+    var club = {};
+    var theme = {};
+    try {
+      club = JSON.parse(localStorage.getItem('st_club_profile') || '{}') || {};
+      theme = JSON.parse(localStorage.getItem('st_theme_colors') || '{}') || {};
+    } catch (e) {}
+    return {
+      name: club.nombre || 'SoccerTraining',
+      logo: club.logoUrl || 'icons/logo-soccertraining.png',
+      primary: theme.primary || (cs.getPropertyValue('--sa-primary') || '#144382').trim(),
+      secondary: theme.secondary || (cs.getPropertyValue('--sa-secondary') || '#0D2E5C').trim(),
+      accent: theme.accent || (cs.getPropertyValue('--sa-accent') || '#0284C7').trim()
+    };
+  }
+
+  function carnetNotify(type, title, msg) {
+    if (typeof window.showDepStatusModal === 'function') {
+      window.showDepStatusModal(type, title, msg);
+    } else if (typeof window.showToast === 'function') {
+      window.showToast(msg || title, type === 'error' ? 'error' : 'success');
+    } else {
+      alert((title ? title + '\n' : '') + (msg || ''));
+    }
+  }
+
+  function carnetCallBackend(action, payload) {
+    return new Promise(function (resolve, reject) {
+      if (carnetHasGas()) {
+        var runner = google.script.run
+          .withSuccessHandler(function (res) { resolve(res); })
+          .withFailureHandler(function (err) { reject(err); });
+        if (action === 'carnetResolverFoto') { runner.resolverFotoCarnet(payload); return; }
+        if (action === 'carnetGenerarPdf') { runner.generarCarnetPdf(payload); return; }
+        if (action === 'carnetEnviar') { runner.enviarCarnetMetodologia(payload); return; }
+        reject(new Error('Acción de carnet no soportada: ' + action));
+        return;
+      }
+      var gasUrl = carnetGetGasUrl();
+      if (!gasUrl) { resolve(null); return; }
+      fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, payload: payload || {} })
+      })
+        .then(function (r) { return r.json(); })
+        .then(resolve)
+        .catch(reject);
+    });
+  }
+
+  /* ==========================================================================
+   * GENERADOR CODE128B (SVG PARA VISTA PREVIA + ARREGLO DE BARRAS PARA CANVAS)
+   * ========================================================================== */
+  function carnetEncodeCode128Bars(text) {
+    var str = String(text || '0000000000').replace(/[^\x20-\x7E]/g, '') || '0000000000';
+    var codes = [104];
+    var checksum = 104;
+    for (var i = 0; i < str.length; i++) {
+      var v = str.charCodeAt(i) - 32;
+      if (v < 0 || v > 94) v = 0;
+      codes.push(v);
+      checksum += v * (i + 1);
+    }
+    codes.push(checksum % 103);
+    codes.push(106);
+
+    var bars = [];
+    var x = 0;
+    codes.forEach(function (c) {
+      var pat = CARNET_CODE128_PATTERNS[c] || '';
+      for (var j = 0; j < pat.length; j++) {
+        var w = parseInt(pat.charAt(j), 10);
+        if (j % 2 === 0) bars.push({ x: x, w: w });
+        x += w;
+      }
+    });
+    return { bars: bars, totalUnits: x };
+  }
+
+  function carnetBuildCode128Svg(text, heightPx) {
+    var enc = carnetEncodeCode128Bars(text);
+    var pad = 8;
+    var scale = 1.6;
+    var h = heightPx || 44;
+    var totalW = (enc.totalUnits * scale + pad * 2).toFixed(1);
+    var rects = enc.bars.map(function (b) {
+      return '<rect x="' + (pad + b.x * scale).toFixed(1) + '" y="0" width="' + (b.w * scale).toFixed(1) + '" height="' + h + '" fill="#0F172A"/>';
+    }).join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + totalW + ' ' + h + '" width="100%" height="' + h + '" preserveAspectRatio="xMidYMid meet">'
+      + '<rect width="' + totalW + '" height="' + h + '" fill="#FFFFFF"/>' + rects + '</svg>';
+  }
+
+  function carnetReadSelectedAthlete() {
+    var nombre = el('depNombre') ? el('depNombre').value.trim() : '';
+    var nuip = carnetNormNuip(el('depNuip') ? el('depNuip').value : '');
+    var codigo = el('depCodigo') ? el('depCodigo').value.trim() : '';
+    var equipo = el('depEquipo') ? el('depEquipo').value.trim() : '';
+    var dorsal = el('depDorsal') ? el('depDorsal').value.trim() : '';
+    if (!nombre && !nuip) return null;
+
+    var fotoPreview = el('depFotoPreview') ? (el('depFotoPreview').getAttribute('src') || '') : '';
+    var linkFoto = el('depLinkFoto') ? el('depLinkFoto').value.trim() : '';
+    return {
+      codigo: codigo || 'ACE0000',
+      equipo: equipo || '—',
+      deportista: nombre || 'Deportista',
+      nuip: nuip || '0000000000',
+      dorsal: dorsal || '—',
+      linkFoto: linkFoto,
+      fotoUrl: fotoPreview || linkFoto || '',
+      whatsappDeportista: el('depWhatsapp') ? el('depWhatsapp').value.trim() : '',
+      correoDeportista: el('depCorreo') ? el('depCorreo').value.trim() : '',
+      acudiente: el('depAcudiente') ? el('depAcudiente').value.trim() : '',
+      whatsappAcudiente: el('depWhatsappAcudiente') ? el('depWhatsappAcudiente').value.trim() : '',
+      correoAcudiente: el('depCorreoAcudiente') ? el('depCorreoAcudiente').value.trim() : ''
+    };
+  }
+
+  function carnetFileBaseName(dep) {
+    function clean(s) { return String(s || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim(); }
+    return clean(dep.codigo) + ' - ' + clean(dep.equipo) + ' - ' + clean(dep.deportista) + ' - Carnet';
+  }
+
+  /* ==========================================================================
+   * APERTURA DEL MODAL Y VISTA PREVIA EN TIEMPO REAL
+   * ========================================================================== */
+  window.openCarnetModal = function () {
+    var dep = carnetReadSelectedAthlete();
+    if (!dep) {
+      carnetNotify('warning', 'Selecciona un Deportista', 'Por favor selecciona primero un jugador desde los filtros o la tabla de Gestión Deportistas para generar su Carnet de Metodología.');
+      return;
+    }
+
+    carnetState.dep = dep;
+    carnetState.fotoDataUri = (dep.fotoUrl && dep.fotoUrl.indexOf('data:image/') === 0) ? dep.fotoUrl : '';
+    carnetState.lastFileInfo = null;
+
+    var club = carnetGetClubInfo();
+    if (el('carnetClubName')) el('carnetClubName').textContent = club.name;
+    var logoImg = el('carnetLogoImg');
+    if (logoImg) {
+      logoImg.onerror = function () {
+        if (!logoImg.dataset.fb) {
+          logoImg.dataset.fb = '1';
+          logoImg.src = 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/icons/logo-soccertraining.png';
+        }
+      };
+      logoImg.src = club.logo;
+    }
+
+    var fotoImg = el('carnetFotoImg');
+    if (fotoImg) {
+      fotoImg.onerror = function () { fotoImg.src = CARNET_AVATAR_FALLBACK; };
+      fotoImg.src = dep.fotoUrl || CARNET_AVATAR_FALLBACK;
+    }
+
+    if (el('carnetDepName')) el('carnetDepName').textContent = dep.deportista;
+    if (el('carnetCodigoTxt')) el('carnetCodigoTxt').textContent = dep.codigo;
+    if (el('carnetEquipoTxt')) el('carnetEquipoTxt').textContent = dep.equipo;
+    if (el('carnetDorsalTxt')) el('carnetDorsalTxt').textContent = dep.dorsal;
+    if (el('carnetNuipTxt')) el('carnetNuipTxt').textContent = dep.nuip;
+    if (el('carnetBarcodeSvgWrap')) el('carnetBarcodeSvgWrap').innerHTML = carnetBuildCode128Svg(dep.nuip, 44);
+    if (el('carnetModalSub')) el('carnetModalSub').textContent = dep.codigo + ' · ' + dep.deportista + ' (' + dep.equipo + ')';
+
+    // Prellenar contactos Deportista / Acudiente
+    if (el('carnetWaDep')) el('carnetWaDep').value = dep.whatsappDeportista || '';
+    if (el('carnetEmDep')) el('carnetEmDep').value = dep.correoDeportista || '';
+    if (el('carnetWaAcu')) el('carnetWaAcu').value = dep.whatsappAcudiente || '';
+    if (el('carnetEmAcu')) el('carnetEmAcu').value = dep.correoAcudiente || '';
+
+    if (el('chkCarnetWaDep')) el('chkCarnetWaDep').checked = Boolean(dep.whatsappDeportista);
+    if (el('chkCarnetEmDep')) el('chkCarnetEmDep').checked = Boolean(dep.correoDeportista);
+    if (el('chkCarnetWaAcu')) el('chkCarnetWaAcu').checked = false;
+    if (el('chkCarnetEmAcu')) el('chkCarnetEmAcu').checked = false;
+
+    if (el('carnetDriveLink')) el('carnetDriveLink').style.display = 'none';
+    if (el('carnetWaLinksBox')) { el('carnetWaLinksBox').style.display = 'none'; el('carnetWaLinksBox').innerHTML = ''; }
+
+    var dlg = el('carnetModal');
+    if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+
+    // Resolver foto real desde carpeta Drive "Fotos" (<Equipo> - <Deportista>) en segundo plano
+    carnetCallBackend('carnetResolverFoto', {
+      equipo: dep.equipo,
+      deportista: dep.deportista,
+      linkFoto: dep.linkFoto
+    }).then(function (res) {
+      if (res && (res.status === 'ok' || res.ok) && res.data) {
+        if (res.data.dataUri) {
+          carnetState.fotoDataUri = res.data.dataUri;
+          if (fotoImg) fotoImg.src = res.data.dataUri;
+        } else if (res.data.fotoUrl && fotoImg) {
+          fotoImg.src = res.data.fotoUrl;
+        }
+      }
+    }).catch(function () {});
+  };
+
+  window.closeCarnetModal = function () {
+    var dlg = el('carnetModal');
+    if (dlg) dlg.close();
+  };
+
+  /* ==========================================================================
+   * RENDERIZADOR NATIVO <canvas> 2x HiDPI PARA EXPORTAR PNG SIN BLOQUEOS CORS
+   * ========================================================================== */
+  function carnetLoadImageSafe(src) {
+    return new Promise(function (resolve) {
+      if (!src) { resolve(null); return; }
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
+  }
+
+  function carnetRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function carnetRenderToPngDataUri() {
+    var dep = carnetState.dep;
+    var club = carnetGetClubInfo();
+    var W = 744;
+    var H = 1140;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+
+    var fotoSrc = carnetState.fotoDataUri || (el('carnetFotoImg') ? el('carnetFotoImg').src : '') || CARNET_AVATAR_FALLBACK;
+    var logoSrc = el('carnetLogoImg') ? el('carnetLogoImg').src : club.logo;
+
+    return Promise.all([carnetLoadImageSafe(logoSrc), carnetLoadImageSafe(fotoSrc)]).then(function (imgs) {
+      var logoImg = imgs[0];
+      var fotoImg = imgs[1];
+
+      // Fondo tarjeta blanca
+      ctx.fillStyle = '#FFFFFF';
+      carnetRoundRect(ctx, 0, 0, W, H, 36);
+      ctx.fill();
+
+      // Cabecera azul institucional
+      ctx.save();
+      carnetRoundRect(ctx, 0, 0, W, H, 36);
+      ctx.clip();
+      ctx.fillStyle = club.primary || '#144382';
+      ctx.fillRect(0, 0, W, 278);
+
+      // Logo y nombre del club
+      if (logoImg) {
+        ctx.fillStyle = '#FFFFFF';
+        carnetRoundRect(ctx, 56, 36, 96, 96, 20);
+        ctx.fill();
+        ctx.drawImage(logoImg, 64, 44, 80, 80);
+      }
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 32px Roboto, Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(String(club.name || 'SOCCERTRAINING').toUpperCase().slice(0, 24), 174, 96);
+
+      // Píldora CARNET DE METODOLOGÍA
+      ctx.fillStyle = club.secondary || '#0D2E5C';
+      carnetRoundRect(ctx, 182, 152, 380, 44, 22);
+      ctx.fill();
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 19px Roboto, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CARNET DE METODOLOGÍA', W / 2, 181);
+
+      // Foto circular del deportista
+      var cx = W / 2;
+      var cy = 328;
+      var rad = 128;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = '#E0F2FE';
+      ctx.fill();
+      ctx.clip();
+      if (fotoImg) {
+        var scale = Math.max((rad * 2) / fotoImg.width, (rad * 2) / fotoImg.height);
+        var dw = fotoImg.width * scale;
+        var dh = fotoImg.height * scale;
+        ctx.drawImage(fotoImg, cx - dw / 2, cy - dh / 2, dw, dh);
+      }
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = club.accent || '#0284C7';
+      ctx.stroke();
+
+      // Nombre y código
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '900 36px Roboto, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(dep.deportista || '').slice(0, 28), W / 2, 514);
+
+      ctx.fillStyle = '#E0F2FE';
+      carnetRoundRect(ctx, W / 2 - 105, 536, 210, 44, 22);
+      ctx.fill();
+      ctx.strokeStyle = '#BAE6FD';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = club.primary || '#144382';
+      ctx.font = '800 24px Roboto, Arial, sans-serif';
+      ctx.fillText(dep.codigo || 'ACE0000', W / 2, 566);
+
+      // Franja Equipo + Dorsal
+      ctx.fillStyle = '#F0F7FF';
+      carnetRoundRect(ctx, 44, 612, W - 88, 138, 22);
+      ctx.fill();
+      ctx.strokeStyle = '#BAE6FD';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = club.primary || '#144382';
+      carnetRoundRect(ctx, W - 210, 612, 166, 138, 22);
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#334155';
+      ctx.font = '700 18px Roboto, Arial, sans-serif';
+      ctx.fillText('EQUIPO / CATEGORÍA', 72, 654);
+      ctx.fillStyle = club.primary || '#144382';
+      ctx.font = '900 30px Roboto, Arial, sans-serif';
+      ctx.fillText(String(dep.equipo || '—').slice(0, 20), 72, 706);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = '700 18px Roboto, Arial, sans-serif';
+      ctx.fillText('DORSAL', W - 127, 650);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 58px Roboto, Arial, sans-serif';
+      ctx.fillText(String(dep.dorsal || '—'), W - 127, 722);
+
+      // Caja Código de Barras CODE128 (NUIP)
+      ctx.fillStyle = '#FFFFFF';
+      carnetRoundRect(ctx, 44, 782, W - 88, 240, 22);
+      ctx.fill();
+      ctx.strokeStyle = '#BAE6FD';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      var enc = carnetEncodeCode128Bars(dep.nuip);
+      var usableW = W - 156;
+      var unitW = usableW / Math.max(enc.totalUnits, 1);
+      var startX = 78;
+      ctx.fillStyle = '#0F172A';
+      enc.bars.forEach(function (b) {
+        ctx.fillRect(startX + b.x * unitW, 814, Math.max(b.w * unitW, 1), 132);
+      });
+      ctx.font = '800 32px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(dep.nuip || '0000000000', W / 2, 994);
+
+      // Pie institucional
+      ctx.fillStyle = club.secondary || '#0D2E5C';
+      ctx.fillRect(0, H - 64, W, 64);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 18px Roboto, Arial, sans-serif';
+      ctx.fillText('SOCCERTRAINING · SPORTACADEMY V4.1', W / 2, H - 25);
+
+      ctx.restore();
+      return canvas.toDataURL('image/png');
+    });
+  }
+
+  /* ==========================================================================
+   * ACCIONES: DESCARGAR PNG, DESCARGAR PDF, IMPRIMIR, ENVIAR
+   * ========================================================================== */
+  window.carnetDescargarPng = function () {
+    if (!carnetState.dep) return;
+    var btn = el('btnCarnetPng');
+    if (btn) btn.disabled = true;
+    carnetRenderToPngDataUri().then(function (dataUri) {
+      if (btn) btn.disabled = false;
+      var a = document.createElement('a');
+      a.href = dataUri;
+      a.download = carnetFileBaseName(carnetState.dep) + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (typeof window.showToast === 'function') {
+        window.showToast('Carnet PNG descargado correctamente.', 'success');
+      }
+    }).catch(function (err) {
+      if (btn) btn.disabled = false;
+      carnetNotify('error', 'Error PNG', (err && err.message) || 'No se pudo generar la imagen PNG.');
+    });
+  };
+
+  window.carnetDescargarPdf = function () {
+    if (!carnetState.dep) return;
+    var btn = el('btnCarnetPdf');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generando PDF...'; }
+
+    var depPayload = Object.assign({}, carnetState.dep, { fotoDataUri: carnetState.fotoDataUri });
+    carnetCallBackend('carnetGenerarPdf', { deportista: depPayload, club: carnetGetClubInfo() })
+      .then(function (res) {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-file-pdf"></i> Descargar en PDF'; }
+        if (!res) {
+          // Respaldo offline/local: imprimir como PDF directamente desde el navegador
+          window.carnetImprimir();
+          return;
+        }
+        if (res.status === 'ok' || res.ok) {
+          carnetState.lastFileInfo = res.data || null;
+          if (el('carnetDriveLink') && res.data && res.data.fileUrl) {
+            el('carnetDriveLink').href = res.data.fileUrl;
+            el('carnetDriveLink').style.display = 'inline-block';
+          }
+          if (res.data && res.data.downloadUrl) {
+            window.open(res.data.downloadUrl, '_blank', 'noopener');
+          }
+          if (typeof window.showToast === 'function') {
+            window.showToast('Carnet PDF generado y guardado en Drive.', 'success');
+          }
+        } else {
+          carnetNotify('error', 'No se pudo generar el PDF', res.message || 'Error al crear el PDF.');
+        }
+      })
+      .catch(function (err) {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-file-pdf"></i> Descargar en PDF'; }
+        carnetNotify('error', 'Error de conexión', (err && err.message) || String(err));
+      });
+  };
+
+  window.carnetImprimir = function () {
+    document.body.classList.add('carnet-printing');
+    setTimeout(function () {
+      window.print();
+      setTimeout(function () {
+        document.body.classList.remove('carnet-printing');
+      }, 400);
+    }, 80);
+  };
+
+  window.carnetEnviarSeleccionados = function () {
+    if (!carnetState.dep) return;
+    var canales = {
+      waAlumno: Boolean(el('chkCarnetWaDep') && el('chkCarnetWaDep').checked),
+      emailAlumno: Boolean(el('chkCarnetEmDep') && el('chkCarnetEmDep').checked),
+      waAcudiente: Boolean(el('chkCarnetWaAcu') && el('chkCarnetWaAcu').checked),
+      emailAcudiente: Boolean(el('chkCarnetEmAcu') && el('chkCarnetEmAcu').checked)
+    };
+    if (!canales.waAlumno && !canales.emailAlumno && !canales.waAcudiente && !canales.emailAcudiente) {
+      carnetNotify('warning', 'Selecciona un Canal', 'Marca al menos un canal de envío (WhatsApp o Correo de Deportista/Acudiente).');
+      return;
+    }
+
+    var depPayload = Object.assign({}, carnetState.dep, {
+      fotoDataUri: carnetState.fotoDataUri,
+      whatsappDeportista: el('carnetWaDep') ? el('carnetWaDep').value.trim() : '',
+      correoDeportista: el('carnetEmDep') ? el('carnetEmDep').value.trim() : '',
+      whatsappAcudiente: el('carnetWaAcu') ? el('carnetWaAcu').value.trim() : '',
+      correoAcudiente: el('carnetEmAcu') ? el('carnetEmAcu').value.trim() : ''
+    });
+
+    var format = el('carnetSendFormat') ? el('carnetSendFormat').value : 'pdf';
+    var btn = el('btnCarnetEnviar');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...'; }
+
+    var pngPromise = (format === 'png') ? carnetRenderToPngDataUri() : Promise.resolve('');
+    pngPromise.then(function (pngDataUri) {
+      return carnetCallBackend('carnetEnviar', {
+        deportista: depPayload,
+        club: carnetGetClubInfo(),
+        format: format,
+        pngDataUri: pngDataUri,
+        canales: canales
+      });
+    }).then(function (res) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados'; }
+      if (!res) {
+        window.closeCarnetModal();
+        carnetNotify('success', 'Enviado Correctamente', 'Enviado Correctamente (Vista previa local).');
+        return;
+      }
+      if (res.status === 'ok' || res.ok) {
+        var waLinks = (res.data && Array.isArray(res.data.waLinks)) ? res.data.waLinks : [];
+        var anyBlocked = false;
+        waLinks.forEach(function (item) {
+          if (item && item.url) {
+            var w = window.open(item.url, '_blank', 'noopener');
+            if (!w || w.closed || typeof w.closed === 'undefined') anyBlocked = true;
+          }
+        });
+        if (waLinks.length && anyBlocked && el('carnetWaLinksBox')) {
+          var box = el('carnetWaLinksBox');
+          box.innerHTML = '<div style="font-weight:700; font-size:0.82rem; color:var(--sa-primary);">Abrir WhatsApp manualmente:</div>'
+            + '<div style="display:flex; flex-wrap:wrap; gap:6px;">'
+            + waLinks.map(function (item) {
+              return '<a href="' + carnetEsc(item.url) + '" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16A34A;color:#fff;text-decoration:none;">'
+                + '<i class="fa-brands fa-whatsapp"></i> WhatsApp ' + carnetEsc(item.label) + ' (+' + carnetEsc(item.phone) + ')</a>';
+            }).join('') + '</div>';
+          box.style.display = 'flex';
+          return;
+        }
+        window.closeCarnetModal();
+        carnetNotify('success', 'Enviado Correctamente', 'Enviado Correctamente');
+      } else {
+        carnetNotify('error', 'No se pudo enviar', res.message || 'Ocurrió un error al enviar el carnet.');
+      }
+    }).catch(function (err) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados'; }
+      carnetNotify('error', 'Error de conexión', (err && err.message) || String(err));
+    });
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var btn = el('btnAccionCarnet');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        window.openCarnetModal();
+      });
+    }
+  });
+})();
+</script>

@@ -5232,6 +5232,138 @@
     </div>
   </dialog>
 
+  <!-- Modal: Carnet de Metodología (Vista Previa, Descarga PDF/PNG, Impresión y Envío) -->
+  <dialog id="carnetModal" class="sa-modal" style="max-width:860px;" closedby="any" aria-labelledby="carnetModalTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="carnetModalTitle" style="font-size:1.08rem; margin:0;"><i class="fa-solid fa-id-card" style="color:var(--sa-accent); margin-right:7px;"></i>Carnet de Metodología</h1>
+        <p id="carnetModalSub" class="sa-help-text" style="margin:3px 0 0;">Listo para descargar, imprimir o enviar al deportista y acudiente.</p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" onclick="closeCarnetModal()" aria-label="Cerrar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body">
+      <div class="carnet-modal-grid">
+        <!-- Columna Izquierda: Vista Previa Real del Carnet -->
+        <div class="carnet-card-stage">
+          <div id="carnetCardPrintable" class="carnet-badge-card">
+            <div class="carnet-card-top">
+              <div class="carnet-brand-row">
+                <img id="carnetLogoImg" class="carnet-club-logo" src="icons/logo-soccertraining.png" alt="Logo del Club">
+                <div id="carnetClubName" class="carnet-club-name">SoccerTraining</div>
+              </div>
+              <div class="carnet-tag-pill">CARNET DE METODOLOGÍA</div>
+            </div>
+
+            <div class="carnet-photo-ring">
+              <img id="carnetFotoImg" src="" alt="Foto del Deportista">
+            </div>
+
+            <div id="carnetDepName" class="carnet-dep-name">—</div>
+            <div class="carnet-code-row">
+              <span id="carnetCodigoTxt" class="carnet-code-pill">ACE0000</span>
+            </div>
+
+            <div class="carnet-meta-strip">
+              <div class="carnet-meta-eq">
+                <div class="carnet-meta-lbl" style="color:#334155;">Equipo / Categoría</div>
+                <div id="carnetEquipoTxt" class="carnet-meta-val">—</div>
+              </div>
+              <div class="carnet-meta-dorsal">
+                <div class="carnet-meta-lbl">Dorsal</div>
+                <div id="carnetDorsalTxt" class="carnet-dorsal-num">—</div>
+              </div>
+            </div>
+
+            <div class="carnet-barcode-box">
+              <div id="carnetBarcodeSvgWrap" style="width:100%; overflow:hidden;"></div>
+              <div id="carnetNuipTxt" class="carnet-nuip-txt sensitive-data">0000000000</div>
+            </div>
+
+            <div class="carnet-card-foot">SOCCERTRAINING · SPORTACADEMY V4.1</div>
+          </div>
+
+          <span id="carnetReadyBadge" class="sa-badge sa-badge-accent"><i class="fa-solid fa-circle-check"></i> Listo para descargar, imprimir o enviar</span>
+        </div>
+
+        <!-- Columna Derecha: Descarga, Impresión y Envío -->
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <!-- Bloque Descarga e Impresión -->
+          <div class="carta-channel-card" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-weight:800; font-size:0.88rem; color:var(--sa-primary);">
+              <i class="fa-solid fa-download"></i> Descarga e Impresión
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" id="btnCarnetPdf" class="btn btn-primary btn-sm" onclick="carnetDescargarPdf()">
+                <i class="fa-solid fa-file-pdf"></i> Descargar en PDF
+              </button>
+              <button type="button" id="btnCarnetPng" class="btn btn-outline btn-sm" onclick="carnetDescargarPng()">
+                <i class="fa-solid fa-image"></i> Descargar en PNG
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="carnetImprimir()">
+                <i class="fa-solid fa-print"></i> Imprimir
+              </button>
+              <a href="https://canva.link/carnetmetodologia" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none;">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir plantilla en Canva
+              </a>
+            </div>
+            <a id="carnetDriveLink" href="#" target="_blank" rel="noopener" style="display:none; font-size:0.82rem; font-weight:700; color:var(--sa-accent);">
+              <i class="fa-brands fa-google-drive"></i> Ver respaldo guardado en Google Drive
+            </a>
+          </div>
+
+          <!-- Bloque Envío (Deportista y Acudiente por separado) -->
+          <div class="carta-channel-card" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <div style="font-weight:800; font-size:0.88rem; color:var(--sa-primary);">
+                <i class="fa-solid fa-paper-plane"></i> Enviar Carnet
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <label class="sa-label" for="carnetSendFormat" style="margin:0;">Formato:</label>
+                <select id="carnetSendFormat" class="sa-select" style="width:auto; min-height:34px; padding:4px 10px; font-size:0.82rem;">
+                  <option value="pdf">PDF (alta calidad)</option>
+                  <option value="png">PNG (imagen)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sa-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">
+              <div style="border:1px solid var(--sa-border); border-radius:10px; padding:10px; background:var(--sa-bg);">
+                <div style="font-weight:700; font-size:0.82rem; color:var(--sa-primary); margin-bottom:6px;"><i class="fa-solid fa-user-graduate"></i> Deportista</div>
+                <label class="carta-check-row"><input type="checkbox" id="chkCarnetWaDep"><span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp (+57)</span></label>
+                <input type="tel" id="carnetWaDep" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:6px;">
+                <label class="carta-check-row"><input type="checkbox" id="chkCarnetEmDep"><span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo</span></label>
+                <input type="email" id="carnetEmDep" class="sa-input sensitive-data" placeholder="deportista@correo.com">
+              </div>
+
+              <div style="border:1px solid var(--sa-border); border-radius:10px; padding:10px; background:var(--sa-bg);">
+                <div style="font-weight:700; font-size:0.82rem; color:var(--sa-primary); margin-bottom:6px;"><i class="fa-solid fa-user-shield"></i> Acudiente</div>
+                <label class="carta-check-row"><input type="checkbox" id="chkCarnetWaAcu"><span><i class="fa-brands fa-whatsapp" style="color:var(--sa-success);"></i> WhatsApp (+57)</span></label>
+                <input type="tel" id="carnetWaAcu" class="sa-input sensitive-data" placeholder="573001234567" style="margin-bottom:6px;">
+                <label class="carta-check-row"><input type="checkbox" id="chkCarnetEmAcu"><span><i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo</span></label>
+                <input type="email" id="carnetEmAcu" class="sa-input sensitive-data" placeholder="acudiente@correo.com">
+              </div>
+            </div>
+
+            <div id="carnetWaLinksBox" style="display:none; flex-direction:column; gap:6px; padding:8px; border-radius:8px; background:var(--sa-soft);"></div>
+
+            <div class="flex-end">
+              <button type="button" id="btnCarnetEnviar" class="btn btn-primary btn-sm" onclick="carnetEnviarSeleccionados()">
+                <i class="fa-solid fa-paper-plane"></i> Enviar Seleccionados
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sa-modal-foot">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeCarnetModal()">Cerrar</button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -5818,5 +5950,6 @@
   <?!= include('ResVelocidadScript'); ?>
   <?!= include('FlexibilidadScript'); ?>
   <?!= include('ConfiguracionScript'); ?>
+  <?!= include('CarnetScript'); ?>
 </body>
 </html>
