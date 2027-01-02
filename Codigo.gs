@@ -39,6 +39,17 @@ function doGet(e) {
         data = getFlexibilidadBootstrap();
       } else if (action === 'cfgBootstrap') {
         data = getConfiguracionPublica();
+      } else if (action === 'actGenerarLink') {
+        data = generarLinkActualizacion({
+          mode: e.parameter.mode || 'existente',
+          nuip: e.parameter.nuip || '',
+          expirationDays: e.parameter.expirationDays || ''
+        });
+      } else if (action === 'actValidarAcceso') {
+        data = validarAccesoActualizacion({
+          token: e.parameter.token || '',
+          credencial: e.parameter.credencial || ''
+        });
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -48,6 +59,32 @@ function doGet(e) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false, message: err.message || String(err) }))
         .setMimeType(ContentService.MimeType.JSON);
     }
+  }
+
+  var viewParam = e && e.parameter ? String(e.parameter.view || '').trim().toLowerCase() : '';
+  var modeParam = e && e.parameter ? String(e.parameter.mode || '').trim().toLowerCase() : '';
+  if (viewParam === 'actualizacion' || modeParam === 'nuevo') {
+    var tokenParam = e && e.parameter ? String(e.parameter.token || '').trim() : '';
+    var tplAct = HtmlService.createTemplateFromFile('ActualizacionDatos');
+    var tokInfo = typeof obtenerInfoPublicaTokenActualizacion_ === 'function'
+      ? obtenerInfoPublicaTokenActualizacion_(tokenParam)
+      : { valid: false, mode: modeParam === 'nuevo' ? 'nuevo' : 'existente', message: 'Servicio no inicializado.' };
+    var branding = typeof actGetPublicBranding_ === 'function'
+      ? actGetPublicBranding_()
+      : { nombre: 'SoccerTraining', logoUrl: '', primary: '#144382', secondary: '#0D2E5C', accent: '#0284C7' };
+    var webAppUrl = '';
+    try { webAppUrl = ScriptApp.getService().getUrl() || ''; } catch (uErr) {}
+
+    tplAct.initialToken = tokenParam;
+    tplAct.initialMode = tokInfo.mode || (modeParam === 'nuevo' ? 'nuevo' : 'existente');
+    tplAct.tokenInfoJson = JSON.stringify(tokInfo);
+    tplAct.brandingJson = JSON.stringify(branding);
+    tplAct.webAppUrl = webAppUrl;
+
+    return tplAct.evaluate()
+      .setTitle((branding.nombre || 'SoccerTraining') + ' — Actualización de Datos')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, viewport-fit=cover')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
 
   return HtmlService.createTemplateFromFile('Index')
@@ -174,6 +211,14 @@ function doPost(e) {
       res = generarCarnetPdf(payload);
     } else if (action === 'carnetEnviar') {
       res = enviarCarnetMetodologia(payload);
+    } else if (action === 'actGenerarLink') {
+      res = generarLinkActualizacion(payload);
+    } else if (action === 'actValidarAcceso') {
+      res = validarAccesoActualizacion(payload);
+    } else if (action === 'actGuardarDatos') {
+      res = guardarDatosActualizacion(payload);
+    } else if (action === 'actEnviarEnlace') {
+      res = enviarEnlaceActualizacion(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }

@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>SoccerTraining — Actualización de Datos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root {
+      --sa-primary: #144382;
+      --sa-secondary: #0D2E5C;
+      --sa-accent: #0284C7;
+      --sa-bg: #F0F7FF;
+      --sa-surface: #FFFFFF;
+      --sa-soft: #E0F2FE;
+      --sa-border: #BAE6FD;
+      --sa-text: #0F172A;
+      --sa-muted: #334155;
+      --sa-success: #16A34A;
+      --sa-danger: #DC2626;
+      --sa-warning: #D97706;
+      --sa-radius: 16px;
+      --sa-shadow: 0 2px 10px rgba(20, 67, 130, 0.08);
+    }
+
+    html.dark-mode, body.dark-mode {
+      --sa-bg: #0B1220;
+      --sa-surface: #111C31;
+      --sa-soft: #172742;
+      --sa-border: #243A5E;
+      --sa-text: #F1F5F9;
+      --sa-muted: #94A3B8;
+      --sa-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--sa-bg);
+      color: var(--sa-text);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .act-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--sa-primary);
+      color: #FFFFFF;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 12px rgba(13, 46, 92, 0.2);
+    }
+    .act-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .act-brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px;
+      flex-shrink: 0;
+    }
+    .act-brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.15;
+      color: #FFFFFF;
+    }
+    .act-brand-sub {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      margin: 2px 0 0;
+      color: #E0F2FE;
+    }
+    .act-theme-btn {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 160ms ease, background 160ms ease;
+    }
+    .act-theme-btn:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
+
+    .act-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    /* PANTALLA DE SEGURIDAD */
+    .act-lock-wrap {
+      min-height: calc(100vh - 120px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 0;
+    }
+    .act-lock-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: var(--sa-shadow);
+      text-align: center;
+    }
+    .act-lock-badge {
+      width: 82px;
+      height: 82px;
+      border-radius: 20px;
+      background: var(--sa-soft);
+      color: var(--sa-primary);
+      border: 1.5px solid var(--sa-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      margin-bottom: 12px;
+      overflow: hidden;
+      padding: 8px;
+      box-shadow: 0 4px 14px rgba(20, 67, 130, 0.1);
+    }
+    .act-lock-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .act-lock-club-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--sa-primary);
+      margin: 0 0 6px;
+    }
+    body.dark-mode .act-lock-club-name { color: #7DD3FC; }
+
+    /* ENCABEZADO CORPORATIVO DEL CLUB EN EL FORMULARIO */
+    .act-corp-header {
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
+      border-top: 4px solid var(--sa-primary);
+      border-radius: var(--sa-radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--sa-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .act-corp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .act-corp-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .act-corp-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      border: 1.5px solid var(--sa-border);
+      background: var(--sa-soft);
+      padding: 6px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .act-corp-club {
+      font-size: 1.24rem;
+      font-weight: 900;
+      margin: 0;
+      color: var(--sa-primary);
+      line-height: 1.2;
+    }
+    body.dark-mode .act-corp-club { color: #7DD3FC; }
+    .act-corp-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--sa-muted);
+    }
+    .act-corp-meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .act-corp-meta-item i { color: var(--sa-accent); }
+    .act-corp-divider {
+      height: 1px;
+      background: var(--sa-soft);
+    }
+    .act-corp-form-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .act-corp-form-row h1 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin: 0;
+      color: var(--sa-text);
+    }
+    .act-corp-form-row p {
+      font-size: 0.84rem;
+      margin: 3px 0 0;
+      color: var(--sa-muted);
+    }
+    .act-lock-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin: 0 0 6px;
+      color: var(--sa-text);
+    }
+    .act-lock-desc {
+      font-size: 0.9rem;
+      color: var(--sa-muted);
+      margin: 0 0 20px;
+      line-height: 1.45;
+    }
+    .act-lock-input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--sa-border);
+      background: var(--sa-surface);
+      color: var(--sa-text);
+      font-size: 1.2rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.16em;
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .act-lock-input:focus {
+      border-color: var(--sa-accent);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+    }
+    .act-lock-error {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--sa-danger);
+      font-size: 0.86rem;
+      font-weight: 600;
+      display: none;
+    }
+    .act-lock-error.show { display: block; }
+
+    /* TARJETAS Y GRID DEL FORMULARIO (1:1 CON GESTIÓN DEPORTISTAS) */
+    .act-banner {
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
+      border-left: 4px solid var(--sa-primary);
+      border-radius: var(--sa-radius);
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: var(--sa-shadow);
+    }
+    .act-banner h1 {
+      font-size: 1.2rem;
+      margin: 0;
+      color: var(--sa-text);
+    }
+    .act-banner p {
+      font-size: 0.86rem;
+      margin: 4px 0 0;
+      color: var(--sa-muted);
+    }
+    .act-mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--sa-soft);
+      color: var(--sa-primary);
+      border: 1px solid var(--sa-border);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .card {
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
+      border-radius: var(--sa-radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--sa-shadow);
+    }
+    .card-header {
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--sa-soft);
+    }
+    .card-header h2 {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin: 0;
+      color: var(--sa-primary);
+    }
+    body.dark-mode .card-header h2 { color: #7DD3FC; }
+
+    .dep-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .g-col-2 { grid-column: span 2; }
+    .g-col-3 { grid-column: span 3; }
+    .g-col-4 { grid-column: span 4; }
+    .g-col-6 { grid-column: span 6; }
+    .g-col-12 { grid-column: span 12; }
+
+    .sa-field { display: flex; flex-direction: column; gap: 5px; }
+    .sa-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--sa-muted);
+    }
+    .sa-required { color: var(--sa-danger); font-weight: 800; }
+    .sa-input, .sa-select {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--sa-border);
+      background: var(--sa-surface);
+      color: var(--sa-text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .sa-input::placeholder { color: var(--sa-muted); opacity: 0.45; }
+    .sa-input:focus, .sa-select:focus {
+      border-color: var(--sa-accent);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+    }
+    .sa-input[readonly] {
+      background: var(--sa-soft);
+      border: 1px solid var(--sa-border);
+      color: var(--sa-primary);
+      font-weight: 700;
+      cursor: default;
+      pointer-events: none;
+      user-select: none;
+    }
+    body.dark-mode .sa-input[readonly] { color: #7DD3FC; }
+    .sa-input.is-invalid, .sa-select.is-invalid {
+      border-color: var(--sa-danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+    }
+
+    /* FOTO CIRCULAR */
+    .dep-photo-box {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 12px;
+      border: 1px dashed var(--sa-border);
+      border-radius: 14px;
+      background: var(--sa-bg);
+    }
+    .dep-photo-circle {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 3px solid var(--sa-primary);
+      background: var(--sa-soft);
+      flex-shrink: 0;
+    }
+    .dep-photo-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .dep-photo-controls { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 180px; }
+    .dep-photo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); border: 0;
+    }
+
+    .dep-doc-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--sa-border);
+      background: var(--sa-bg);
+    }
+    .dep-doc-meta {
+      font-size: 0.78rem;
+      color: var(--sa-muted);
+      word-break: break-word;
+    }
+    .dep-doc-meta a { color: var(--sa-accent); font-weight: 600; text-decoration: none; }
+
+    /* BOTONES */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: transform 160ms ease, background 160ms ease, opacity 160ms ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--sa-primary); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: var(--sa-secondary); }
+    .btn-soft { background: var(--sa-soft); color: var(--sa-primary); border-color: var(--sa-border); }
+    .btn-outline { background: var(--sa-surface); color: var(--sa-primary); border-color: var(--sa-primary); }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 0.82rem; }
+    .btn-block { width: 100%; }
+
+    .act-actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    /* MODAL CENTRADO DINÁMICO */
+    .act-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .act-modal-backdrop.open { display: flex; }
+    .act-modal-box {
+      width: 100%;
+      max-width: 410px;
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
+      border-radius: 18px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.25);
+    }
+    .act-modal-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+    }
+    .act-modal-icon.success { background: rgba(22, 163, 74, 0.16); color: var(--sa-success); }
+    .act-modal-icon.error { background: rgba(220, 38, 38, 0.16); color: var(--sa-danger); }
+    .act-modal-icon.warning { background: rgba(217, 119, 6, 0.16); color: var(--sa-warning); }
+    .act-modal-title { margin: 0 0 8px; font-size: 1.15rem; font-weight: 800; color: var(--sa-text); }
+    .act-modal-msg { margin: 0 0 18px; font-size: 0.9rem; color: var(--sa-muted); line-height: 1.5; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .g-col-2, .g-col-3, .g-col-4 { grid-column: span 6; }
+      .g-col-6 { grid-column: span 12; }
+    }
+    @media (max-width: 767px) {
+      .act-shell { padding: 12px 12px 48px; }
+      .card { padding: 14px 12px; margin-bottom: 12px; }
+      .dep-grid { gap: 10px; }
+      .g-col-2, .g-col-3, .g-col-4, .g-col-6 { grid-column: span 12; }
+      .g-mb-1 { grid-column: span 6; }
+      .sa-input, .sa-select { font-size: 16px !important; }
+      .act-actions-bar .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="act-topbar">
+    <div class="act-brand">
+      <img id="actClubLogo" class="act-brand-logo hidden" alt="Logo del club">
+      <div>
+        <div class="act-brand-title" id="actClubName">SoccerTraining</div>
+        <div class="act-brand-sub" id="actTopSubtitle">Formulario Seguro de Actualización de Datos</div>
+      </div>
+    </div>
+    <button type="button" class="act-theme-btn" id="actThemeToggle" title="Cambiar modo claro/oscuro" aria-label="Cambiar modo claro/oscuro">
+      <i class="fa-solid fa-moon" id="actThemeIcon"></i>
+    </button>
+  </header>
+
+  <main class="act-shell">
+    <!-- PASO 1: PANTALLA DE SEGURIDAD (NUIP o PIN DE 6 DÍGITOS) -->
+    <section id="actLockScreen" class="act-lock-wrap">
+      <div class="act-lock-card">
+        <div class="act-lock-badge" id="actLockIconBox">
+          <img id="actLockClubLogo" class="hidden" alt="Logo del club">
+          <i id="actLockFallbackIcon" class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div class="act-lock-club-name" id="actLockClubName">SoccerTraining</div>
+        <h1 class="act-lock-title" id="actLockTitle">Verificación de Seguridad</h1>
+        <p class="act-lock-desc" id="actLockDesc">Ingresa tu clave de acceso para abrir el formulario seguro.</p>
+
+        <form id="actUnlockForm" onsubmit="event.preventDefault(); actSubmitUnlock();" novalidate>
+          <input type="text" inputmode="numeric" id="actCredInput" class="act-lock-input" autocomplete="one-time-code" maxlength="10" placeholder="0000000000" required>
+          <div id="actLockError" class="act-lock-error" role="alert"></div>
+          <button type="submit" id="actUnlockBtn" class="btn btn-primary btn-block" style="margin-top:16px;">
+            <i class="fa-solid fa-unlock-keyhole"></i> Verificar y Continuar
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- PASO 2: FORMULARIO ACTUALIZACIÓN DE DATOS (DESBLOQUEADO) -->
+    <section id="actFormScreen" class="hidden">
+      <div class="act-corp-header">
+        <div class="act-corp-top">
+          <div class="act-corp-brand">
+            <img id="actFormClubLogo" class="act-corp-logo hidden" alt="Logo del club">
+            <div>
+              <div class="act-corp-club" id="actFormClubName">SoccerTraining</div>
+              <div class="act-corp-meta" id="actFormClubMeta"></div>
+            </div>
+          </div>
+          <span class="act-mode-pill" id="actModePill">
+            <i class="fa-solid fa-lock-open"></i> Acceso Verificado
+          </span>
+        </div>
+        <div class="act-corp-divider"></div>
+        <div class="act-corp-form-row">
+          <div>
+            <h1 id="actFormHeading">Actualización de Datos del Deportista</h1>
+            <p id="actFormSubheading">Verifica y completa los campos obligatorios marcados con asterisco (*).</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="actDataForm" onsubmit="event.preventDefault(); actGuardarFormulario();" novalidate>
+        <!-- DATOS PERSONALES -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Datos Personales</h2>
+          </div>
+          <div class="dep-grid">
+            <div class="sa-field g-col-3 g-mb-1">
+              <label class="sa-label" for="actCodigo">Codigo</label>
+              <input type="text" id="actCodigo" name="Codigo" class="sa-input" readonly tabindex="-1">
+            </div>
+
+            <div class="sa-field g-col-3 g-mb-1">
+              <label class="sa-label" for="actEquipo">Equipo <span class="sa-required">*</span></label>
+              <input type="text" id="actEquipo" name="Equipo" class="sa-input" list="actDlEquipos" placeholder="Ej. 2012 Evolución" required>
+              <datalist id="actDlEquipos"></datalist>
+            </div>
+
+            <div class="sa-field g-col-6">
+              <label class="sa-label" for="actNombre">Deportistas <span class="sa-required">*</span></label>
+              <input type="text" id="actNombre" name="Deportistas" class="sa-input" placeholder="Nombre completo" required>
+            </div>
+
+            <div class="sa-field g-col-3 g-mb-1">
+              <label class="sa-label" for="actNuip">NUIP (10 dígitos) <span class="sa-required">*</span></label>
+              <input type="text" inputmode="numeric" id="actNuip" name="NUIP" class="sa-input" maxlength="10" placeholder="0000000000" required>
+            </div>
+
+            <div class="sa-field g-col-3 g-mb-1">
+              <label class="sa-label" for="actFechaNacimiento">Fecha Nacimiento <span class="sa-required">*</span></label>
+              <input type="date" id="actFechaNacimiento" name="Fecha Nacimiento" class="sa-input" required>
+            </div>
+
+            <div class="sa-field g-col-3 g-mb-1">
+              <label class="sa-label" for="actEdad">Edad</label>
+              <input type="text" id="actEdad" name="Edad" class="sa-input" placeholder="Automático" readonly tabindex="-1">
+            </div>
+
+            <div class="sa-field g-col-3 g-mb-1">
+              <label class="sa-label" for="actEstado">Estado <span class="sa-required">*</span></label>
+              <select id="actEstado" name="Estado" class="sa-select" required></select>
+            </div>
+
+            <!-- Foto Circular -->
+            <div class="sa-field g-col-12">
+              <label class="sa-label">Foto <span class="sa-required">*</span></label>
+              <div class="dep-photo-box">
+                <div class="dep-photo-circle">
+                  <img id="actFotoPreview" alt="Foto del deportista">
+                </div>
+                <div class="dep-photo-controls">
+                  <div class="dep-photo-btns">
+                    <label for="actFotoCamaraInput" class="btn btn-soft btn-sm">
+                      <i class="fa-solid fa-camera"></i> Cámara
+                    </label>
+                    <input type="file" id="actFotoCamaraInput" accept="image/*" capture="user" class="sr-only" onchange="actHandlePhotoSelect(this)">
+
+                    <label for="actFotoArchivoInput" class="btn btn-outline btn-sm">
+                      <i class="fa-solid fa-upload"></i> Archivo
+                    </label>
+                    <input type="file" id="actFotoArchivoInput" accept="image/*" class="sr-only" onchange="actHandlePhotoSelect(this)">
+                  </div>
+                  <span style="font-size:0.78rem; color:var(--sa-muted);" id="actFotoStatus">Fotografía tipo documento en formato circular.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sa-field g-col-4">
+              <label class="sa-label" for="actWhatsapp">Whatsaap Deportista (12 dígitos) <span class="sa-required">*</span></label>
+              <input type="tel" inputmode="numeric" id="actWhatsapp" name="Whatsaap Deportista" class="sa-input" value="57" maxlength="12" placeholder="573001234567" required>
+            </div>
+
+            <div class="sa-field g-col-4">
+              <label class="sa-label" for="actCorreo">Correo Electronico Deportista <span class="sa-required">*</span></label>
+              <input type="email" id="actCorreo" name="Correo Electronico Deportista" class="sa-input" placeholder="jugador@correo.com" required>
+            </div>
+
+            <div class="sa-field g-col-4">
+              <label class="sa-label" for="actInstagram">Instagram (Opcional)</label>
+              <input type="text" id="actInstagram" name="Instagram" class="sa-input" placeholder="@usuario">
+            </div>
+          </div>
+        </article>
+
+        <!-- PERFIL DEPORTIVO -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Datos Personales — Perfil Deportivo</h2>
+          </div>
+          <div class="dep-grid">
+            <div class="sa-field g-col-2 g-mb-1">
+              <label class="sa-label" for="actDorsal">Dorsal (2 dígitos) <span class="sa-required">*</span></label>
+              <input type="text" inputmode="numeric" id="actDorsal" name="Dorsal" class="sa-input" maxlength="2" placeholder="10" required>
+            </div>
+
+            <div class="sa-field g-col-2 g-mb-1">
+              <label class="sa-label" for="actPerfilDominante">Perfil Dominante <span class="sa-required">*</span></label>
+              <select id="actPerfilDominante" name="Perfil Dominante" class="sa-select" required></select>
+            </div>
+
+            <div class="sa-field g-col-3">
+              <label class="sa-label" for="actPosicionPrincipal">Posición Principal <span class="sa-required">*</span></label>
+              <select id="actPosicionPrincipal" name="Posición Principal" class="sa-select" required></select>
+            </div>
+
+            <div class="sa-field g-col-3">
+              <label class="sa-label" for="actPosicionAlternativa">Posición Alternativa <span class="sa-required">*</span></label>
+              <select id="actPosicionAlternativa" name="Posición Alternativa" class="sa-select" required></select>
+            </div>
+
+            <div class="sa-field g-col-2">
+              <label class="sa-label" for="actSexo">Sexo <span class="sa-required">*</span></label>
+              <select id="actSexo" name="Sexo" class="sa-select" required>
+                <option value="">Seleccionar...</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Femenino">Femenino</option>
+              </select>
+            </div>
+          </div>
+        </article>
+
+        <!-- EDUCACIÓN -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Educación</h2>
+          </div>
+          <div class="dep-grid">
+            <div class="sa-field g-col-6">
+              <label class="sa-label" for="actInstitucion">Institución Educativa <span class="sa-required">*</span></label>
+              <input type="text" id="actInstitucion" name="Institución Educativa" class="sa-input" placeholder="Nombre del colegio o universidad" required>
+            </div>
+
+            <div class="sa-field g-col-3 g-mb-1">
+              <label class="sa-label" for="actGrado">Grado <span class="sa-required">*</span></label>
+              <select id="actGrado" name="Grado" class="sa-select" required></select>
+            </div>
+
+            <div class="sa-field g-col-3 g-mb-1">
+              <label class="sa-label" for="actCalendario">Calendario Escolar <span class="sa-required">*</span></label>
+              <select id="actCalendario" name="Calendario Escolar" class="sa-select" required>
+                <option value="">Seleccionar...</option>
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="Virtual">Virtual</option>
+              </select>
+            </div>
+          </div>
+        </article>
+
+        <!-- DATOS MÉDICOS -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Datos Médicos</h2>
+          </div>
+          <div class="dep-grid">
+            <div class="sa-field g-col-4">
+              <label class="sa-label" for="actEps">EPS <span class="sa-required">*</span></label>
+              <input type="text" id="actEps" name="EPS" class="sa-input" placeholder="Ej. Sura, Sanitas, Nueva EPS" required>
+            </div>
+
+            <div class="sa-field g-col-4">
+              <label class="sa-label" for="actClinica">Clínica de Atención <span class="sa-required">*</span></label>
+              <input type="text" id="actClinica" name="Clínica de Atención" class="sa-input" placeholder="Clínica u hospital principal" required>
+            </div>
+
+            <div class="sa-field g-col-2 g-mb-1">
+              <label class="sa-label" for="actGrupoSanguineo">Grupo Sanguíneo <span class="sa-required">*</span></label>
+              <select id="actGrupoSanguineo" name="Grupo Sanguíneo" class="sa-select" required>
+                <option value="">Grupo...</option>
+                <option value="O">O</option>
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="AB">AB</option>
+              </select>
+            </div>
+
+            <div class="sa-field g-col-2 g-mb-1">
+              <label class="sa-label" for="actRh">RH <span class="sa-required">*</span></label>
+              <select id="actRh" name="RH" class="sa-select" required>
+                <option value="">RH...</option>
+                <option value="+">+</option>
+                <option value="-">-</option>
+              </select>
+            </div>
+          </div>
+        </article>
+
+        <!-- DATOS ACUDIENTE -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Datos Acudiente</h2>
+          </div>
+          <div class="dep-grid">
+            <div class="sa-field g-col-4">
+              <label class="sa-label" for="actAcudiente">Acudiente <span class="sa-required">*</span></label>
+              <input type="text" id="actAcudiente" name="Acudiente" class="sa-input" list="actDlAcudientes" placeholder="Nombre completo" required>
+              <datalist id="actDlAcudientes"></datalist>
+            </div>
+
+            <div class="sa-field g-col-3">
+              <label class="sa-label" for="actWhatsappAcudiente">Whatsaap Acudiente (12 dígitos) <span class="sa-required">*</span></label>
+              <input type="tel" inputmode="numeric" id="actWhatsappAcudiente" name="Whatsaap Acudiente" class="sa-input" value="57" maxlength="12" placeholder="573001234567" required>
+            </div>
+
+            <div class="sa-field g-col-3">
+              <label class="sa-label" for="actCorreoAcudiente">Correo Electronico <span class="sa-required">*</span></label>
+              <input type="email" id="actCorreoAcudiente" name="Correo Electronico Acudiente" class="sa-input" placeholder="acudiente@correo.com" required>
+            </div>
+
+            <div class="sa-field g-col-2">
+              <label class="sa-label" for="actContactoAdicional">Contacto Adicional Celular <span class="sa-required">*</span></label>
+              <input type="tel" inputmode="numeric" id="actContactoAdicional" name="Contacto Adicional Celular" class="sa-input" maxlength="10" placeholder="3001234567" required>
+            </div>
+          </div>
+        </article>
+
+        <!-- DOCUMENTOS (PDF OPCIONALES) -->
+        <article class="card">
+          <div class="card-header">
+            <h2>Documentos (PDF Opcionales)</h2>
+          </div>
+          <div class="dep-grid">
+            <div class="dep-doc-tile g-col-3">
+              <label class="sa-label" for="actDocSerial"><i class="fa-solid fa-file-pdf"></i> Serial Autenticado</label>
+              <input type="file" id="actDocSerial" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Serial Autenticado', 'actDocSerialMeta')">
+              <div class="dep-doc-meta" id="actDocSerialMeta">Sin archivo adjunto</div>
+            </div>
+
+            <div class="dep-doc-tile g-col-3">
+              <label class="sa-label" for="actDocTi"><i class="fa-solid fa-id-card"></i> Tarjeta de Identidad</label>
+              <input type="file" id="actDocTi" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Tarjeta de Identidad', 'actDocTiMeta')">
+              <div class="dep-doc-meta" id="actDocTiMeta">Sin archivo adjunto</div>
+            </div>
+
+            <div class="dep-doc-tile g-col-3">
+              <label class="sa-label" for="actDocEps"><i class="fa-solid fa-notes-medical"></i> Certificado EPS</label>
+              <input type="file" id="actDocEps" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Certificado EPS', 'actDocEpsMeta')">
+              <div class="dep-doc-meta" id="actDocEpsMeta">Sin archivo adjunto</div>
+            </div>
+
+            <div class="dep-doc-tile g-col-3">
+              <label class="sa-label" for="actDocEstudio"><i class="fa-solid fa-graduation-cap"></i> Certificado de Estudio</label>
+              <input type="file" id="actDocEstudio" accept="application/pdf,.pdf" class="sa-input" onchange="actHandlePdfAttach(this, 'Certificado de Estudio', 'actDocEstudioMeta')">
+              <div class="dep-doc-meta" id="actDocEstudioMeta">Sin archivo adjunto</div>
+            </div>
+          </div>
+        </article>
+
+        <div class="act-actions-bar">
+          <button type="submit" id="actBtnSubmit" class="btn btn-primary">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar Actualización
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- MODAL DE ESTADO CENTRADO -->
+  <div id="actStatusModal" class="act-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="actModalTitle">
+    <div class="act-modal-box">
+      <div id="actModalIcon" class="act-modal-icon success"><i class="fa-solid fa-circle-check"></i></div>
+      <h2 id="actModalTitle" class="act-modal-title">Datos Actualizados Correctamente</h2>
+      <p id="actModalMsg" class="act-modal-msg"></p>
+      <button type="button" id="actModalCloseBtn" class="btn btn-primary" onclick="actCloseStatusModal()">Aceptar</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var INITIAL_TOKEN = <?!= JSON.stringify(typeof initialToken !== 'undefined' ? initialToken : '') ?>;
+      var INITIAL_MODE = <?!= JSON.stringify(typeof initialMode !== 'undefined' ? initialMode : 'existente') ?>;
+      var TOKEN_INFO = <?!= (typeof tokenInfoJson !== 'undefined' && tokenInfoJson) ? tokenInfoJson : '{"valid":false,"mode":"existente","message":"Enlace inválido."}' ?>;
+      var BRANDING = <?!= (typeof brandingJson !== 'undefined' && brandingJson) ? brandingJson : '{"nombre":"SoccerTraining","logoUrl":"","primary":"#144382","secondary":"#0D2E5C","accent":"#0284C7"}' ?>;
+      var WEBAPP_URL = <?!= JSON.stringify(typeof webAppUrl !== 'undefined' ? webAppUrl : '') ?>;
+
+      var AVATAR_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'
+        + '<rect width="120" height="120" rx="60" fill="#E0F2FE"/>'
+        + '<circle cx="60" cy="46" r="22" fill="#144382" opacity="0.32"/>'
+        + '<path d="M24 104c6-22 22-32 36-32s30 10 36 32" fill="#144382" opacity="0.32"/>'
+        + '</svg>'
+      );
+
+      var state = {
+        token: INITIAL_TOKEN,
+        mode: INITIAL_MODE || 'existente',
+        credencial: '',
+        fotoBase64: '',
+        hasExistingFoto: false,
+        documentos: {},
+        completedNew: false
+      };
+
+      function el(id) { return document.getElementById(id); }
+
+      function applyBranding() {
+        var root = document.documentElement;
+        if (BRANDING.primary) root.style.setProperty('--sa-primary', BRANDING.primary);
+        if (BRANDING.secondary) root.style.setProperty('--sa-secondary', BRANDING.secondary);
+        if (BRANDING.accent) root.style.setProperty('--sa-accent', BRANDING.accent);
+
+        var clubName = BRANDING.nombre || 'SoccerTraining';
+        if (el('actClubName')) el('actClubName').textContent = clubName;
+        if (el('actLockClubName')) el('actLockClubName').textContent = clubName;
+        if (el('actFormClubName')) el('actFormClubName').textContent = clubName;
+
+        var logoUrl = BRANDING.logoUrl || 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/icons/logo-soccertraining.png';
+        if (logoUrl) {
+          if (el('actClubLogo')) {
+            el('actClubLogo').src = logoUrl;
+            el('actClubLogo').classList.remove('hidden');
+          }
+          if (el('actLockClubLogo')) {
+            el('actLockClubLogo').src = logoUrl;
+            el('actLockClubLogo').classList.remove('hidden');
+            el('actLockClubLogo').onerror = function () {
+              this.classList.add('hidden');
+              if (el('actLockFallbackIcon')) el('actLockFallbackIcon').classList.remove('hidden');
+            };
+            if (el('actLockFallbackIcon')) el('actLockFallbackIcon').classList.add('hidden');
+          }
+          if (el('actFormClubLogo')) {
+            el('actFormClubLogo').src = logoUrl;
+            el('actFormClubLogo').classList.remove('hidden');
+          }
+        }
+
+        // Poblar datos corporativos del club en el encabezado del formulario
+        var metaBox = el('actFormClubMeta');
+        if (metaBox) {
+          var items = [];
+          var esc = function (s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          };
+          if (BRANDING.direccion) items.push('<span class="act-corp-meta-item"><i class="fa-solid fa-location-dot"></i> ' + esc(BRANDING.direccion) + '</span>');
+          if (BRANDING.correo) items.push('<span class="act-corp-meta-item"><i class="fa-solid fa-envelope"></i> ' + esc(BRANDING.correo) + '</span>');
+          if (BRANDING.web) items.push('<span class="act-corp-meta-item"><i class="fa-solid fa-globe"></i> ' + esc(BRANDING.web) + '</span>');
+          if (BRANDING.telefono) items.push('<span class="act-corp-meta-item"><i class="fa-solid fa-phone"></i> ' + esc(BRANDING.telefono) + '</span>');
+          if (BRANDING.nit) items.push('<span class="act-corp-meta-item"><i class="fa-solid fa-building"></i> NIT ' + esc(BRANDING.nit) + '</span>');
+          metaBox.innerHTML = items.join('');
+        }
+      }
+
+      function setupThemeToggle() {
+        var btn = el('actThemeToggle');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          var isDark = document.body.classList.toggle('dark-mode');
+          document.documentElement.classList.toggle('dark-mode', isDark);
+          el('actThemeIcon').className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        });
+      }
+
+      function initLockScreen() {
+        var isNuevo = state.mode === 'nuevo';
+        var input = el('actCredInput');
+        var errBox = el('actLockError');
+
+        if (!TOKEN_INFO || !TOKEN_INFO.valid) {
+          el('actLockIconBox').innerHTML = '<i class="fa-solid fa-link-slash" style="color:var(--sa-danger);"></i>';
+          el('actLockTitle').textContent = 'Enlace No Disponible';
+          el('actLockDesc').textContent = (TOKEN_INFO && TOKEN_INFO.message) || 'Este enlace no es válido o ha expirado.';
+          el('actUnlockForm').classList.add('hidden');
+          return;
+        }
+
+        if (isNuevo) {
+          el('actTopSubtitle').textContent = 'Registro Inicial — Alumno Nuevo';
+          el('actLockTitle').textContent = 'Registro de Alumno Nuevo';
+          el('actLockDesc').textContent = 'Ingresa el PIN de 6 dígitos enviado por correo electrónico o WhatsApp para desbloquear el formulario.';
+          input.maxLength = 6;
+          input.placeholder = '• • • • • •';
+        } else {
+          el('actTopSubtitle').textContent = 'Actualización de Datos del Deportista';
+          el('actLockTitle').textContent = 'Actualización de Datos';
+          el('actLockDesc').textContent = 'Por seguridad, ingresa el número de NUIP del deportista (máximo 10 dígitos) para cargar tus datos.';
+          input.maxLength = 10;
+          input.placeholder = 'Número de NUIP';
+        }
+
+        input.addEventListener('input', function () {
+          this.value = this.value.replace(/\D/g, '').slice(0, isNuevo ? 6 : 10);
+          errBox.classList.remove('show');
+        });
+      }
+
+      function callServer(action, payload) {
+        return new Promise(function (resolve, reject) {
+          if (typeof google !== 'undefined' && google.script && google.script.run) {
+            var runner = google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject);
+            if (action === 'actValidarAcceso') { runner.validarAccesoActualizacion(payload); return; }
+            if (action === 'actGuardarDatos') { runner.guardarDatosActualizacion(payload); return; }
+          }
+          if (!WEBAPP_URL) {
+            reject(new Error('No hay conexión disponible con el servidor.'));
+            return;
+          }
+          fetch(WEBAPP_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: action, payload: payload || {} })
+          }).then(function (r) { return r.json(); }).then(resolve).catch(reject);
+        });
+      }
+
+      function fillSelect(selectId, items, placeholder) {
+        var sel = el(selectId);
+        if (!sel) return;
+        sel.innerHTML = '';
+        var opt0 = document.createElement('option');
+        opt0.value = '';
+        opt0.textContent = placeholder || 'Seleccionar...';
+        sel.appendChild(opt0);
+        (items || []).forEach(function (val) {
+          var o = document.createElement('option');
+          o.value = val;
+          o.textContent = String(val).trim();
+          sel.appendChild(o);
+        });
+      }
+
+      function fillDatalist(dlId, items) {
+        var dl = el(dlId);
+        if (!dl) return;
+        dl.innerHTML = '';
+        (items || []).forEach(function (val) {
+          var o = document.createElement('option');
+          o.value = val;
+          dl.appendChild(o);
+        });
+      }
+
+      function setSelectMatch(selectId, value) {
+        var sel = el(selectId);
+        if (!sel || !value) return;
+        var target = String(value).trim().toLowerCase();
+        for (var i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value.trim().toLowerCase() === target) {
+            sel.selectedIndex = i;
+            return;
+          }
+        }
+        var extra = document.createElement('option');
+        extra.value = value;
+        extra.textContent = String(value).trim();
+        sel.appendChild(extra);
+        sel.value = value;
+      }
+
+      function setDocMeta(metaId, existingUrl) {
+        var box = el(metaId);
+        if (!box) return;
+        if (existingUrl && existingUrl.indexOf('http') === 0) {
+          box.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--sa-success);"></i> Archivo cargado (<a href="' + existingUrl + '" target="_blank" rel="noopener">Ver PDF</a>)';
+        } else {
+          box.textContent = 'Sin archivo adjunto';
+        }
+      }
+
+      function renderUnlockedForm(data) {
+        var cat = data.catalogs || {};
+        fillDatalist('actDlEquipos', cat.equipos);
+        fillDatalist('actDlAcudientes', cat.acudientes);
+        fillSelect('actEstado', cat.estados, 'Seleccionar estado...');
+        fillSelect('actPerfilDominante', cat.perfiles, 'Seleccionar perfil...');
+        fillSelect('actPosicionPrincipal', cat.posiciones, 'Seleccionar posición...');
+        fillSelect('actPosicionAlternativa', cat.posiciones, 'Seleccionar posición...');
+        fillSelect('actGrado', cat.grados, 'Seleccionar grado...');
+
+        el('actFotoPreview').src = AVATAR_FALLBACK;
+
+        if (data.mode === 'nuevo') {
+          el('actFormHeading').textContent = 'Registro Inicial — Alumno Nuevo';
+          el('actFormSubheading').textContent = 'Completa todos los campos obligatorios (*) para registrar al deportista.';
+          el('actModePill').innerHTML = '<i class="fa-solid fa-user-plus"></i> Alumno Nuevo';
+          el('actBtnSubmit').innerHTML = '<i class="fa-solid fa-user-check"></i> Completar Registro';
+          el('actCodigo').value = data.nextCodigo || 'Automático';
+          el('actEdad').value = '';
+          el('actEstado').value = 'Activo';
+          state.hasExistingFoto = false;
+        } else {
+          var d = data.deportista || {};
+          el('actFormHeading').textContent = 'Actualización de Datos del Deportista';
+          el('actFormSubheading').textContent = 'Revisa tu información y guarda los cambios necesarios.';
+          el('actModePill').innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Actualización Segura';
+          el('actBtnSubmit').innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Guardar Actualización';
+
+          el('actCodigo').value = d['Codigo'] || '';
+          el('actEquipo').value = d['Equipo'] || '';
+          el('actNombre').value = d['Deportistas'] || '';
+          el('actNuip').value = d['NUIP'] || '';
+          el('actFechaNacimiento').value = d['Fecha Nacimiento'] || '';
+          el('actEdad').value = d['Edad'] || '';
+          setSelectMatch('actEstado', d['Estado']);
+          el('actWhatsapp').value = d['Whatsaap Deportista'] || '57';
+          el('actCorreo').value = d['Correo Electronico Deportista'] || '';
+          el('actInstagram').value = d['Instagram'] || '';
+          el('actDorsal').value = d['Dorsal'] || '';
+          setSelectMatch('actPerfilDominante', d['Perfil Dominante']);
+          setSelectMatch('actPosicionPrincipal', d['Posición Principal']);
+          setSelectMatch('actPosicionAlternativa', d['Posición Alternativa']);
+          setSelectMatch('actSexo', d['Sexo']);
+          el('actInstitucion').value = d['Institución Educativa'] || '';
+          setSelectMatch('actGrado', d['Grado']);
+          setSelectMatch('actCalendario', d['Calendario Escolar']);
+          el('actEps').value = d['EPS'] || '';
+          el('actClinica').value = d['Clínica de Atención'] || '';
+          setSelectMatch('actGrupoSanguineo', d['Grupo Sanguíneo']);
+          setSelectMatch('actRh', d['RH']);
+          el('actAcudiente').value = d['Acudiente'] || '';
+          el('actWhatsappAcudiente').value = d['Whatsaap Acudiente'] || '57';
+          el('actCorreoAcudiente').value = d['Correo Electronico Acudiente'] || '';
+          el('actContactoAdicional').value = d['Contacto Adicional Celular'] || '';
+
+          if (d.fotoPreviewUrl) {
+            el('actFotoPreview').src = d.fotoPreviewUrl;
+            el('actFotoPreview').onerror = function () { this.src = AVATAR_FALLBACK; };
+            state.hasExistingFoto = true;
+            el('actFotoStatus').textContent = 'Foto actual cargada. Puedes actualizarla con Cámara o Archivo.';
+          } else {
+            state.hasExistingFoto = Boolean(d.hasExistingFoto);
+          }
+
+          setDocMeta('actDocSerialMeta', d['Serial Autenticado']);
+          setDocMeta('actDocTiMeta', d['Tarjeta de Identidad']);
+          setDocMeta('actDocEpsMeta', d['Certificado EPS']);
+          setDocMeta('actDocEstudioMeta', d['Certificado de Estudio']);
+        }
+
+        el('actLockScreen').classList.add('hidden');
+        el('actFormScreen').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      window.actSubmitUnlock = function () {
+        var input = el('actCredInput');
+        var errBox = el('actLockError');
+        var btn = el('actUnlockBtn');
+        var val = (input.value || '').replace(/\D/g, '');
+        errBox.classList.remove('show');
+
+        if (state.mode === 'nuevo' && val.length !== 6) {
+          errBox.textContent = 'Ingresa el PIN completo de 6 dígitos.';
+          errBox.classList.add('show');
+          input.focus();
+          return;
+        }
+        if (state.mode !== 'nuevo' && !val) {
+          errBox.textContent = 'Ingresa el número de NUIP del deportista.';
+          errBox.classList.add('show');
+          input.focus();
+          return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verificando...';
+
+        callServer('actValidarAcceso', { token: state.token, credencial: val })
+          .then(function (res) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole"></i> Verificar y Continuar';
+            if (!res || !res.ok) {
+              errBox.textContent = (res && res.message) || 'Clave incorrecta o enlace expirado.';
+              errBox.classList.add('show');
+              return;
+            }
+            state.credencial = val;
+            renderUnlockedForm(res.data);
+          })
+          .catch(function (err) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole"></i> Verificar y Continuar';
+            errBox.textContent = 'Error de conexión: ' + (err.message || err);
+            errBox.classList.add('show');
+          });
+      };
+
+      window.actHandlePhotoSelect = function (input) {
+        if (!input || !input.files || !input.files[0]) return;
+        var file = input.files[0];
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          var img = new Image();
+          img.onload = function () {
+            var maxSide = 600;
+            var w = img.width;
+            var h = img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) { h = Math.round(h * (maxSide / w)); w = maxSide; }
+              else { w = Math.round(w * (maxSide / h)); h = maxSide; }
+            }
+            var canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            var compressed = canvas.toDataURL('image/jpeg', 0.84);
+            state.fotoBase64 = compressed;
+            el('actFotoPreview').src = compressed;
+            el('actFotoStatus').textContent = 'Nueva fotografía lista para guardar.';
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.actHandlePdfAttach = function (input, fieldName, metaId) {
+        if (!input || !input.files || !input.files[0]) return;
+        var file = input.files[0];
+        if (file.size > 4.5 * 1024 * 1024) {
+          actShowStatusModal('warning', 'Archivo muy grande', 'El PDF supera 4.5 MB. Comprímelo antes de adjuntarlo.');
+          input.value = '';
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          state.documentos[fieldName] = { name: file.name, base64: ev.target.result };
+          var kb = Math.max(1, Math.round(file.size / 1024));
+          el(metaId).innerHTML = '<i class="fa-solid fa-file-circle-check" style="color:var(--sa-success);"></i> ' + file.name + ' (' + kb + ' KB)';
+        };
+        reader.readAsDataURL(file);
+      };
+
+      function showStatusModal(type, title, msg) {
+        var icon = el('actModalIcon');
+        icon.className = 'act-modal-icon ' + (type || 'success');
+        icon.innerHTML = type === 'error'
+          ? '<i class="fa-solid fa-circle-xmark"></i>'
+          : type === 'warning'
+            ? '<i class="fa-solid fa-triangle-exclamation"></i>'
+            : '<i class="fa-solid fa-circle-check"></i>';
+        el('actModalTitle').textContent = title || '';
+        el('actModalMsg').textContent = msg || '';
+        el('actStatusModal').classList.add('open');
+      }
+      window.actShowStatusModal = showStatusModal;
+
+      window.actCloseStatusModal = function () {
+        el('actStatusModal').classList.remove('open');
+        if (state.completedNew) {
+          el('actFormScreen').classList.add('hidden');
+          el('actLockScreen').classList.remove('hidden');
+          el('actLockIconBox').innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--sa-success);"></i>';
+          el('actLockTitle').textContent = 'Registro Completado con Éxito';
+          el('actLockDesc').textContent = 'Tus datos fueron guardados correctamente y el enlace de un solo uso ha sido cerrado por seguridad.';
+          el('actUnlockForm').classList.add('hidden');
+        }
+      };
+
+      function validateForm() {
+        var form = el('actDataForm');
+        var requiredEls = form.querySelectorAll('[required]');
+        var firstInvalid = null;
+
+        requiredEls.forEach(function (field) {
+          field.classList.remove('is-invalid');
+          var v = String(field.value || '').trim();
+          var bad = !v;
+          if (!bad && field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) bad = true;
+          if (!bad && (field.id === 'actWhatsapp' || field.id === 'actWhatsappAcudiente')) {
+            var d = v.replace(/\D/g, '');
+            if (d.length < 10) bad = true;
+          }
+          if (!bad && field.id === 'actContactoAdicional') {
+            var c = v.replace(/\D/g, '');
+            if (c.length < 10) bad = true;
+          }
+          if (bad) {
+            field.classList.add('is-invalid');
+            if (!firstInvalid) firstInvalid = field;
+          }
+        });
+
+        if (firstInvalid) {
+          firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstInvalid.focus();
+          showStatusModal('warning', 'Campos Obligatorios Incompletos', 'Completa todos los campos obligatorios marcados con (*) antes de guardar.');
+          return false;
+        }
+        return true;
+      }
+
+      window.actGuardarFormulario = function () {
+        if (!validateForm()) return;
+
+        var nuipRaw = el('actNuip').value.replace(/\D/g, '');
+        var nuipPad = nuipRaw.length < 10 ? nuipRaw.padStart(10, '0') : nuipRaw.slice(0, 10);
+        el('actNuip').value = nuipPad;
+
+        var datos = {
+          'Equipo': el('actEquipo').value.trim(),
+          'Deportistas': el('actNombre').value.trim(),
+          'NUIP': nuipPad,
+          'Fecha Nacimiento': el('actFechaNacimiento').value,
+          'Estado': el('actEstado').value,
+          'Whatsaap Deportista': el('actWhatsapp').value.replace(/\D/g, ''),
+          'Correo Electronico Deportista': el('actCorreo').value.trim(),
+          'Instagram': el('actInstagram').value.trim(),
+          'Dorsal': el('actDorsal').value.replace(/\D/g, '').slice(0, 2),
+          'Perfil Dominante': el('actPerfilDominante').value,
+          'Posición Principal': el('actPosicionPrincipal').value,
+          'Posición Alternativa': el('actPosicionAlternativa').value,
+          'Sexo': el('actSexo').value,
+          'Institución Educativa': el('actInstitucion').value.trim(),
+          'Grado': el('actGrado').value,
+          'Calendario Escolar': el('actCalendario').value,
+          'EPS': el('actEps').value.trim(),
+          'Clínica de Atención': el('actClinica').value.trim(),
+          'Grupo Sanguíneo': el('actGrupoSanguineo').value,
+          'RH': el('actRh').value,
+          'Acudiente': el('actAcudiente').value.trim(),
+          'Whatsaap Acudiente': el('actWhatsappAcudiente').value.replace(/\D/g, ''),
+          'Correo Electronico Acudiente': el('actCorreoAcudiente').value.trim(),
+          'Contacto Adicional Celular': el('actContactoAdicional').value.replace(/\D/g, '').slice(0, 10)
+        };
+
+        var btn = el('actBtnSubmit');
+        var prevHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Guardando...';
+
+        callServer('actGuardarDatos', {
+          token: state.token,
+          credencial: state.credencial,
+          datos: datos,
+          fotoBase64: state.fotoBase64,
+          documentos: state.documentos
+        }).then(function (res) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+          if (!res || !res.ok) {
+            showStatusModal('error', 'No se pudo guardar', (res && res.message) || 'Ocurrió un error al guardar los datos.');
+            return;
+          }
+          if (res.data && res.data.edad !== undefined) el('actEdad').value = res.data.edad;
+          if (res.data && res.data.codigo) el('actCodigo').value = res.data.codigo;
+          state.fotoBase64 = '';
+          state.documentos = {};
+          if (state.mode === 'nuevo') {
+            state.completedNew = true;
+            showStatusModal('success', 'Registro Completado con Éxito', 'El deportista quedó registrado con código ' + (res.data && res.data.codigo ? res.data.codigo : '') + '.');
+          } else {
+            state.credencial = nuipPad;
+            showStatusModal('success', 'Datos Actualizados Correctamente', 'La información del deportista se actualizó en la base de datos del club.');
+          }
+        }).catch(function (err) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+          showStatusModal('error', 'Error de Conexión', err.message || String(err));
+        });
+      };
+
+      // Formateo automático de inputs numéricos
+      ['actNuip', 'actDorsal', 'actWhatsapp', 'actWhatsappAcudiente', 'actContactoAdicional'].forEach(function (id) {
+        var inp = el(id);
+        if (!inp) return;
+        inp.addEventListener('input', function () {
+          this.value = this.value.replace(/\D/g, '');
+        });
+      });
+
+      applyBranding();
+      setupThemeToggle();
+      initLockScreen();
+    })();
+  </script>
+</body>
+</html>

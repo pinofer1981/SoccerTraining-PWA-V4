@@ -3307,6 +3307,12 @@ dialog.sa-modal {
     print-color-adjust: exact !important;
   }
 }
+
+#actualizacionModal .btn-outline.active {
+  background: var(--sa-primary);
+  color: #FFFFFF;
+  border-color: var(--sa-primary);
+}
 </style>
 
 </head>
@@ -8619,6 +8625,126 @@ dialog.sa-modal {
 
     <div class="sa-modal-foot">
       <button type="button" class="btn btn-outline btn-sm" onclick="closeCarnetModal()">Cerrar</button>
+    </div>
+  </dialog>
+
+  <!-- MODAL GENERADOR DE ENLACE SEGURO: ACTUALIZACIÓN DE DATOS / ALUMNO NUEVO -->
+  <dialog id="actualizacionModal" class="sa-modal" style="max-width:680px;" closedby="any" aria-labelledby="actLinkModalTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="actLinkModalTitle" style="font-size:1.08rem; margin:0;">
+          <i class="fa-solid fa-arrows-rotate" style="color:var(--sa-accent); margin-right:7px;"></i>Enlace Seguro — Actualización de Datos
+        </h1>
+        <p class="sa-help-text" style="margin:3px 0 0;">Genera y comparte un enlace protegido por NUIP o PIN de 6 dígitos.</p>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeActualizacionModal()" aria-label="Cerrar modal">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <!-- Selector de Modo: Deportista Seleccionado vs Alumno Nuevo -->
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px;">
+        <button type="button" id="actModeExistenteBtn" class="btn btn-outline btn-sm" onclick="actSwitchLinkMode('existente')" style="justify-content:flex-start; text-align:left; padding:10px 12px; height:auto;">
+          <i class="fa-solid fa-user-pen" style="font-size:1.05rem;"></i>
+          <span><strong>Deportista Seleccionado</strong><br><small style="font-weight:400; opacity:0.85;">Protegido con NUIP</small></span>
+        </button>
+        <button type="button" id="actModeNuevoBtn" class="btn btn-outline btn-sm" onclick="actSwitchLinkMode('nuevo')" style="justify-content:flex-start; text-align:left; padding:10px 12px; height:auto;">
+          <i class="fa-solid fa-user-plus" style="font-size:1.05rem;"></i>
+          <span><strong>Alumno Nuevo</strong><br><small style="font-weight:400; opacity:0.85;">Protegido con PIN 6 dígitos</small></span>
+        </button>
+      </div>
+
+      <!-- Resumen Deportista Seleccionado -->
+      <div id="actAthleteSummaryBox" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-radius:12px; background:var(--sa-soft); border:1px solid var(--sa-border);">
+        <div>
+          <div id="actAthName" style="font-weight:800; color:var(--sa-primary); font-size:0.95rem;">—</div>
+          <div id="actAthMeta" style="font-size:0.8rem; color:var(--sa-muted);">—</div>
+        </div>
+        <span class="sa-badge sa-badge-neutral"><i class="fa-solid fa-shield-halved"></i> NUIP</span>
+      </div>
+
+      <!-- Tarjeta PIN 6 dígitos (Solo Alumno Nuevo) -->
+      <div id="actPinPreviewBox" style="display:none; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 16px; border-radius:12px; background:var(--sa-soft); border:1.5px solid var(--sa-accent);">
+        <div>
+          <div style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:var(--sa-muted); letter-spacing:0.05em;">PIN Aleatorio de Seguridad (6 dígitos)</div>
+          <div id="actPinExpNote" style="font-size:0.78rem; color:var(--sa-muted); margin-top:2px;">Vigente 7 días · Un solo uso</div>
+        </div>
+        <div id="actPinValue" style="font-size:1.6rem; font-weight:900; letter-spacing:0.2em; color:var(--sa-primary); background:var(--sa-surface); padding:6px 14px; border-radius:10px; border:1px solid var(--sa-border);">000000</div>
+      </div>
+
+      <!-- Vigencia y Enlace Generado -->
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div id="actExpDaysWrap" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <label class="sa-label" for="actGeneratedUrl" style="margin:0;">Enlace Seguro Generado</label>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <label for="actExpDaysSelect" style="font-size:0.78rem; color:var(--sa-muted);">Vigencia:</label>
+            <select id="actExpDaysSelect" class="sa-select" style="min-height:32px; padding:4px 8px; width:auto; font-size:0.8rem;" onchange="actGenerarEnlaceSeguro()">
+              <option value="1">1 día</option>
+              <option value="3">3 días</option>
+              <option value="7" selected>7 días</option>
+              <option value="15">15 días</option>
+            </select>
+            <button type="button" id="actBtnGenerarLink" class="btn btn-soft btn-sm" onclick="actGenerarEnlaceSeguro()">
+              <i class="fa-solid fa-rotate"></i> Regenerar
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="actGeneratedUrl" class="sa-input" readonly tabindex="-1" placeholder="Generando enlace seguro..." style="flex:1; min-width:220px; font-size:0.84rem;">
+          <button type="button" id="actBtnCopiarLink" class="btn btn-outline btn-sm" onclick="actCopiarEnlaceModal()" disabled>
+            <i class="fa-regular fa-copy"></i> Copiar enlace
+          </button>
+        </div>
+      </div>
+
+      <!-- Canales de Envío (Deportista / Acudiente) -->
+      <div style="padding:12px 14px; border-radius:12px; border:1px solid var(--sa-border); background:var(--sa-bg); display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:0.84rem; font-weight:800; color:var(--sa-primary);">
+          <i class="fa-solid fa-paper-plane" style="margin-right:6px;"></i>Canales de Envío (Deportista / Acudiente)
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
+          <!-- Deportista -->
+          <div style="background:var(--sa-surface); border:1px solid var(--sa-border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:0.8rem; font-weight:800; color:var(--sa-text);">Deportista</div>
+            <label style="display:flex; align-items:center; gap:7px; font-size:0.8rem; cursor:pointer;">
+              <input type="checkbox" id="actChkWaDep"> <i class="fa-brands fa-whatsapp" style="color:#16A34A;"></i> WhatsApp Deportista
+            </label>
+            <input type="tel" inputmode="numeric" id="actDestWaDep" class="sa-input sensitive-data" maxlength="12" placeholder="573001234567" style="min-height:36px; font-size:0.84rem;">
+
+            <label style="display:flex; align-items:center; gap:7px; font-size:0.8rem; cursor:pointer;">
+              <input type="checkbox" id="actChkMailDep"> <i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Deportista
+            </label>
+            <input type="email" id="actDestMailDep" class="sa-input sensitive-data" placeholder="deportista@correo.com" style="min-height:36px; font-size:0.84rem;">
+          </div>
+
+          <!-- Acudiente -->
+          <div style="background:var(--sa-surface); border:1px solid var(--sa-border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:0.8rem; font-weight:800; color:var(--sa-text);">Acudiente</div>
+            <label style="display:flex; align-items:center; gap:7px; font-size:0.8rem; cursor:pointer;">
+              <input type="checkbox" id="actChkWaAcud"> <i class="fa-brands fa-whatsapp" style="color:#16A34A;"></i> WhatsApp Acudiente
+            </label>
+            <input type="tel" inputmode="numeric" id="actDestWaAcud" class="sa-input sensitive-data" maxlength="12" placeholder="573001234567" style="min-height:36px; font-size:0.84rem;">
+
+            <label style="display:flex; align-items:center; gap:7px; font-size:0.8rem; cursor:pointer;">
+              <input type="checkbox" id="actChkMailAcud"> <i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente
+            </label>
+            <input type="email" id="actDestMailAcud" class="sa-input sensitive-data" placeholder="acudiente@correo.com" style="min-height:36px; font-size:0.84rem;">
+          </div>
+        </div>
+
+        <!-- Enlaces directos WhatsApp (respaldo anti-bloqueo de popups) -->
+        <div id="actWaLinksBox" style="display:none; flex-wrap:wrap; gap:8px; padding-top:4px;"></div>
+      </div>
+    </div>
+
+    <div class="sa-modal-foot" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeActualizacionModal()">Cerrar</button>
+      <button type="button" id="actBtnEnviarLink" class="btn btn-primary btn-sm" onclick="actEnviarEnlaceModal()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar
+      </button>
     </div>
   </dialog>
 
@@ -21091,6 +21217,370 @@ dialog.sa-modal {
     if (btn) {
       btn.addEventListener('click', function () {
         window.openCarnetModal();
+      });
+    }
+  });
+})();
+</script>
+
+  <script>
+/* ============================================================================
+ * SOCCERTRAINING PWA — MODAL GENERADOR DE ENLACE "ACTUALIZACIÓN DE DATOS"
+ * Archivo: ActualizacionLinkScript.html
+ * Botón disparador: #btnAccionActualizacion (Gestión Deportistas)
+ * Capacidades: Enlace seguro para Deportista Seleccionado (bloqueo por NUIP) o
+ *              Alumno Nuevo (PIN aleatorio de 6 dígitos con expiración),
+ *              copiado rápido y envío por Correo y/o WhatsApp (Deportista/Acudiente).
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  var actLinkState = {
+    mode: 'existente',
+    athlete: null,
+    generated: null
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function actHasGas() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function actGetGasUrl() {
+    try { return (localStorage.getItem('st_gas_webapp_url') || '').trim(); } catch (e) { return ''; }
+  }
+
+  function actGetClubInfo() {
+    var cs = getComputedStyle(document.documentElement);
+    var club = {};
+    var theme = {};
+    try {
+      club = JSON.parse(localStorage.getItem('st_club_profile') || '{}') || {};
+      theme = JSON.parse(localStorage.getItem('st_theme_colors') || '{}') || {};
+    } catch (e) {}
+    return {
+      nombre: club.nombre || 'SoccerTraining',
+      direccion: club.direccion || '',
+      correo: club.correo || '',
+      web: club.web || '',
+      telefono: club.telefono || '',
+      nit: club.nit || '',
+      logoUrl: club.logoUrl || '',
+      primary: theme.primary || (cs.getPropertyValue('--sa-primary') || '#144382').trim(),
+      secondary: theme.secondary || (cs.getPropertyValue('--sa-secondary') || '#0D2E5C').trim(),
+      accent: theme.accent || (cs.getPropertyValue('--sa-accent') || '#0284C7').trim()
+    };
+  }
+
+  function actNormNuip(val) {
+    var d = String(val === null || val === undefined ? '' : val).replace(/\D/g, '');
+    if (!d) return '';
+    return d.length < 10 ? d.padStart(10, '0') : d.slice(0, 10);
+  }
+
+  function actNotify(type, title, msg) {
+    if (typeof window.showDepStatusModal === 'function') {
+      window.showDepStatusModal(type, title, msg);
+    } else if (typeof window.showToast === 'function') {
+      window.showToast(msg || title, type === 'error' ? 'danger' : 'success');
+    } else {
+      alert((title ? title + '\n' : '') + (msg || ''));
+    }
+  }
+
+  function actCallBackend(action, payload) {
+    return new Promise(function (resolve, reject) {
+      if (actHasGas()) {
+        var runner = google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject);
+        if (action === 'actGenerarLink') { runner.generarLinkActualizacion(payload); return; }
+        if (action === 'actEnviarEnlace') { runner.enviarEnlaceActualizacion(payload); return; }
+        reject(new Error('Acción no soportada: ' + action));
+        return;
+      }
+      var gasUrl = actGetGasUrl();
+      if (!gasUrl) {
+        reject(new Error('Configura la URL del Web App de Google Apps Script en el módulo Configuración.'));
+        return;
+      }
+      fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, payload: payload || {} })
+      })
+        .then(function (r) { return r.json(); })
+        .then(resolve)
+        .catch(reject);
+    });
+  }
+
+  function actReadSelectedAthlete() {
+    var nombre = el('depNombre') ? el('depNombre').value.trim() : '';
+    var nuip = actNormNuip(el('depNuip') ? el('depNuip').value : '');
+    if (!nombre && !nuip) return null;
+    return {
+      deportista: nombre || 'Deportista',
+      equipo: el('depEquipo') ? el('depEquipo').value.trim() : '',
+      nuip: nuip,
+      whatsappDeportista: el('depWhatsapp') ? el('depWhatsapp').value.replace(/\D/g, '') : '',
+      correoDeportista: el('depCorreo') ? el('depCorreo').value.trim() : '',
+      acudiente: el('depAcudiente') ? el('depAcudiente').value.trim() : '',
+      whatsappAcudiente: el('depWhatsappAcudiente') ? el('depWhatsappAcudiente').value.replace(/\D/g, '') : '',
+      correoAcudiente: el('depCorreoAcudiente') ? el('depCorreoAcudiente').value.trim() : ''
+    };
+  }
+
+  function actRenderModalMode() {
+    var isNuevo = actLinkState.mode === 'nuevo';
+    var btnExist = el('actModeExistenteBtn');
+    var btnNew = el('actModeNuevoBtn');
+    if (btnExist) btnExist.classList.toggle('active', !isNuevo);
+    if (btnNew) btnNew.classList.toggle('active', isNuevo);
+
+    var athBox = el('actAthleteSummaryBox');
+    var pinRow = el('actPinPreviewBox');
+    var expWrap = el('actExpDaysWrap');
+    var a = actLinkState.athlete;
+
+    if (!isNuevo && a) {
+      athBox.style.display = 'flex';
+      el('actAthName').textContent = a.deportista;
+      el('actAthMeta').textContent = (a.equipo || 'Sin equipo') + ' · Protección por NUIP (10 dígitos)';
+      if (el('actDestWaDep')) el('actDestWaDep').value = a.whatsappDeportista || '57';
+      if (el('actDestMailDep')) el('actDestMailDep').value = a.correoDeportista || '';
+      if (el('actDestWaAcud')) el('actDestWaAcud').value = a.whatsappAcudiente || '57';
+      if (el('actDestMailAcud')) el('actDestMailAcud').value = a.correoAcudiente || '';
+      if (el('actChkWaDep')) el('actChkWaDep').checked = Boolean(a.whatsappDeportista && a.whatsappDeportista.length >= 10);
+      if (el('actChkMailDep')) el('actChkMailDep').checked = Boolean(a.correoDeportista);
+      if (el('actChkWaAcud')) el('actChkWaAcud').checked = Boolean(a.whatsappAcudiente && a.whatsappAcudiente.length >= 10);
+      if (el('actChkMailAcud')) el('actChkMailAcud').checked = Boolean(a.correoAcudiente);
+    } else {
+      athBox.style.display = 'none';
+      if (isNuevo) {
+        if (el('actDestWaDep')) el('actDestWaDep').value = '57';
+        if (el('actDestMailDep')) el('actDestMailDep').value = '';
+        if (el('actDestWaAcud')) el('actDestWaAcud').value = '57';
+        if (el('actDestMailAcud')) el('actDestMailAcud').value = '';
+        if (el('actChkWaDep')) el('actChkWaDep').checked = false;
+        if (el('actChkMailDep')) el('actChkMailDep').checked = false;
+        if (el('actChkWaAcud')) el('actChkWaAcud').checked = true;
+        if (el('actChkMailAcud')) el('actChkMailAcud').checked = true;
+      }
+    }
+
+    if (expWrap) expWrap.style.display = 'flex';
+    if (pinRow) pinRow.style.display = 'none';
+    if (el('actGeneratedUrl')) el('actGeneratedUrl').value = '';
+    if (el('actWaLinksBox')) {
+      el('actWaLinksBox').innerHTML = '';
+      el('actWaLinksBox').style.display = 'none';
+    }
+    actLinkState.generated = null;
+    if (el('actBtnCopiarLink')) el('actBtnCopiarLink').disabled = true;
+    if (el('actBtnEnviarLink')) el('actBtnEnviarLink').disabled = true;
+  }
+
+  window.actSwitchLinkMode = function (mode) {
+    if (mode === 'existente' && !actLinkState.athlete) {
+      actNotify('warning', 'Selecciona un Deportista', 'Para actualizar datos de un jugador existente, selecciónalo primero en Gestión Deportistas o elige "Alumno Nuevo".');
+      return;
+    }
+    actLinkState.mode = mode === 'nuevo' ? 'nuevo' : 'existente';
+    actRenderModalMode();
+    actGenerarEnlaceSeguro();
+  };
+
+  window.actGenerarEnlaceSeguro = function () {
+    var btnGen = el('actBtnGenerarLink');
+    var urlInput = el('actGeneratedUrl');
+    var expDays = el('actExpDaysSelect') ? parseInt(el('actExpDaysSelect').value, 10) || 7 : 7;
+
+    if (actLinkState.mode === 'existente' && (!actLinkState.athlete || !actLinkState.athlete.nuip)) {
+      actNotify('warning', 'Sin Deportista Seleccionado', 'Selecciona un deportista o cambia a modo "Alumno Nuevo".');
+      return;
+    }
+
+    if (btnGen) {
+      btnGen.disabled = true;
+      btnGen.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generando...';
+    }
+    if (urlInput) urlInput.value = 'Generando enlace seguro...';
+
+    actCallBackend('actGenerarLink', {
+      mode: actLinkState.mode,
+      nuip: actLinkState.mode === 'existente' ? actLinkState.athlete.nuip : '',
+      expirationDays: expDays,
+      baseUrl: actGetGasUrl(),
+      clubProfile: actGetClubInfo()
+    }).then(function (res) {
+      if (btnGen) {
+        btnGen.disabled = false;
+        btnGen.innerHTML = '<i class="fa-solid fa-rotate"></i> Regenerar Enlace';
+      }
+      if (!res || !res.ok || !res.data) {
+        if (urlInput) urlInput.value = '';
+        actNotify('error', 'Error al Generar Enlace', (res && res.message) || 'No se pudo crear el enlace seguro.');
+        return;
+      }
+
+      actLinkState.generated = res.data;
+      if (urlInput) urlInput.value = res.data.url || '';
+      if (el('actBtnCopiarLink')) el('actBtnCopiarLink').disabled = false;
+      if (el('actBtnEnviarLink')) el('actBtnEnviarLink').disabled = false;
+
+      var pinBox = el('actPinPreviewBox');
+      if (res.data.mode === 'nuevo' && res.data.pin && pinBox) {
+        pinBox.style.display = 'flex';
+        el('actPinValue').textContent = res.data.pin;
+        el('actPinExpNote').textContent = 'Vigente hasta ' + (res.data.expiresAtISO || (expDays + ' días')) + ' · Un solo uso';
+      } else if (pinBox) {
+        pinBox.style.display = 'none';
+      }
+    }).catch(function (err) {
+      if (btnGen) {
+        btnGen.disabled = false;
+        btnGen.innerHTML = '<i class="fa-solid fa-key"></i> Generar Enlace';
+      }
+      if (urlInput) urlInput.value = '';
+      actNotify('error', 'Error de Conexión', err.message || String(err));
+    });
+  };
+
+  window.actCopiarEnlaceModal = function () {
+    var gen = actLinkState.generated;
+    if (!gen || !gen.url) return;
+    var textToCopy = gen.mode === 'nuevo' && gen.pin
+      ? gen.url + '\nPIN de acceso (6 dígitos): ' + gen.pin
+      : gen.url;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(textToCopy).then(function () {
+        if (typeof window.showToast === 'function') {
+          window.showToast(gen.mode === 'nuevo' ? 'Enlace y PIN copiados al portapapeles.' : 'Enlace copiado al portapapeles.', 'success');
+        }
+      }).catch(function () {
+        el('actGeneratedUrl').select();
+        document.execCommand('copy');
+      });
+    } else {
+      el('actGeneratedUrl').select();
+      document.execCommand('copy');
+      if (typeof window.showToast === 'function') window.showToast('Enlace copiado.', 'success');
+    }
+  };
+
+  window.actEnviarEnlaceModal = function () {
+    var gen = actLinkState.generated;
+    if (!gen || !gen.url) {
+      actNotify('warning', 'Genera el Enlace Primero', 'Haz clic en "Generar Enlace" antes de enviarlo.');
+      return;
+    }
+
+    var canales = {
+      waAlumno: Boolean(el('actChkWaDep') && el('actChkWaDep').checked),
+      emailAlumno: Boolean(el('actChkMailDep') && el('actChkMailDep').checked),
+      waAcudiente: Boolean(el('actChkWaAcud') && el('actChkWaAcud').checked),
+      emailAcudiente: Boolean(el('actChkMailAcud') && el('actChkMailAcud').checked)
+    };
+    if (!canales.waAlumno && !canales.emailAlumno && !canales.waAcudiente && !canales.emailAcudiente) {
+      actNotify('warning', 'Selecciona un Canal', 'Marca al menos una opción de WhatsApp o Correo Electrónico para enviar el enlace.');
+      return;
+    }
+
+    var destinos = {
+      waAlumno: el('actDestWaDep') ? el('actDestWaDep').value.replace(/\D/g, '') : '',
+      emailAlumno: el('actDestMailDep') ? el('actDestMailDep').value.trim() : '',
+      waAcudiente: el('actDestWaAcud') ? el('actDestWaAcud').value.replace(/\D/g, '') : '',
+      emailAcudiente: el('actDestMailAcud') ? el('actDestMailAcud').value.trim() : ''
+    };
+
+    var club = actGetClubInfo();
+    var btn = el('actBtnEnviarLink');
+    var prevHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+
+    actCallBackend('actEnviarEnlace', {
+      mode: gen.mode,
+      url: gen.url,
+      pin: gen.pin || '',
+      expiresAtISO: gen.expiresAtISO || '',
+      deportista: actLinkState.mode === 'existente' && actLinkState.athlete ? actLinkState.athlete.deportista : '',
+      equipo: actLinkState.mode === 'existente' && actLinkState.athlete ? actLinkState.athlete.equipo : '',
+      clubNombre: club.nombre,
+      clubPrimary: club.primary,
+      canales: canales,
+      destinos: destinos
+    }).then(function (res) {
+      btn.disabled = false;
+      btn.innerHTML = prevHtml;
+
+      if (!res || !res.ok) {
+        actNotify('error', 'No se pudo enviar', (res && res.message) || 'Verifica los datos de contacto ingresados.');
+        return;
+      }
+
+      var data = res.data || {};
+      var waLinks = data.waLinks || [];
+      var blockedLinks = [];
+
+      waLinks.forEach(function (item) {
+        if (item.viaApi || !item.url) return;
+        var win = window.open(item.url, '_blank', 'noopener');
+        if (!win) blockedLinks.push(item);
+      });
+
+      var waBox = el('actWaLinksBox');
+      if (blockedLinks.length && waBox) {
+        waBox.style.display = 'flex';
+        waBox.innerHTML = '<div style="width:100%;font-size:0.8rem;font-weight:700;color:var(--sa-muted);">Abre WhatsApp directamente (el navegador bloqueó ventanas emergentes):</div>'
+          + blockedLinks.map(function (b) {
+              return '<a href="' + b.url + '" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16A34A;color:#FFFFFF;text-decoration:none;">'
+                + '<i class="fa-brands fa-whatsapp"></i> Enviar a ' + b.label + ' (+' + b.phone + ')</a>';
+            }).join('');
+      } else {
+        var dlg = el('actualizacionModal');
+        if (dlg && dlg.open) dlg.close();
+      }
+
+      actNotify('success', 'Enviado Correctamente', 'El enlace seguro' + (gen.mode === 'nuevo' ? ' y el PIN de 6 dígitos fueron' : ' fue') + ' enviado(s) correctamente.');
+    }).catch(function (err) {
+      btn.disabled = false;
+      btn.innerHTML = prevHtml;
+      actNotify('error', 'Error al Enviar', err.message || String(err));
+    });
+  };
+
+  window.openActualizacionModal = function () {
+    var modal = el('actualizacionModal');
+    if (!modal) return;
+    actLinkState.athlete = actReadSelectedAthlete();
+    actLinkState.mode = actLinkState.athlete ? 'existente' : 'nuevo';
+
+    var btnExist = el('actModeExistenteBtn');
+    if (btnExist) {
+      btnExist.disabled = !actLinkState.athlete;
+      btnExist.title = actLinkState.athlete ? 'Actualizar datos de ' + actLinkState.athlete.deportista : 'Selecciona primero un deportista en el formulario';
+    }
+
+    actRenderModalMode();
+    modal.showModal();
+    actGenerarEnlaceSeguro();
+  };
+
+  window.closeActualizacionModal = function () {
+    var modal = el('actualizacionModal');
+    if (modal && modal.open) modal.close();
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var btn = el('btnAccionActualizacion');
+    if (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        window.openActualizacionModal();
       });
     }
   });

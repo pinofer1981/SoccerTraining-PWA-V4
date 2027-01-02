@@ -5363,6 +5363,126 @@
     </div>
   </dialog>
 
+  <!-- MODAL GENERADOR DE ENLACE SEGURO: ACTUALIZACIÓN DE DATOS / ALUMNO NUEVO -->
+  <dialog id="actualizacionModal" class="sa-modal" style="max-width:680px;" closedby="any" aria-labelledby="actLinkModalTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="actLinkModalTitle" style="font-size:1.08rem; margin:0;">
+          <i class="fa-solid fa-arrows-rotate" style="color:var(--sa-accent); margin-right:7px;"></i>Enlace Seguro — Actualización de Datos
+        </h1>
+        <p class="sa-help-text" style="margin:3px 0 0;">Genera y comparte un enlace protegido por NUIP o PIN de 6 dígitos.</p>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeActualizacionModal()" aria-label="Cerrar modal">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <!-- Selector de Modo: Deportista Seleccionado vs Alumno Nuevo -->
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px;">
+        <button type="button" id="actModeExistenteBtn" class="btn btn-outline btn-sm" onclick="actSwitchLinkMode('existente')" style="justify-content:flex-start; text-align:left; padding:10px 12px; height:auto;">
+          <i class="fa-solid fa-user-pen" style="font-size:1.05rem;"></i>
+          <span><strong>Deportista Seleccionado</strong><br><small style="font-weight:400; opacity:0.85;">Protegido con NUIP</small></span>
+        </button>
+        <button type="button" id="actModeNuevoBtn" class="btn btn-outline btn-sm" onclick="actSwitchLinkMode('nuevo')" style="justify-content:flex-start; text-align:left; padding:10px 12px; height:auto;">
+          <i class="fa-solid fa-user-plus" style="font-size:1.05rem;"></i>
+          <span><strong>Alumno Nuevo</strong><br><small style="font-weight:400; opacity:0.85;">Protegido con PIN 6 dígitos</small></span>
+        </button>
+      </div>
+
+      <!-- Resumen Deportista Seleccionado -->
+      <div id="actAthleteSummaryBox" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-radius:12px; background:var(--sa-soft); border:1px solid var(--sa-border);">
+        <div>
+          <div id="actAthName" style="font-weight:800; color:var(--sa-primary); font-size:0.95rem;">—</div>
+          <div id="actAthMeta" style="font-size:0.8rem; color:var(--sa-muted);">—</div>
+        </div>
+        <span class="sa-badge sa-badge-neutral"><i class="fa-solid fa-shield-halved"></i> NUIP</span>
+      </div>
+
+      <!-- Tarjeta PIN 6 dígitos (Solo Alumno Nuevo) -->
+      <div id="actPinPreviewBox" style="display:none; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 16px; border-radius:12px; background:var(--sa-soft); border:1.5px solid var(--sa-accent);">
+        <div>
+          <div style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:var(--sa-muted); letter-spacing:0.05em;">PIN Aleatorio de Seguridad (6 dígitos)</div>
+          <div id="actPinExpNote" style="font-size:0.78rem; color:var(--sa-muted); margin-top:2px;">Vigente 7 días · Un solo uso</div>
+        </div>
+        <div id="actPinValue" style="font-size:1.6rem; font-weight:900; letter-spacing:0.2em; color:var(--sa-primary); background:var(--sa-surface); padding:6px 14px; border-radius:10px; border:1px solid var(--sa-border);">000000</div>
+      </div>
+
+      <!-- Vigencia y Enlace Generado -->
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div id="actExpDaysWrap" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <label class="sa-label" for="actGeneratedUrl" style="margin:0;">Enlace Seguro Generado</label>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <label for="actExpDaysSelect" style="font-size:0.78rem; color:var(--sa-muted);">Vigencia:</label>
+            <select id="actExpDaysSelect" class="sa-select" style="min-height:32px; padding:4px 8px; width:auto; font-size:0.8rem;" onchange="actGenerarEnlaceSeguro()">
+              <option value="1">1 día</option>
+              <option value="3">3 días</option>
+              <option value="7" selected>7 días</option>
+              <option value="15">15 días</option>
+            </select>
+            <button type="button" id="actBtnGenerarLink" class="btn btn-soft btn-sm" onclick="actGenerarEnlaceSeguro()">
+              <i class="fa-solid fa-rotate"></i> Regenerar
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="actGeneratedUrl" class="sa-input" readonly tabindex="-1" placeholder="Generando enlace seguro..." style="flex:1; min-width:220px; font-size:0.84rem;">
+          <button type="button" id="actBtnCopiarLink" class="btn btn-outline btn-sm" onclick="actCopiarEnlaceModal()" disabled>
+            <i class="fa-regular fa-copy"></i> Copiar enlace
+          </button>
+        </div>
+      </div>
+
+      <!-- Canales de Envío (Deportista / Acudiente) -->
+      <div style="padding:12px 14px; border-radius:12px; border:1px solid var(--sa-border); background:var(--sa-bg); display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:0.84rem; font-weight:800; color:var(--sa-primary);">
+          <i class="fa-solid fa-paper-plane" style="margin-right:6px;"></i>Canales de Envío (Deportista / Acudiente)
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
+          <!-- Deportista -->
+          <div style="background:var(--sa-surface); border:1px solid var(--sa-border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:0.8rem; font-weight:800; color:var(--sa-text);">Deportista</div>
+            <label style="display:flex; align-items:center; gap:7px; font-size:0.8rem; cursor:pointer;">
+              <input type="checkbox" id="actChkWaDep"> <i class="fa-brands fa-whatsapp" style="color:#16A34A;"></i> WhatsApp Deportista
+            </label>
+            <input type="tel" inputmode="numeric" id="actDestWaDep" class="sa-input sensitive-data" maxlength="12" placeholder="573001234567" style="min-height:36px; font-size:0.84rem;">
+
+            <label style="display:flex; align-items:center; gap:7px; font-size:0.8rem; cursor:pointer;">
+              <input type="checkbox" id="actChkMailDep"> <i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Deportista
+            </label>
+            <input type="email" id="actDestMailDep" class="sa-input sensitive-data" placeholder="deportista@correo.com" style="min-height:36px; font-size:0.84rem;">
+          </div>
+
+          <!-- Acudiente -->
+          <div style="background:var(--sa-surface); border:1px solid var(--sa-border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:0.8rem; font-weight:800; color:var(--sa-text);">Acudiente</div>
+            <label style="display:flex; align-items:center; gap:7px; font-size:0.8rem; cursor:pointer;">
+              <input type="checkbox" id="actChkWaAcud"> <i class="fa-brands fa-whatsapp" style="color:#16A34A;"></i> WhatsApp Acudiente
+            </label>
+            <input type="tel" inputmode="numeric" id="actDestWaAcud" class="sa-input sensitive-data" maxlength="12" placeholder="573001234567" style="min-height:36px; font-size:0.84rem;">
+
+            <label style="display:flex; align-items:center; gap:7px; font-size:0.8rem; cursor:pointer;">
+              <input type="checkbox" id="actChkMailAcud"> <i class="fa-solid fa-envelope" style="color:var(--sa-accent);"></i> Correo Acudiente
+            </label>
+            <input type="email" id="actDestMailAcud" class="sa-input sensitive-data" placeholder="acudiente@correo.com" style="min-height:36px; font-size:0.84rem;">
+          </div>
+        </div>
+
+        <!-- Enlaces directos WhatsApp (respaldo anti-bloqueo de popups) -->
+        <div id="actWaLinksBox" style="display:none; flex-wrap:wrap; gap:8px; padding-top:4px;"></div>
+      </div>
+    </div>
+
+    <div class="sa-modal-foot" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeActualizacionModal()">Cerrar</button>
+      <button type="button" id="actBtnEnviarLink" class="btn btn-primary btn-sm" onclick="actEnviarEnlaceModal()" disabled>
+        <i class="fa-solid fa-paper-plane"></i> Enviar
+      </button>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -5950,5 +6070,6 @@
   <?!= include('FlexibilidadScript'); ?>
   <?!= include('ConfiguracionScript'); ?>
   <?!= include('CarnetScript'); ?>
+  <?!= include('ActualizacionLinkScript'); ?>
 </body>
 </html>
