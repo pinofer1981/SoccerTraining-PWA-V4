@@ -52,6 +52,13 @@ function doGet(e) {
           token: e.parameter.token || '',
           credencial: e.parameter.credencial || ''
         });
+      } else if (action === 'calGetConfig') {
+        data = calGetConfig();
+      } else if (action === 'calGetEventos') {
+        data = calGetEventos({
+          startISO: e.parameter.startISO || '',
+          endISO: e.parameter.endISO || ''
+        });
       } else {
         data = { ok: false, message: 'Acción GET no soportada: ' + action };
       }
@@ -221,6 +228,10 @@ function doPost(e) {
       res = guardarDatosActualizacion(payload);
     } else if (action === 'actEnviarEnlace') {
       res = enviarEnlaceActualizacion(payload);
+    } else if (action === 'calGuardarConfig') {
+      res = calGuardarConfig(payload);
+    } else if (action === 'calGetEventos') {
+      res = calGetEventos(payload);
     } else {
       res = { ok: false, message: 'Acción POST no soportada: ' + action };
     }

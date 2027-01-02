@@ -1,0 +1,653 @@
+<script>
+/* ============================================================================
+ * SOCCERTRAINING PWA — MÓDULO CRONOGRAMA PREPARACIÓN FÍSICA (GOOGLE CALENDAR)
+ * Archivo: CronogramaScript.html
+ * Vistas: Inicio (#cronogramaCard) + Configuración Propietario (#cfgCronogramaCard)
+ * Modal detalle: #cronogramaEventModal
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  var CAL_LOCAL_KEY = 'st_calendar_config';
+  var CAL_MONTHS_ES = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+  ];
+  var CAL_DAYS_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  var CAL_DAYS_FULL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+  var calState = {
+    view: window.innerWidth < 768 ? 'agenda' : 'month',
+    cursorDate: new Date(),
+    config: { configured: false, active: false, calendarId: '', calendarName: '', rawInput: '' },
+    events: [],
+    loading: false,
+    initialized: false,
+    syncedAt: ''
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function calEsc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function calHasGas() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  function calGetGasUrl() {
+    try { return (localStorage.getItem('st_gas_webapp_url') || '').trim(); } catch (e) { return ''; }
+  }
+
+  function calNotify(type, title, msg) {
+    if (typeof window.showDepStatusModal === 'function') {
+      window.showDepStatusModal(type, title, msg);
+    } else if (typeof window.showToast === 'function') {
+      window.showToast(msg || title, type === 'error' ? 'danger' : 'success');
+    } else {
+      alert((title ? title + '\n' : '') + (msg || ''));
+    }
+  }
+
+  function calReadLocalConfig() {
+    try {
+      var raw = localStorage.getItem(CAL_LOCAL_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function calSaveLocalConfig(cfg) {
+    try {
+      localStorage.setItem(CAL_LOCAL_KEY, JSON.stringify(cfg || {}));
+    } catch (e) {}
+  }
+
+  function calCallBackend(action, payload, method) {
+    return new Promise(function (resolve, reject) {
+      if (calHasGas()) {
+        var runner = google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject);
+        if (action === 'calGetConfig') { runner.calGetConfig(); return; }
+        if (action === 'calGuardarConfig') { runner.calGuardarConfig(payload || {}); return; }
+        if (action === 'calGetEventos') { runner.calGetEventos(payload || {}); return; }
+        reject(new Error('Acción no soportada: ' + action));
+        return;
+      }
+
+      var gasUrl = calGetGasUrl();
+      if (!gasUrl) {
+        resolve(null);
+        return;
+      }
+
+      if (method === 'GET') {
+        var qs = '?action=' + encodeURIComponent(action);
+        if (payload) {
+          Object.keys(payload).forEach(function (k) {
+            if (payload[k] !== undefined && payload[k] !== null && payload[k] !== '') {
+              qs += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(String(payload[k]));
+            }
+          });
+        }
+        fetch(gasUrl + qs)
+          .then(function (r) { return r.json(); })
+          .then(resolve)
+          .catch(reject);
+      } else {
+        fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: action, payload: payload || {} })
+        })
+          .then(function (r) { return r.json(); })
+          .then(resolve)
+          .catch(reject);
+      }
+    });
+  }
+
+  /* ==========================================================================
+   * UTILIDADES DE FECHAS (SEMANA INICIA EN LUNES)
+   * ========================================================================== */
+  function calStartOfDay(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+  }
+
+  function calEndOfDay(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+  }
+
+  function calMondayOfWeek(d) {
+    var base = calStartOfDay(d);
+    var day = base.getDay(); // 0=Dom..6=Sab
+    var diff = day === 0 ? -6 : (1 - day);
+    base.setDate(base.getDate() + diff);
+    return base;
+  }
+
+  function calDateKey(d) {
+    return d.getFullYear() + '-'
+      + String(d.getMonth() + 1).padStart(2, '0') + '-'
+      + String(d.getDate()).padStart(2, '0');
+  }
+
+  function calFormatTime(isoStr) {
+    if (!isoStr) return '';
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: true });
+  }
+
+  function calFormatFullDate(isoStr, allDay) {
+    if (!isoStr) return '—';
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '—';
+    var fecha = d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    fecha = fecha.charAt(0).toUpperCase() + fecha.slice(1);
+    return allDay ? fecha + ' (Todo el día)' : fecha + ' · ' + calFormatTime(isoStr);
+  }
+
+  function calGetVisibleRange() {
+    var cur = calState.cursorDate;
+    if (calState.view === 'week') {
+      var mon = calMondayOfWeek(cur);
+      var sun = new Date(mon);
+      sun.setDate(mon.getDate() + 6);
+      return { start: calStartOfDay(mon), end: calEndOfDay(sun) };
+    }
+    if (calState.view === 'agenda') {
+      var startA = calStartOfDay(new Date(cur.getFullYear(), cur.getMonth(), 1));
+      var endA = calEndOfDay(new Date(cur.getFullYear(), cur.getMonth() + 1, 0));
+      return { start: startA, end: endA };
+    }
+    // Vista Mes: desde el lunes de la primera semana visible hasta el domingo de la última
+    var firstDay = new Date(cur.getFullYear(), cur.getMonth(), 1);
+    var gridStart = calMondayOfWeek(firstDay);
+    var gridEnd = new Date(gridStart);
+    gridEnd.setDate(gridStart.getDate() + 41);
+    return { start: calStartOfDay(gridStart), end: calEndOfDay(gridEnd) };
+  }
+
+  function calUpdateRangeTitle() {
+    var titleEl = el('calRangeTitle');
+    if (!titleEl) return;
+    var cur = calState.cursorDate;
+    if (calState.view === 'week') {
+      var mon = calMondayOfWeek(cur);
+      var sun = new Date(mon);
+      sun.setDate(mon.getDate() + 6);
+      var m1 = CAL_MONTHS_ES[mon.getMonth()].slice(0, 3);
+      var m2 = CAL_MONTHS_ES[sun.getMonth()].slice(0, 3);
+      titleEl.textContent = mon.getDate() + ' ' + m1 + ' – ' + sun.getDate() + ' ' + m2 + ' ' + sun.getFullYear();
+    } else {
+      titleEl.textContent = CAL_MONTHS_ES[cur.getMonth()] + ' ' + cur.getFullYear();
+    }
+  }
+
+  function calUpdateViewButtons() {
+    ['month', 'week', 'agenda'].forEach(function (v) {
+      var btn = el('calViewBtn_' + v);
+      if (btn) btn.classList.toggle('active', calState.view === v);
+    });
+  }
+
+  function calUpdateStatusBadge() {
+    var badge = el('calStatusBadge');
+    var sub = el('calSubtitleName');
+    if (!badge) return;
+    if (calState.config.active && calState.config.configured) {
+      badge.className = 'sa-badge sa-badge-success';
+      badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Sincronizado' + (calState.syncedAt ? ' · ' + calEsc(calState.syncedAt) : '');
+      if (sub) sub.textContent = calState.config.calendarName || 'Google Calendar conectado';
+    } else {
+      badge.className = 'sa-badge sa-badge-neutral';
+      badge.innerHTML = '<i class="fa-regular fa-calendar-xmark"></i> Sin configurar';
+      if (sub) sub.textContent = 'Conecta tu calendario desde Configuración del Propietario';
+    }
+  }
+
+  /* ==========================================================================
+   * RENDERIZADO DE VISTAS (MES / SEMANA / AGENDA / EMPTY STATE)
+   * ========================================================================== */
+  function calEventsForDateKey(dateKey) {
+    return calState.events.filter(function (ev) {
+      if (!ev.start) return false;
+      var s = new Date(ev.start);
+      var e = ev.end ? new Date(ev.end) : s;
+      if (isNaN(s.getTime())) return false;
+      var sKey = calDateKey(s);
+      if (ev.allDay) {
+        // En Google Calendar los eventos all-day tienen end exclusivo (día siguiente 00:00)
+        var endAdj = new Date(e.getTime() - 1000);
+        var eKey = calDateKey(endAdj);
+        return dateKey >= sKey && dateKey <= eKey;
+      }
+      var eKeyNorm = calDateKey(e);
+      return dateKey >= sKey && dateKey <= eKeyNorm;
+    });
+  }
+
+  function calRenderCurrentView() {
+    calUpdateRangeTitle();
+    calUpdateViewButtons();
+    calUpdateStatusBadge();
+
+    var emptyEl = el('calEmptyState');
+    var toolbarEl = el('calControlsBar');
+    var bodyEl = el('calCalendarBody');
+    if (!bodyEl) return;
+
+    if (!calState.config.active || !calState.config.configured) {
+      if (emptyEl) emptyEl.style.display = 'flex';
+      if (toolbarEl) toolbarEl.style.display = 'none';
+      bodyEl.innerHTML = '';
+      return;
+    }
+
+    if (emptyEl) emptyEl.style.display = 'none';
+    if (toolbarEl) toolbarEl.style.display = 'flex';
+
+    if (calState.loading) {
+      bodyEl.innerHTML = '<div class="cal-loading-box"><i class="fa-solid fa-spinner fa-spin"></i> Sincronizando sesiones desde Google Calendar...</div>';
+      return;
+    }
+
+    if (calState.view === 'month') {
+      calRenderMonthView(bodyEl);
+    } else if (calState.view === 'week') {
+      calRenderWeekView(bodyEl);
+    } else {
+      calRenderAgendaView(bodyEl);
+    }
+  }
+
+  function calRenderMonthView(container) {
+    var cur = calState.cursorDate;
+    var firstDay = new Date(cur.getFullYear(), cur.getMonth(), 1);
+    var gridStart = calMondayOfWeek(firstDay);
+    var todayKey = calDateKey(new Date());
+
+    var html = '<div class="cal-month-grid">';
+    CAL_DAYS_SHORT.forEach(function (dName) {
+      html += '<div class="cal-weekday-head">' + dName + '</div>';
+    });
+
+    for (var i = 0; i < 42; i++) {
+      var cellDate = new Date(gridStart);
+      cellDate.setDate(gridStart.getDate() + i);
+      var key = calDateKey(cellDate);
+      var isOtherMonth = cellDate.getMonth() !== cur.getMonth();
+      var isToday = key === todayKey;
+      var dayEvents = calEventsForDateKey(key);
+
+      html += '<div class="cal-day-cell' + (isOtherMonth ? ' is-other-month' : '') + (isToday ? ' is-today' : '') + '">';
+      html += '<div class="cal-day-num">' + cellDate.getDate() + '</div>';
+      html += '<div class="cal-day-events">';
+
+      var maxVisible = 3;
+      dayEvents.slice(0, maxVisible).forEach(function (ev) {
+        var idx = calState.events.indexOf(ev);
+        var bgStyle = ev.color ? ' style="background:' + calEsc(ev.color) + ';"' : '';
+        var timePrefix = ev.allDay ? '' : (calFormatTime(ev.start).replace(/\s/g, '') + ' ');
+        html += '<button type="button" class="cal-event-pill"' + bgStyle + ' onclick="calOpenEventDetail(' + idx + ')" title="' + calEsc(ev.title) + '">'
+          + '<span class="cal-pill-txt">' + calEsc(timePrefix + ev.title) + '</span>'
+          + '</button>';
+      });
+
+      if (dayEvents.length > maxVisible) {
+        html += '<button type="button" class="cal-more-pill" onclick="calJumpToAgendaDate(\'' + key + '\')">+' + (dayEvents.length - maxVisible) + ' más</button>';
+      }
+      html += '</div></div>';
+    }
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  function calRenderWeekView(container) {
+    var mon = calMondayOfWeek(calState.cursorDate);
+    var todayKey = calDateKey(new Date());
+    var html = '<div class="cal-week-list">';
+
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(mon);
+      d.setDate(mon.getDate() + i);
+      var key = calDateKey(d);
+      var isToday = key === todayKey;
+      var dayEvents = calEventsForDateKey(key);
+
+      html += '<div class="cal-week-day' + (isToday ? ' is-today' : '') + '">';
+      html += '<div class="cal-week-day-head">'
+        + '<span class="cal-week-day-name">' + CAL_DAYS_FULL[d.getDay()] + '</span>'
+        + '<span class="cal-week-day-date">' + d.getDate() + ' ' + CAL_MONTHS_ES[d.getMonth()].slice(0, 3) + '</span>'
+        + '</div>';
+      html += '<div class="cal-week-day-body">';
+      if (!dayEvents.length) {
+        html += '<div class="cal-no-ev">Sin sesiones programadas</div>';
+      } else {
+        dayEvents.forEach(function (ev) {
+          var idx = calState.events.indexOf(ev);
+          var accentStyle = ev.color ? ' style="border-left-color:' + calEsc(ev.color) + ';"' : '';
+          var timeTxt = ev.allDay ? 'Todo el día' : (calFormatTime(ev.start) + (ev.end ? ' – ' + calFormatTime(ev.end) : ''));
+          html += '<button type="button" class="cal-agenda-item"' + accentStyle + ' onclick="calOpenEventDetail(' + idx + ')">'
+            + '<span class="cal-agenda-time">' + calEsc(timeTxt) + '</span>'
+            + '<span class="cal-agenda-main">'
+            +   '<span class="cal-agenda-title">' + calEsc(ev.title) + '</span>'
+            +   (ev.location ? '<span class="cal-agenda-loc"><i class="fa-solid fa-location-dot"></i> ' + calEsc(ev.location) + '</span>' : '')
+            + '</span>'
+            + '<i class="fa-solid fa-chevron-right cal-agenda-arrow"></i>'
+            + '</button>';
+        });
+      }
+      html += '</div></div>';
+    }
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  function calRenderAgendaView(container) {
+    if (!calState.events.length) {
+      container.innerHTML = '<div class="cal-no-ev-card"><i class="fa-regular fa-calendar"></i> No hay sesiones registradas en ' + calEsc(CAL_MONTHS_ES[calState.cursorDate.getMonth()]) + ' ' + calState.cursorDate.getFullYear() + '.</div>';
+      return;
+    }
+
+    var grouped = {};
+    var keysOrder = [];
+    calState.events.forEach(function (ev, idx) {
+      if (!ev.start) return;
+      var d = new Date(ev.start);
+      if (isNaN(d.getTime())) return;
+      var k = calDateKey(d);
+      if (!grouped[k]) {
+        grouped[k] = { date: d, items: [] };
+        keysOrder.push(k);
+      }
+      grouped[k].items.push({ ev: ev, idx: idx });
+    });
+
+    var todayKey = calDateKey(new Date());
+    var html = '<div class="cal-agenda-list">';
+    keysOrder.sort().forEach(function (k) {
+      var grp = grouped[k];
+      var d = grp.date;
+      var isToday = k === todayKey;
+      html += '<div class="cal-agenda-group' + (isToday ? ' is-today' : '') + '">';
+      html += '<div class="cal-agenda-date-hdr">'
+        + '<strong>' + CAL_DAYS_FULL[d.getDay()] + ' ' + d.getDate() + '</strong>'
+        + '<span>' + CAL_MONTHS_ES[d.getMonth()] + ' ' + d.getFullYear() + (isToday ? ' · HOY' : '') + '</span>'
+        + '</div>';
+      grp.items.forEach(function (pair) {
+        var ev = pair.ev;
+        var accentStyle = ev.color ? ' style="border-left-color:' + calEsc(ev.color) + ';"' : '';
+        var timeTxt = ev.allDay ? 'Todo el día' : (calFormatTime(ev.start) + (ev.end ? ' – ' + calFormatTime(ev.end) : ''));
+        html += '<button type="button" class="cal-agenda-item"' + accentStyle + ' onclick="calOpenEventDetail(' + pair.idx + ')">'
+          + '<span class="cal-agenda-time">' + calEsc(timeTxt) + '</span>'
+          + '<span class="cal-agenda-main">'
+          +   '<span class="cal-agenda-title">' + calEsc(ev.title) + '</span>'
+          +   (ev.location ? '<span class="cal-agenda-loc"><i class="fa-solid fa-location-dot"></i> ' + calEsc(ev.location) + '</span>' : '')
+          + '</span>'
+          + '<i class="fa-solid fa-chevron-right cal-agenda-arrow"></i>'
+          + '</button>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  /* ==========================================================================
+   * CARGA DE DATOS DESDE GOOGLE CALENDAR (CON CARGA PEREZOSA)
+   * ========================================================================== */
+  function calFetchEvents() {
+    if (!calState.config.active || !calState.config.configured) {
+      calRenderCurrentView();
+      return;
+    }
+    var range = calGetVisibleRange();
+    calState.loading = true;
+    calRenderCurrentView();
+
+    var spinIcon = el('calRefreshIcon');
+    if (spinIcon) spinIcon.classList.add('fa-spin');
+
+    calCallBackend('calGetEventos', {
+      startISO: range.start.toISOString(),
+      endISO: range.end.toISOString()
+    }, 'GET')
+      .then(function (res) {
+        calState.loading = false;
+        if (spinIcon) spinIcon.classList.remove('fa-spin');
+        if (res && res.ok && res.data) {
+          calState.config.configured = Boolean(res.data.configured);
+          calState.config.active = Boolean(res.data.active);
+          if (res.data.calendarId) calState.config.calendarId = res.data.calendarId;
+          if (res.data.calendarName) calState.config.calendarName = res.data.calendarName;
+          calState.events = Array.isArray(res.data.events) ? res.data.events : [];
+          calState.syncedAt = res.data.syncedAt || '';
+          calSaveLocalConfig(calState.config);
+        } else if (res && !res.ok) {
+          calState.events = [];
+          if (typeof window.showToast === 'function') {
+            window.showToast(res.message || 'No se pudieron cargar los eventos.', 'warning');
+          }
+        }
+        calRenderCurrentView();
+      })
+      .catch(function (err) {
+        calState.loading = false;
+        if (spinIcon) spinIcon.classList.remove('fa-spin');
+        calRenderCurrentView();
+        if (typeof window.showToast === 'function') {
+          window.showToast('Error al sincronizar calendario: ' + (err.message || err), 'danger');
+        }
+      });
+  }
+
+  function calLoadConfigAndEvents(forceReload) {
+    var local = calReadLocalConfig();
+    if (local && typeof local === 'object') {
+      calState.config = Object.assign(calState.config, local);
+      calHydrateConfigForm();
+    }
+    if (!forceReload && calState.initialized) {
+      calRenderCurrentView();
+      return;
+    }
+    calState.initialized = true;
+
+    calCallBackend('calGetConfig', null, 'GET')
+      .then(function (res) {
+        if (res && res.ok && res.data) {
+          calState.config = Object.assign(calState.config, res.data);
+          calSaveLocalConfig(calState.config);
+          calHydrateConfigForm();
+        }
+        if (calState.config.active && calState.config.configured) {
+          calFetchEvents();
+        } else {
+          calRenderCurrentView();
+        }
+      })
+      .catch(function () {
+        calRenderCurrentView();
+      });
+  }
+
+  function calHydrateConfigForm() {
+    var inp = el('cfgCalInput');
+    var tog = el('cfgCalActiveToggle');
+    var st = el('cfgCalConnStatus');
+    if (inp) inp.value = calState.config.rawInput || calState.config.calendarId || '';
+    if (tog) tog.checked = Boolean(calState.config.active);
+    if (st) {
+      if (calState.config.configured && calState.config.active) {
+        st.innerHTML = '<span class="sa-badge sa-badge-success"><i class="fa-solid fa-circle-check"></i> Conectado: ' + calEsc(calState.config.calendarName || calState.config.calendarId) + '</span>';
+      } else if (calState.config.configured) {
+        st.innerHTML = '<span class="sa-badge sa-badge-neutral"><i class="fa-solid fa-pause"></i> Configurado pero pausado en Inicio</span>';
+      } else {
+        st.innerHTML = '<span class="sa-badge sa-badge-neutral"><i class="fa-regular fa-calendar"></i> Sin calendario conectado</span>';
+      }
+    }
+  }
+
+  /* ==========================================================================
+   * ACCIONES PÚBLICAS (CONTROLES DEL CALENDARIO + MODAL + CONFIGURACIÓN)
+   * ========================================================================== */
+  window.calSetView = function (view) {
+    if (['month', 'week', 'agenda'].indexOf(view) === -1) return;
+    calState.view = view;
+    calFetchEvents();
+  };
+
+  window.calNavPrev = function () {
+    var d = new Date(calState.cursorDate);
+    if (calState.view === 'week') d.setDate(d.getDate() - 7);
+    else d.setMonth(d.getMonth() - 1);
+    calState.cursorDate = d;
+    calFetchEvents();
+  };
+
+  window.calNavNext = function () {
+    var d = new Date(calState.cursorDate);
+    if (calState.view === 'week') d.setDate(d.getDate() + 7);
+    else d.setMonth(d.getMonth() + 1);
+    calState.cursorDate = d;
+    calFetchEvents();
+  };
+
+  window.calNavToday = function () {
+    calState.cursorDate = new Date();
+    calFetchEvents();
+  };
+
+  window.calRefreshEventos = function () {
+    calFetchEvents();
+  };
+
+  window.calJumpToAgendaDate = function (dateKey) {
+    var parts = String(dateKey || '').split('-');
+    if (parts.length === 3) {
+      calState.cursorDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    }
+    calState.view = 'agenda';
+    calRenderCurrentView();
+  };
+
+  window.calOpenNewGoogleEvent = function () {
+    var url = 'https://calendar.google.com/calendar/render?action=TEMPLATE';
+    if (calState.config && calState.config.calendarId) {
+      url += '&src=' + encodeURIComponent(calState.config.calendarId);
+    }
+    window.open(url, '_blank', 'noopener');
+  };
+
+  window.calOpenEventDetail = function (idx) {
+    var ev = calState.events[idx];
+    var modal = el('cronogramaEventModal');
+    if (!ev || !modal) return;
+
+    el('calEvModalTitle').textContent = ev.title || 'Sesión de Preparación Física';
+    var timeRange = ev.allDay
+      ? calFormatFullDate(ev.start, true)
+      : (calFormatFullDate(ev.start, false) + (ev.end ? ' – ' + calFormatTime(ev.end) : ''));
+    el('calEvModalDate').textContent = timeRange;
+    el('calEvModalLocation').textContent = ev.location || 'Sin ubicación / cancha registrada';
+    el('calEvModalDesc').textContent = ev.description || 'Sin descripción adicional.';
+    el('calEvModalStatus').textContent = ev.status || 'Confirmado';
+
+    var editLink = el('calEvModalEditLink');
+    if (editLink) {
+      editLink.href = ev.htmlLink || 'https://calendar.google.com/calendar/r';
+    }
+    modal.showModal();
+  };
+
+  window.closeCronogramaEventModal = function () {
+    var modal = el('cronogramaEventModal');
+    if (modal && modal.open) modal.close();
+  };
+
+  window.calGuardarConfigPropietario = function () {
+    var inp = el('cfgCalInput');
+    var tog = el('cfgCalActiveToggle');
+    var btn = el('btnCfgCalGuardar');
+    var rawVal = inp ? inp.value.trim() : '';
+    var active = Boolean(tog && tog.checked);
+
+    if (active && !rawVal) {
+      calNotify('warning', 'ID o Enlace Requerido', 'Ingresa el ID o enlace de Google Calendar antes de activar el Cronograma.');
+      if (inp) inp.focus();
+      return;
+    }
+
+    var prevHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Validando conexión...';
+    }
+
+    calCallBackend('calGuardarConfig', { calendarInput: rawVal, active: active }, 'POST')
+      .then(function (res) {
+        if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
+        if (!res) {
+          calNotify('warning', 'Sin conexión Apps Script', 'Configura primero la URL del Web App de Google Apps Script para validar Google Calendar.');
+          return;
+        }
+        if (!res.ok) {
+          calNotify('error', 'Error de Conexión', res.message || 'No se pudo conectar con Google Calendar.');
+          return;
+        }
+        calState.config = Object.assign(calState.config, res.data || {});
+        calSaveLocalConfig(calState.config);
+        calHydrateConfigForm();
+        calNotify('success', 'Cronograma Configurado', res.message || 'Google Calendar conectado correctamente.');
+        if (calState.config.active && calState.config.configured) {
+          calFetchEvents();
+        } else {
+          calRenderCurrentView();
+        }
+      })
+      .catch(function (err) {
+        if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
+        calNotify('error', 'Error al Guardar', err.message || String(err));
+      });
+  };
+
+  /* ==========================================================================
+   * INICIALIZACIÓN PEREZOSA AL MOSTRAR INICIO O CONFIGURACIÓN
+   * ========================================================================== */
+  document.addEventListener('DOMContentLoaded', function () {
+    var dash = el('view-dashboard');
+    if (dash && dash.classList.contains('active')) {
+      calLoadConfigAndEvents(false);
+    } else {
+      var local = calReadLocalConfig();
+      if (local) {
+        calState.config = Object.assign(calState.config, local);
+        calHydrateConfigForm();
+      }
+    }
+  });
+
+  document.addEventListener('st:view-shown', function (ev) {
+    var viewId = ev && ev.detail ? (ev.detail.viewId || ev.detail.view) : '';
+    if (viewId === 'dashboard') {
+      calLoadConfigAndEvents(false);
+    } else if (viewId === 'configuracion') {
+      calHydrateConfigForm();
+      calCallBackend('calGetConfig', null, 'GET').then(function (res) {
+        if (res && res.ok && res.data) {
+          calState.config = Object.assign(calState.config, res.data);
+          calSaveLocalConfig(calState.config);
+          calHydrateConfigForm();
+        }
+      }).catch(function () {});
+    }
+  });
+})();
+</script>

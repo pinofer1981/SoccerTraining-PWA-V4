@@ -351,6 +351,66 @@
               <div class="skeleton skel-line" style="width: 60%; margin-bottom: 0;"></div>
             </article>
           </div>
+
+          <!-- MÓDULO CRONOGRAMA PREPARACIÓN FÍSICA (GOOGLE CALENDAR) -->
+          <article id="cronogramaCard" class="card card-accent-accent mt-24" style="width:100%;">
+            <div class="card-header" style="flex-wrap:wrap; gap:10px;">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-calendar-days"></i></div>
+                <div>
+                  <h2>Cronograma Preparación Física</h2>
+                  <p class="sa-help-text" id="calSubtitleName">Conecta tu calendario desde Configuración del Propietario</p>
+                </div>
+              </div>
+              <span id="calStatusBadge" class="sa-badge sa-badge-neutral">
+                <i class="fa-regular fa-calendar-xmark"></i> Sin configurar
+              </span>
+            </div>
+
+            <!-- Estado vacío cuando el calendario no está configurado o está desactivado -->
+            <div id="calEmptyState" class="cal-empty-state" style="display:flex;">
+              <div class="cal-empty-icon"><i class="fa-solid fa-calendar-plus"></i></div>
+              <strong style="font-size:0.98rem; color:var(--sa-text);">Cronograma de Google Calendar no configurado</strong>
+              <p class="sa-help-text" style="max-width:460px; margin:0;">
+                Vincula el enlace o ID de tu calendario de Google para visualizar aquí las sesiones de preparación física en vista Mes, Semana o Agenda móvil.
+              </p>
+              <button type="button" class="btn btn-primary btn-sm" onclick="switchView('configuracion')">
+                Configurar en Configuración →
+              </button>
+            </div>
+
+            <!-- Barra de controles del calendario -->
+            <div id="calControlsBar" class="cal-controls-bar" style="display:none;">
+              <div class="cal-nav-group">
+                <button type="button" class="btn btn-outline btn-sm" onclick="calNavPrev()" title="Anterior" aria-label="Periodo anterior">
+                  <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <span id="calRangeTitle" class="cal-range-title">Mes Actual</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="calNavNext()" title="Siguiente" aria-label="Periodo siguiente">
+                  <i class="fa-solid fa-chevron-right"></i>
+                </button>
+                <button type="button" class="btn btn-soft btn-sm" onclick="calNavToday()">Hoy</button>
+              </div>
+
+              <div class="cal-view-group" role="group" aria-label="Selector de vista del cronograma">
+                <button type="button" id="calViewBtn_month" class="btn btn-outline btn-sm" onclick="calSetView('month')">Mes</button>
+                <button type="button" id="calViewBtn_week" class="btn btn-outline btn-sm" onclick="calSetView('week')">Semana</button>
+                <button type="button" id="calViewBtn_agenda" class="btn btn-outline btn-sm" onclick="calSetView('agenda')">Agenda</button>
+              </div>
+
+              <div class="cal-action-group">
+                <button type="button" class="btn btn-soft btn-sm" onclick="calRefreshEventos()" title="Actualizar eventos desde Google Calendar">
+                  <i id="calRefreshIcon" class="fa-solid fa-arrows-rotate"></i> Actualizar
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="calOpenNewGoogleEvent()">
+                  <i class="fa-solid fa-plus"></i> Evento en Google Calendar
+                </button>
+              </div>
+            </div>
+
+            <!-- Contenedor dinámico del calendario (Mes / Semana / Agenda) -->
+            <div id="calCalendarBody"></div>
+          </article>
         </section>
 
         <!-- ================================================================
@@ -3829,6 +3889,58 @@
               </button>
             </div>
           </form>
+
+          <!-- TARJETA 4: CRONOGRAMA PREPARACIÓN FÍSICA (GOOGLE CALENDAR) -->
+          <article id="cfgCronogramaCard" class="card card-accent-accent mt-24">
+            <div class="card-header" style="flex-wrap:wrap; gap:10px;">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="fa-solid fa-calendar-days"></i></div>
+                <div>
+                  <h2>Cronograma Preparación Física (Google Calendar)</h2>
+                  <p class="sa-help-text">Conecta un calendario de Google para mostrar las sesiones en la vista Inicio.</p>
+                </div>
+              </div>
+              <div id="cfgCalConnStatus">
+                <span class="sa-badge sa-badge-neutral"><i class="fa-regular fa-calendar"></i> Sin calendario conectado</span>
+              </div>
+            </div>
+
+            <div class="sa-field">
+              <label class="sa-label" for="cfgCalInput">
+                <i class="fa-solid fa-link"></i> URL o ID de Google Calendar
+              </label>
+              <input
+                type="text"
+                id="cfgCalInput"
+                class="sa-input"
+                placeholder="Ej. abc123@group.calendar.google.com o pega el enlace completo de Google Calendar"
+              >
+            </div>
+
+            <div class="cal-switch-row mt-12">
+              <div>
+                <strong style="font-size:0.88rem; color:var(--sa-text);">Activar Cronograma en Inicio</strong>
+                <div class="sa-help-text" style="margin:2px 0 0;">Enciende o pausa la visualización del calendario en el Dashboard principal.</div>
+              </div>
+              <label class="cal-switch" aria-label="Activar Cronograma en Inicio">
+                <input type="checkbox" id="cfgCalActiveToggle">
+                <span class="cal-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="sa-callout mt-12">
+              <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+              <div>
+                Las sesiones y eventos se visualizan en <strong>SoccerTraining</strong> y se crean o modifican directamente en <strong>Google Calendar</strong>.
+              </div>
+            </div>
+
+            <div class="flex-end mt-12">
+              <button type="button" id="btnCfgCalGuardar" class="btn btn-primary" onclick="calGuardarConfigPropietario()">
+                <i class="fa-solid fa-plug-circle-check"></i> Guardar y Probar Conexión
+              </button>
+            </div>
+          </article>
             </div>
 
             <!-- TAB 1: CLUB EN SHEET (Tabla 1: Cols R:V) -->
@@ -5483,6 +5595,52 @@
     </div>
   </dialog>
 
+  <!-- MODAL DETALLE DE EVENTO: CRONOGRAMA PREPARACIÓN FÍSICA -->
+  <dialog id="cronogramaEventModal" class="sa-modal" style="max-width:520px;" closedby="any" aria-labelledby="calEvModalTitle">
+    <div class="sa-modal-head">
+      <div>
+        <h1 id="calEvModalTitle" style="font-size:1.08rem; margin:0;">Detalle de Sesión</h1>
+        <p class="sa-help-text" style="margin:3px 0 0;">Cronograma Preparación Física · Google Calendar</p>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeCronogramaEventModal()" aria-label="Cerrar modal">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="sa-modal-body" style="display:flex; flex-direction:column; gap:12px;">
+      <div style="display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; background:var(--sa-soft); border:1px solid var(--sa-border);">
+        <i class="fa-regular fa-clock" style="color:var(--sa-primary); font-size:1.05rem;"></i>
+        <div>
+          <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--sa-muted);">Fecha y Hora</div>
+          <div id="calEvModalDate" style="font-size:0.9rem; font-weight:700; color:var(--sa-text);">—</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+        <div style="padding:10px 12px; border-radius:10px; background:var(--sa-bg); border:1px solid var(--sa-border);">
+          <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--sa-muted);"><i class="fa-solid fa-location-dot" style="color:var(--sa-accent); margin-right:4px;"></i>Ubicación / Cancha</div>
+          <div id="calEvModalLocation" style="font-size:0.86rem; font-weight:600; color:var(--sa-text); margin-top:3px;">—</div>
+        </div>
+        <div style="padding:10px 12px; border-radius:10px; background:var(--sa-bg); border:1px solid var(--sa-border);">
+          <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--sa-muted);"><i class="fa-solid fa-circle-check" style="color:#16A34A; margin-right:4px;"></i>Estado</div>
+          <div id="calEvModalStatus" style="font-size:0.86rem; font-weight:700; color:#16A34A; margin-top:3px;">Confirmado</div>
+        </div>
+      </div>
+
+      <div style="padding:12px; border-radius:10px; background:var(--sa-bg); border:1px solid var(--sa-border);">
+        <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--sa-muted); margin-bottom:4px;">Descripción</div>
+        <div id="calEvModalDesc" style="font-size:0.86rem; color:var(--sa-text); white-space:pre-wrap; line-height:1.45;">—</div>
+      </div>
+    </div>
+
+    <div class="sa-modal-foot" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeCronogramaEventModal()">Cerrar</button>
+      <a id="calEvModalEditLink" href="https://calendar.google.com/calendar/r" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration:none;">
+        Editar en Google Calendar ↗
+      </a>
+    </div>
+  </dialog>
+
   <!-- Stack de Notificaciones Toast -->
   <div id="saToastStack" class="sa-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -6071,5 +6229,6 @@
   <?!= include('ConfiguracionScript'); ?>
   <?!= include('CarnetScript'); ?>
   <?!= include('ActualizacionLinkScript'); ?>
+  <?!= include('CronogramaScript'); ?>
 </body>
 </html>
