@@ -14,7 +14,8 @@ const ACT_DEFAULT_PROPS = {
   ST_SHEET_CONFIG: 'Configuracion',
   ST_FOLDER_FOTOS_ID: '10T-0iGAX2wWjRJbq9Klrj2vufeYGY-OJ',
   ST_FOLDER_DOCS_ID: '1SBUbvxDkdPnitEaBT8TiM2II5KcHD1NF',
-  ST_ACT_EXPIRATION_DAYS: '7'
+  ST_ACT_EXPIRATION_DAYS: '7',
+  ST_PUBLIC_PWA_URL: 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/a/'
 };
 
 const ACT_TOKEN_PREFIX = 'ST_ACT_TOK_';
@@ -107,7 +108,42 @@ function actSha256Hex_(input) {
 
 function actGenerateToken_() {
   var raw = Utilities.getUuid() + '|' + Date.now() + '|' + Math.random();
-  return actSha256Hex_(raw).slice(0, 24);
+  return actSha256Hex_(raw).slice(0, 12);
+}
+
+function actExtractDeployId_(gasUrl) {
+  var m = String(gasUrl || '').match(/\/macros\/s\/([^/?#]+)\//);
+  return m ? m[1] : '';
+}
+
+/**
+ * Acorta automáticamente el enlace seguro (TinyURL -> respaldo is.gd -> enlace PWA directo).
+ * Compatible con cualquier navegador y sistema operativo (iOS, Android, Windows, macOS).
+ */
+function actShortenUrl_(longUrl) {
+  var target = String(longUrl || '').trim();
+  if (!target) return '';
+  try {
+    var r1 = UrlFetchApp.fetch('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(target), {
+      method: 'get',
+      muteHttpExceptions: true
+    });
+    if (r1.getResponseCode() === 200) {
+      var short1 = String(r1.getContentText() || '').trim();
+      if (short1.indexOf('https://') === 0 && short1.length < target.length) return short1;
+    }
+  } catch (e1) {}
+  try {
+    var r2 = UrlFetchApp.fetch('https://is.gd/create.php?format=simple&url=' + encodeURIComponent(target), {
+      method: 'get',
+      muteHttpExceptions: true
+    });
+    if (r2.getResponseCode() === 200) {
+      var short2 = String(r2.getContentText() || '').trim();
+      if (short2.indexOf('https://') === 0 && short2.length < target.length) return short2;
+    }
+  } catch (e2) {}
+  return target;
 }
 
 function actGeneratePin6_() {
@@ -375,23 +411,27 @@ function generarLinkActualizacion(payload) {
 
     PropertiesService.getScriptProperties().setProperty(ACT_TOKEN_PREFIX + token, JSON.stringify(record));
 
-    var baseUrl = '';
+    var gasBaseUrl = '';
     try {
-      baseUrl = ScriptApp.getService().getUrl() || '';
+      gasBaseUrl = ScriptApp.getService().getUrl() || '';
     } catch (e) {}
-    if (!baseUrl && p.baseUrl) {
-      baseUrl = String(p.baseUrl).split('?')[0];
+    if (!gasBaseUrl && p.baseUrl) {
+      gasBaseUrl = String(p.baseUrl).split('?')[0];
     }
 
-    var query = mode === 'nuevo'
-      ? '?view=actualizacion&mode=nuevo&token=' + encodeURIComponent(token)
-      : '?view=actualizacion&token=' + encodeURIComponent(token);
-    var fullUrl = (baseUrl || '') + query;
+    var pwaBase = actGetProp_('ST_PUBLIC_PWA_URL') || 'https://pinofer1981.github.io/SoccerTraining-PWA-V4/a/';
+    var deployId = actExtractDeployId_(gasBaseUrl);
+    var longUrl = deployId
+      ? pwaBase + '?t=' + encodeURIComponent(token) + '&g=' + encodeURIComponent(deployId)
+      : (gasBaseUrl || pwaBase) + (mode === 'nuevo' ? '?view=actualizacion&mode=nuevo&token=' : '?view=actualizacion&token=') + encodeURIComponent(token);
+
+    var shortUrl = actShortenUrl_(longUrl);
 
     return actOk_('Enlace seguro generado correctamente.', {
       token: token,
       mode: mode,
-      url: fullUrl,
+      url: shortUrl,
+      fullUrl: longUrl,
       pin: pin,
       expirationDays: expDays,
       expiresAtISO: Utilities.formatDate(new Date(expiresAt), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'),
@@ -401,6 +441,21 @@ function generarLinkActualizacion(payload) {
     return actErr_(err.message || String(err));
   } finally {
     lock.releaseLock();
+  }
+}
+
+/**
+ * Endpoint público (GET actPublicInfo): devuelve SOLO validez/modo del token y datos corporativos del club.
+ * CERO datos personales del deportista hasta validar el NUIP o PIN.
+ */
+function obtenerInfoPublicaActualizacion(token) {
+  try {
+    return actOk_('OK', {
+      tokenInfo: obtenerInfoPublicaTokenActualizacion_(token),
+      branding: actGetPublicBranding_()
+    });
+  } catch (err) {
+    return actErr_(err.message || String(err));
   }
 }
 
@@ -781,7 +836,7 @@ function guardarDatosActualizacion(payload) {
       var edadActual = edadCol !== -1 ? sh.getRange(targetRow, edadCol + 1).getDisplayValue() : '';
       var codigoActual = codCol !== -1 ? sh.getRange(targetRow, codCol + 1).getDisplayValue() : '';
 
-      return actOk_('Datos Actualizados Correctamente', {
+      return actOk_('Su formulario ha sido enviado exitosamente', {
         mode: 'existente',
         codigo: codigoActual,
         nuip: nuipNorm,
@@ -892,7 +947,7 @@ function guardarDatosActualizacion(payload) {
     var edadNueva = edadCol !== -1 ? sh.getRange(newTargetRow, edadCol + 1).getDisplayValue() : '';
     var codigoFinal = codCol !== -1 ? sh.getRange(newTargetRow, codCol + 1).getDisplayValue() : nextCodigo;
 
-    return actOk_('Registro Completado con Éxito', {
+    return actOk_('Su formulario ha sido enviado exitosamente', {
       mode: 'nuevo',
       rowInserted: newTargetRow,
       codigo: codigoFinal,

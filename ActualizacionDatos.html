@@ -1333,10 +1333,10 @@
           state.documentos = {};
           if (state.mode === 'nuevo') {
             state.completedNew = true;
-            showStatusModal('success', 'Registro Completado con Éxito', 'El deportista quedó registrado con código ' + (res.data && res.data.codigo ? res.data.codigo : '') + '.');
+            showStatusModal('success', 'Su formulario ha sido enviado exitosamente', 'El deportista quedó registrado con código ' + (res.data && res.data.codigo ? res.data.codigo : '') + '.');
           } else {
             state.credencial = nuipPad;
-            showStatusModal('success', 'Datos Actualizados Correctamente', 'La información del deportista se actualizó en la base de datos del club.');
+            showStatusModal('success', 'Su formulario ha sido enviado exitosamente', 'La información del deportista se actualizó en la base de datos del club.');
           }
         }).catch(function (err) {
           btn.disabled = false;

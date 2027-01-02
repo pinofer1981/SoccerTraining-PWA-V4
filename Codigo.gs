@@ -39,6 +39,8 @@ function doGet(e) {
         data = getFlexibilidadBootstrap();
       } else if (action === 'cfgBootstrap') {
         data = getConfiguracionPublica();
+      } else if (action === 'actPublicInfo') {
+        data = obtenerInfoPublicaActualizacion(e.parameter.token || '');
       } else if (action === 'actGenerarLink') {
         data = generarLinkActualizacion({
           mode: e.parameter.mode || 'existente',
